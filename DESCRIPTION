@@ -24,3 +24,5 @@ NeedsCompilation: no
 Packaged: 2026-12-10 16:44:07 UTC; root
 Author: Thierry A_COMPLETER [aut, cre]
 Maintainer: Thierry A_COMPLETER <a.completer@example.org>
+URL: https://github.com/tfeuillet/fondcarto
+BugReports: https://github.com/tfeuillet/fondcarto/issues
