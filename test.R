@@ -106,3 +106,23 @@ tm_fond(nantes)
 
 nor <- get_data_carto(region("Normandie"), villes = 6)
 plot_fond(nor)
+
+
+
+install.packages(c("usethis", "gitcreds"))
+library(usethis)
+library(gitcreds)
+
+# 1. une seule fois sur Huma-Num : qui tu es pour Git
+usethis::use_git_config(user.name = "Thierry Feuillet", user.email = "thierry.feuillet@unicaen.fr")
+
+# 2. une seule fois : un jeton GitHub (une page s'ouvre, garde les cases cochées,
+#    clique sur Generate token, copie le jeton), puis colle-le ici :
+usethis::create_github_token()
+gitcreds::gitcreds_set()
+
+# 3. transformer le projet en dépôt Git (réponds oui ; RStudio redémarre)
+usethis::use_git()
+
+# 4. créer le dépôt sur GitHub et tout envoyer
+usethis::use_github()
