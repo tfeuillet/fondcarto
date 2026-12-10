@@ -1,7 +1,7 @@
 Package: fondcarto
 Title: Jolis Fonds de Carte de France en Une Ligne (Données IGN)
 Version: 0.7.0
-Authors@R: person("Thierry", "A_COMPLETER", email = "a.completer@example.org",
+Authors@R: person("Thierry", "FEUILLET", email = "thierry.feuillet@unicaen.fr",
                   role = c("aut", "cre"))
 Description: Récupère et dessine rapidement des fonds de carte pour un
     territoire français (département, commune, région, parc naturel régional
