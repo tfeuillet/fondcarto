@@ -77,16 +77,15 @@ gardée en cache : le premier appel télécharge, les suivants sont instantanés
 
 # Installer `fondcarto`
 
-Deux lignes suffisent, avec l'archive `fondcarto_0.7.0.tar.gz` téléchargée :
+`fondcarto` s'installe depuis GitHub, en deux lignes :
 
 ```r
-install.packages(c("sf", "terra", "ggplot2", "ggrepel"))   # une seule fois
-install.packages("fondcarto_0.7.0.tar.gz", repos = NULL, type = "source")
+install.packages("remotes")                  # une seule fois
+remotes::install_github("tfeuillet/fondcarto")
 ```
 
-Indiquez le chemin complet de l'archive si elle n'est pas dans le dossier de
-travail, ou remplacez-le par `file.choose()` pour la choisir dans une
-fenêtre.
+La même commande installe aussi `sf`, `terra` et `ggplot2` si besoin, et
+met à jour `fondcarto` quand une nouvelle version est publiée.
 
 ## Charger le package
 
@@ -644,3 +643,12 @@ Limites administratives : ADMIN EXPRESS. Parcs : contours des PNR. Données
 publiées par l'IGN sous licence ouverte Etalab 2.0 : mentionner « Source :
 IGN » sur les cartes.
 :::
+
+# À propos
+
+`fondcarto` est développé par Thierry Feuillet. Le code, les tests et cette
+documentation ont été écrits avec l'aide importante de Claude (Anthropic),
+un assistant d'intelligence artificielle. La conception du package, les choix
+cartographiques et les vérifications sur les données réelles de l'IGN sont
+de l'auteur. Les retours, signalements de problèmes et suggestions sont les
+bienvenus sur [GitHub](https://github.com/tfeuillet/fondcarto/issues).

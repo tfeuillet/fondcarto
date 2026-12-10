@@ -50,11 +50,11 @@ suivants quelques secondes grâce au cache de `fondcarto`.
 
 # Installer `fondcarto`
 
-Deux lignes suffisent, avec l'archive `fondcarto_0.7.0.tar.gz` téléchargée :
+`fondcarto` s'installe depuis GitHub, en deux lignes :
 
 ```r
-install.packages(c("sf", "terra", "ggplot2", "ggrepel"))   # une seule fois
-install.packages("fondcarto_0.7.0.tar.gz", repos = NULL, type = "source")
+install.packages(c("remotes", "ggrepel"))    # une seule fois
+remotes::install_github("tfeuillet/fondcarto")
 ```
 
 # Mise en route

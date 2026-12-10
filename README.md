@@ -17,20 +17,15 @@ plot_fond(fond)
 
 ## Installation
 
-Le package n'utilise que `sf`, `terra` et `ggplot2` (binaires sur CRAN pour
-Windows et Mac, déjà présents sur le RStudio Server d'Huma-Num). Il est écrit
-entièrement en R : pas besoin de Rtools.
-
 ```r
-install.packages(c("sf", "terra", "ggplot2"))
-
-# depuis le dossier du package (ou de l'archive .tar.gz)
-install.packages("chemin/vers/fondcarto_0.7.0.tar.gz", repos = NULL, type = "source")
-# ou bien, avec devtools
-devtools::install_local("chemin/vers/fondcarto_0.7.0.tar.gz")
-# plus tard, une fois sur GitHub :
-# devtools::install_github("COMPTE/fondcarto")
+install.packages("remotes")                  # une seule fois
+remotes::install_github("tfeuillet/fondcarto")
 ```
+
+Le package n'utilise que `sf`, `terra` et `ggplot2`, installés au passage si
+besoin. Il est écrit entièrement en R : pas besoin de Rtools.
+
+Vignette en ligne : <https://tfeuillet.github.io/fondcarto/>
 
 ## Trois étapes
 
@@ -100,7 +95,7 @@ Pour enregistrer, avec une hauteur qui suit les proportions de la carte :
 
 ## Faire son propre rendu
 
-`get_carto()` renvoie une simple liste, tout en Lambert-93 (EPSG:2154) :
+`get_carto()` renvoie une simple liste, en Lambert-93 (EPSG:2154), ou dans le système UTM local outre-mer :
 `fond$zone`, `fond$mnt` (SpatRaster terra), `fond$communes`, `fond$eau_lignes`
 (colonne `classe` : principal / riviere / ruisseau), `fond$eau_surfaces`,
 `fond$urbain`, `fond$routes` (colonne `importance`, 1 à 5), `fond$villes`.
@@ -125,28 +120,20 @@ publiées (licence ouverte Etalab 2.0).
 
 ## Vignette et guide illustré
 
-La vignette (en Quarto : sommaire latéral, onglets ggplot2 / tmap / mapsf /
-terra, encadrés) montre de nombreux exemples. Elle se construit à
-l'installation, avec les vraies données IGN (connexion nécessaire ; deux
-territoires, quelques minutes la première fois puis quelques secondes grâce au
-cache). Il faut Quarto, fourni avec les versions récentes de RStudio, et le
-package R `quarto` :
-
-```r
-install.packages("quarto")
-devtools::install_local("fondcarto_0.7.0.tar.gz", build_vignettes = TRUE, force = TRUE)
-vignette("fondcarto")
-```
-
-Sans Quarto, ou pour installer plus vite sans vignette, le même guide se
-construit à la demande (avec R Markdown en repli si Quarto est absent) :
-
-```r
-devtools::install_local("fondcarto_0.7.0.tar.gz", force = TRUE)
-fondcarto::guide_fondcarto()
-```
+La vignette, avec de nombreux exemples, est en ligne :
+<https://tfeuillet.github.io/fondcarto/>. Après installation, le même guide
+se construit sur votre machine avec `fondcarto::guide_fondcarto()`.
 
 ## Exemples
 
 Voir `inst/exemples/exemple.R`, ou après installation :
 `file.edit(system.file("exemples/exemple.R", package = "fondcarto"))`.
+
+## À propos
+
+`fondcarto` est développé par Thierry Feuillet. Le code, les tests et la
+documentation ont été écrits avec l'aide importante de Claude (Anthropic), un
+assistant d'intelligence artificielle. La conception du package, les choix
+cartographiques et les vérifications sur les données réelles de l'IGN sont de
+l'auteur. Retours et suggestions bienvenus dans les
+[issues](https://github.com/tfeuillet/fondcarto/issues).

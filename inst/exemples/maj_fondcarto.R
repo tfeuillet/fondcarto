@@ -21,7 +21,7 @@ message("Archive utilisée : ", archive)
 # on efface d'abord les dossiers du package : un fichier renommé entre deux
 # versions (ex. get_data_carto.R -> get_carto.R) ne doit pas rester
 unlink(c("R", "man", "tests", "vignettes", "inst"), recursive = TRUE)
-unlink(c("DESCRIPTION", "NAMESPACE", "README.md", ".Rbuildignore"))
+unlink(c("DESCRIPTION", "NAMESPACE", "README.md"))   # .Rbuildignore et .gitignore viennent avec l'archive
 tmp <- tempfile("fondcarto_")
 untar(archive, exdir = tmp)
 src <- file.path(tmp, "fondcarto")
