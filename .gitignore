@@ -17,3 +17,4 @@ figures/
 .httr-oauth
 .DS_Store
 .quarto
+!docs/*.html
