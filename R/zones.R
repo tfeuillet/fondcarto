@@ -1,0 +1,314 @@
+# Sélecteurs de territoire : dep(), commune(), region(), pnr(), bbox().
+# Chacun renvoie un objet sf (Lambert-93) d'une seule entité, avec une
+# colonne `nom`, prêt à être passé à get_carto().
+
+# Normalise un nom pour la comparaison : minuscules, sans accents ni
+# tirets/apostrophes/espaces (« Côte-d'Or » == « cote dor »)
+normaliser <- function(x) {
+  x <- tolower(enc2utf8(as.character(x)))
+  x <- gsub("\u0153", "oe", gsub("\u00e6", "ae", x))   # ligatures (C\u0153ur)
+  x <- chartr("\u00e0\u00e2\u00e4\u00e1\u00e3\u00e5\u00e7\u00e9\u00e8\u00ea\u00eb\u00ed\u00ec\u00ee\u00ef\u00f1\u00f3\u00f2\u00f4\u00f6\u00f5\u00fa\u00f9\u00fb\u00fc\u00fd\u00ff\u0153\u00e6",
+              "aaaaaaceeeeiiiinooooouuuuyyoa", x)
+  x <- gsub("^(saint|sainte)\\b", "st", x)
+  x <- gsub("\\b(saint|sainte)\\b", "st", x)
+  gsub("[^a-z0-9]", "", x)
+}
+
+# Retrouve des codes dans une table (code, nom) à partir de codes ou de noms
+trouver_codes <- function(x, table, quoi) {
+  x <- as.character(x)
+  vapply(x, function(v) {
+    v0 <- toupper(trimws(v))
+    if (grepl("^[0-9]$", v0)) v0 <- paste0("0", v0)
+    if (v0 %in% table$code) return(v0)
+    i <- which(normaliser(table$nom) == normaliser(v))
+    if (length(i) == 1) return(table$code[i])
+    i <- grep(normaliser(v), normaliser(table$nom), fixed = TRUE)
+    if (length(i) == 1) return(table$code[i])
+    stop(quoi, " introuvable : \u00ab ", v, " \u00bb",
+         if (length(i) > 1) paste0(" (plusieurs possibilit\u00e9s : ",
+                                    paste(table$nom[i], collapse = ", "), ")"),
+         call. = FALSE)
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# Fusionne plusieurs entités en une seule zone
+fusionner <- function(x, nom, type) {
+  g <- sf::st_union(sf::st_make_valid(sf::st_geometry(x)))
+  structure(sf::st_sf(nom = nom, type = type, geometry = g),
+            fondcarto_zone = TRUE)
+}
+
+cql_egal <- function(champ, valeurs) {
+  v <- gsub("'", "''", valeurs)
+  if (length(v) == 1) sprintf("%s='%s'", champ, v)
+  else sprintf("%s IN (%s)", champ, paste0("'", v, "'", collapse = ","))
+}
+
+couches_admin <- function(niveau) {
+  c(paste0("LIMITES_ADMINISTRATIVES_EXPRESS.LATEST:", niveau),
+    paste0("ADMINEXPRESS-COG-CARTO.LATEST:", niveau),
+    paste0("ADMINEXPRESS-COG.LATEST:", niveau),
+    paste0("BDTOPO_V3:", niveau))
+}
+
+# Télécharge des entités administratives par code INSEE (avec cache).
+# Les noms d'attributs diffèrent selon les produits et versions IGN : on
+# essaie les plus courants.
+admin_par_code <- function(niveau, codes, champs) {
+  f <- fichier_cache(paste("admin", niveau, paste(sort(codes), collapse = "-"),
+                           sep = "_"))
+  if (nchar(basename(f)) > 120)
+    f <- fichier_cache(paste("admin", niveau,
+                             substr(paste(sort(codes), collapse = ""), 1, 60),
+                             length(codes), sep = "_"))
+  en_cache(f, garder_vide = FALSE, calcul = function() {
+    essais <- list()
+    for (couche in couches_admin(niveau)) for (ch in champs)
+      essais[[length(essais) + 1]] <- list(couche = couche,
+                                           cql = cql_egal(ch, codes))
+    x <- wfs_premier(essais, cle = paste("admin", niveau))
+    if (is.null(x))
+      stop("Impossible de r\u00e9cup\u00e9rer ", niveau, " ",
+           paste(codes, collapse = ", "), " sur le WFS IGN (connexion, ou ",
+           "noms de couches IGN modifi\u00e9s).", call. = FALSE)
+    x
+  })
+}
+
+#' Choisir un territoire d'étude
+#'
+#' Ces fonctions renvoient le contour d'un territoire (un objet `sf` en
+#' Lambert-93), à passer ensuite à [get_carto()]. Les contours viennent
+#' d'ADMIN EXPRESS (IGN) et du contour officiel des PNR, téléchargés une fois
+#' puis gardés en cache. Plusieurs valeurs sont fusionnées en une seule zone :
+#' `dep(c("Isère", "Savoie"))`.
+#'
+#' @param x Pour `dep()` et `region()` : nom(s) ou code(s) INSEE, avec ou sans
+#'   accents (`"Loire-Atlantique"`, `"loire atlantique"`, `44`).
+#'   Pour `commune()` : nom(s) ou code(s) INSEE à 5 chiffres (`"38185"`).
+#'   Pour `pnr()` : tout ou partie du nom du parc (`"Chartreuse"`).
+#' @param dep Pour `commune()` : département (nom ou code), utile quand
+#'   plusieurs communes portent le même nom.
+#' @return Un objet `sf` d'une ligne (colonnes `nom` et `type`).
+#' @examples
+#' \dontrun{
+#' dep("Loire-Atlantique")
+#' dep(c(38, 73))
+#' commune("Grenoble", dep = "Isère")
+#' region("Bretagne")
+#' pnr("Chartreuse")
+#' bbox(c(5.6, 45.2, 6.0, 45.5))
+#' bbox(centre = c(5.72, 45.19), rayon_km = 15)
+#' }
+#' @name zones
+NULL
+
+#' @rdname zones
+#' @export
+dep <- function(x) {
+  codes <- trouver_codes(x, departements, "D\u00e9partement")
+  g <- admin_par_code("departement", codes,
+                      c("code_insee", "insee_dep", "code_insee_du_departement"))
+  noms <- departements$nom[match(codes, departements$code)]
+  fusionner(g, paste(noms, collapse = " + "), "departement")
+}
+
+#' @rdname zones
+#' @export
+region <- function(x) {
+  codes <- trouver_codes(x, regions, "R\u00e9gion")
+  g <- admin_par_code("region", codes,
+                      c("code_insee", "insee_reg", "code_insee_de_la_region"))
+  noms <- regions$nom[match(codes, regions$code)]
+  fusionner(g, paste(noms, collapse = " + "), "region")
+}
+
+#' @rdname zones
+#' @export
+commune <- function(x, dep = NULL) {
+  x <- as.character(x)
+  # Le département sert de filtre : donné par l'utilisateur, ou déduit du
+  # code INSEE. On télécharge alors les communes de son emprise (requête
+  # simple, toujours acceptée par le serveur) et on cherche localement par
+  # nom ou par code : pas de dépendance aux noms d'attributs IGN.
+  morceaux <- list(); noms <- character(0)
+  for (v in x) {
+    code <- toupper(trimws(v))
+    par_code <- grepl("^(97[1-6][0-9]{2}|[0-9][0-9AB][0-9]{3})$", code)
+    d <- if (par_code) (if (startsWith(code, "97")) substr(code, 1, 3) else substr(code, 1, 2))
+         else dep
+    if (is.null(d)) {
+      g <- commune_par_nom_cql(v)
+    } else {
+      zd <- fondcarto::dep(d)
+      com <- communes_emprise(sf::st_bbox(zd))
+      ok <- if (par_code) com$code == code else normaliser(com$nom) == normaliser(v)
+      ok[is.na(ok)] <- FALSE
+      # dans le département (et pas seulement dans son emprise)
+      if (any(ok)) {
+        cand <- com[ok, ]
+        pt <- suppressWarnings(sf::st_point_on_surface(cand))
+        dedans <- lengths(sf::st_intersects(pt, zd)) > 0
+        g <- if (any(dedans)) cand[dedans, ] else cand
+      } else {
+        proches <- com$nom[agrepl(v, com$nom, max.distance = 0.2, ignore.case = TRUE)]
+        stop("Commune introuvable dans ", zd$nom, " : \u00ab ", v, " \u00bb",
+             if (length(proches)) paste0(" (vouliez-vous dire : ",
+                                         paste(utils::head(unique(proches), 5),
+                                               collapse = ", "), " ?)"),
+             call. = FALSE)
+      }
+    }
+    if (nrow(g) > 1)
+      stop("Plusieurs communes \u00ab ", v, " \u00bb",
+           if ("dep" %in% names(g) && any(!is.na(g$dep)))
+             paste0(" (d\u00e9partements ", paste(g$dep, collapse = ", "), ")"),
+           " : pr\u00e9cisez dep = ...", call. = FALSE)
+    morceaux[[length(morceaux) + 1]] <- sf::st_sf(geometry = sf::st_geometry(g))
+    noms <- c(noms, if ("nom" %in% names(g) && !is.na(g$nom[1])) g$nom[1] else v)
+  }
+  fusionner(do.call(rbind, morceaux), paste(noms, collapse = " + "), "commune")
+}
+
+# Recherche d'une commune par son nom sans département : filtre CQL sur les
+# champs de nom les plus courants (exact, puis en majuscules pour nom_m)
+commune_par_nom_cql <- function(n) {
+  f <- fichier_cache(paste("admin_commune_nom2", normaliser(n), sep = "_"))
+  g <- en_cache(f, garder_vide = FALSE, calcul = function() {
+    essais <- list()
+    for (couche in couches_admin("commune"))
+      for (ch in c("nom_officiel", "nom", "nom_m"))
+        essais[[length(essais) + 1]] <- list(
+          couche = couche, cql = cql_egal(ch, if (ch == "nom_m") toupper(n) else n))
+    x <- wfs_premier(essais, cle = "commune nom")
+    if (is.null(x)) return(NULL)
+    sf::st_sf(nom = col_texte(x, c("nom_officiel", "nom", "nom_m")),
+              dep = col_texte(x, c("code_insee_du_departement", "insee_dep")),
+              geometry = sf::st_geometry(x))
+  })
+  if (is.null(g)) stop("Commune introuvable : \u00ab ", n, " \u00bb. Pr\u00e9cisez le ",
+                       "d\u00e9partement (dep = ...) ou donnez le code INSEE.", call. = FALSE)
+  g
+}
+
+# Couches d'espaces protégés (PatriNat, sur la Géoplateforme), avec cache
+espaces <- function(type) {
+  couche <- switch(type, pnr = "patrinat_pnr:pnr", pn = "patrinat_pn:parc_national")
+  en_cache(fichier_cache(paste0(type, "_france_v2")), function() {
+    x <- wfs_ign(couche, verbeux = TRUE)
+    if (is.null(x)) stop("Couche ", couche, " indisponible sur le WFS IGN.", call. = FALSE)
+    x
+  })
+}
+
+# Nom d'un espace protégé : colonne nom_site (repli : première colonne texte
+# qui contient « parc »)
+noms_espaces <- function(x) {
+  a <- sf::st_drop_geometry(x)
+  if ("nom_site" %in% names(a))      # sans le suffixe « [Aire D'Adhésion] »
+    return(trimws(sub("\\s*\\[.*\\]\\s*$", "", enc2utf8(as.character(a$nom_site)))))
+  cols <- names(a)[vapply(a, is.character, logical(1))]
+  cl <- cols[which.max(vapply(cols, function(c) sum(grepl("[Pp]arc", a[[c]])), numeric(1)))]
+  as.character(a[[cl]])
+}
+
+choisir_espace <- function(tous, x, quoi, liste) {
+  noms <- noms_espaces(tous)
+  trouve <- rep(FALSE, nrow(tous))
+  for (v in x) trouve <- trouve | grepl(normaliser(v), normaliser(noms), fixed = TRUE)
+  if (!any(trouve))
+    stop(quoi, " introuvable : \u00ab ", paste(x, collapse = ", "), " \u00bb. ",
+         "Voir la liste avec ", liste, "().", call. = FALSE)
+  fusionner(tous[trouve, ], paste(unique(noms[trouve]), collapse = " + "), quoi)
+}
+
+#' @rdname zones
+#' @export
+pnr <- function(x) {
+  choisir_espace(espaces("pnr"), x, "PNR", "liste_pnr")
+}
+
+#' @rdname zones
+#' @param partie Pour `parc_national()` : `"coeur"` (le cœur du parc, par
+#'   défaut) ou `"tout"` (cœur et aire d'adhésion).
+#' @export
+parc_national <- function(x, partie = c("coeur", "tout")) {
+  partie <- match.arg(partie)
+  tous <- espaces("pn")
+  if (partie == "coeur" && "zone" %in% names(tous)) {
+    # zone = « Cœur » ou « Adhesion » : on écarte les aires d'adhésion
+    adh <- grepl("adh", normaliser(tous$zone)) |
+      grepl("adh", normaliser(sf::st_drop_geometry(tous)$nom_site %||% ""))
+    if (any(!adh)) tous <- tous[!adh, ]
+  }
+  choisir_espace(tous, x, "parc national", "liste_parcs_nationaux")
+}
+
+#' Listes des parcs naturels régionaux et des parcs nationaux
+#'
+#' Noms utilisables dans [pnr()] et [parc_national()] (un morceau du nom
+#' suffit : `pnr("Vercors")`).
+#' @return Un vecteur de noms.
+#' @export
+liste_pnr <- function() sort(unique(noms_espaces(espaces("pnr"))))
+
+#' @rdname liste_pnr
+#' @export
+liste_parcs_nationaux <- function() sort(unique(noms_espaces(espaces("pn"))))
+
+#' @rdname zones
+#' @param centre,rayon_km Pour `bbox()` : alternative à `x`, un point
+#'   `c(lon, lat)` et un rayon en km.
+#' @param crs Pour `bbox()` : système de coordonnées de `x` (4326 = lon/lat
+#'   WGS84 par défaut, 2154 = Lambert-93).
+#' @export
+bbox <- function(x = NULL, centre = NULL, rayon_km = 10, crs = 4326) {
+  if (!is.null(centre)) {
+    p <- sf::st_sfc(sf::st_point(centre), crs = 4326)
+    p <- sf::st_transform(p, crs_local(p))        # UTM local outre-mer
+    g <- sf::st_as_sfc(sf::st_bbox(sf::st_buffer(p, rayon_km * 1000)))
+    nom <- sprintf("%g km autour de (%g, %g)", rayon_km, centre[1], centre[2])
+  } else {
+    if (inherits(x, c("sf", "sfc", "bbox"))) {
+      g <- sf::st_as_sfc(sf::st_bbox(x))
+    } else {
+      stopifnot(length(x) == 4)
+      b <- sf::st_bbox(c(xmin = x[1], ymin = x[2], xmax = x[3], ymax = x[4]),
+                       crs = sf::st_crs(crs))
+      g <- sf::st_as_sfc(b)
+    }
+    # points répartis sur le bord : l'emprise reste juste après reprojection
+    b <- sf::st_bbox(g)
+    s <- seq(0, 1, length.out = 50)
+    xs <- b[["xmin"]] + s * (b[["xmax"]] - b[["xmin"]])
+    ys <- b[["ymin"]] + s * (b[["ymax"]] - b[["ymin"]])
+    pts <- sf::st_multipoint(rbind(cbind(xs, b[["ymin"]]), cbind(xs, b[["ymax"]]),
+                                   cbind(b[["xmin"]], ys), cbind(b[["xmax"]], ys)))
+    cible <- crs_local(g)
+    g <- sf::st_as_sfc(sf::st_bbox(sf::st_transform(
+      sf::st_sfc(pts, crs = sf::st_crs(g)), cible)))
+    nom <- "emprise"
+  }
+  structure(sf::st_sf(nom = nom, type = "bbox", geometry = sf::st_transform(g, crs_local(g))),
+            fondcarto_zone = TRUE)
+}
+
+# Convertit ce que l'utilisateur donne (zone fondcarto, sf, sfc, nom de dép.)
+# en zone d'une seule entité en Lambert-93
+en_zone <- function(zone) {
+  if (isTRUE(attr(zone, "fondcarto_zone"))) return(zone)
+  if (is.character(zone) || is.numeric(zone)) return(dep(zone))
+  if (inherits(zone, c("sf", "sfc"))) {
+    g <- sf::st_geometry(zone)
+    if (is.na(sf::st_crs(g))) stop("La zone n'a pas de syst\u00e8me de coordonn\u00e9es ",
+                                   "(st_crs) : impossible de la situer.", call. = FALSE)
+    g <- sf::st_transform(g, crs_local(g))   # Lambert-93, ou UTM outre-mer
+    # des points ou des lignes : on prend leur emprise
+    if (!all(sf::st_dimension(g) == 2, na.rm = TRUE))
+      g <- sf::st_as_sfc(sf::st_bbox(g))
+    return(fusionner(sf::st_sf(geometry = g), "zone", "sf"))
+  }
+  stop("zone doit \u00eatre dep(), commune(), region(), pnr(), bbox() ou un objet sf.",
+       call. = FALSE)
+}

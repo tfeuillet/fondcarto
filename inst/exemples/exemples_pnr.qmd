@@ -1,0 +1,304 @@
+---
+title: "fondcarto : trois parcs naturels régionaux"
+subtitle: "Marais du Cotentin et du Bessin, Pyrénées ariégeoises, Normandie-Maine"
+author: "Thierry Feuillet"
+date: last-modified
+date-format: "D MMMM YYYY"
+language:
+  title-block-author-single: "Auteur"
+  title-block-published: "Date"
+format:
+  html:
+    toc: true
+    toc-location: left
+    toc-title: "Sommaire"
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    code-copy: true
+    code-overflow: wrap
+    code-fold: show
+    fig-align: center
+    embed-resources: true
+lang: fr
+execute:
+  message: false
+  warning: false
+knitr:
+  opts_chunk:
+    dpi: 96
+    dev: jpeg                 # cartes en JPEG : HTML 5 à 10 fois plus léger qu'en PNG
+    dev.args:
+      quality: 85
+    out-width: "100%"
+---
+
+<img src="logo.png" alt="logo de fondcarto" width="120" style="float:right; margin: 0 0 1em 1.5em;">
+
+Ce document montre **`fondcarto`** sur trois parcs très différents : un marais
+littoral presque plat, un massif pyrénéen et un bocage de collines à cheval
+sur deux régions. Chaque exemple est complet : on peut copier un bloc de code
+et le lancer tel quel.
+
+::: {.callout-note}
+## Pour le construire
+Ouvrez ce fichier dans RStudio et cliquez sur *Render* (Quarto est inclus
+dans RStudio). Il faut une connexion internet : tout vient de la
+Géoplateforme de l'IGN. Le premier rendu prend quelques minutes, les
+suivants quelques secondes grâce au cache de `fondcarto`.
+:::
+
+# Installer `fondcarto`
+
+Deux lignes suffisent, avec l'archive `fondcarto_0.7.0.tar.gz` téléchargée :
+
+```r
+install.packages(c("sf", "terra", "ggplot2", "ggrepel"))   # une seule fois
+install.packages("fondcarto_0.7.0.tar.gz", repos = NULL, type = "source")
+```
+
+# Mise en route
+
+```{r}
+#| label: setup
+library(fondcarto)
+library(ggplot2)
+a_tmap  <- requireNamespace("tmap", quietly = TRUE)
+a_mapsf <- requireNamespace("mapsf", quietly = TRUE)
+
+liste_pnr()          # les 60 PNR, un morceau du nom suffit : pnr("Cotentin")
+```
+
+Le principe est toujours le même : **un territoire** (`pnr()`, `dep()`,
+`commune()`…), **les données** (`get_carto()`), **la carte**
+(`plot_fond()`, ou `tm_fond()` pour tmap et l'interactif).
+
+# PNR des Marais du Cotentin et du Bessin
+
+Un territoire de marais et de littoral, presque sans relief : l'occasion de
+voir le relief accentué en plaine, le masque hors zone sur la mer et les
+communes.
+
+## Le fond complet
+
+```{r}
+#| label: cotentin
+#| fig-width: 8
+#| fig-height: 7
+cotentin <- get_carto(pnr("Cotentin"), communes = TRUE, urbain = TRUE,
+                      routes = TRUE, villes = 8, marge_km = 3)
+cotentin                       # résumé : couches, nombre d'objets, emprise
+
+plot_fond(cotentin, style = "couleur", titre = TRUE)
+```
+
+Les cours d'eau s'arrêtent au trait de côte, et ce qui est hors du parc est
+voilé (`masque = "voile"`, par défaut).
+
+## Relief accentué ou réel
+
+En plaine, `fondcarto` accentue le relief pour que les marais et les petites
+buttes se lisent. `exag = 1` montre le relief tel quel.
+
+```{r}
+#| label: cotentin-exag
+#| layout-ncol: 2
+#| fig-width: 5
+#| fig-height: 4.5
+#| fig-cap:
+#|   - "exag = \"auto\" (par défaut)"
+#|   - "exag = 1 (relief réel)"
+plot_fond(cotentin, style = "relief", legende = FALSE, villes = FALSE)
+plot_fond(cotentin, style = "relief", legende = FALSE, villes = FALSE, exag = 1)
+```
+
+## Densité de population des communes du parc
+
+`surface_km2` est la surface de la commune entière : la densité reste juste
+même pour les communes coupées par le bord de la carte.
+
+```{r}
+#| label: cotentin-densite
+#| fig-width: 8
+#| fig-height: 7
+com <- cotentin$communes
+centre <- suppressWarnings(sf::st_point_on_surface(com))
+com <- com[lengths(sf::st_intersects(centre, cotentin$zone)) > 0, ]   # communes du parc
+com$densite <- com$population / com$surface_km2
+com$classe <- cut(com$densite, c(0, 20, 40, 80, 150, Inf),
+                  labels = c("< 20", "20 à 40", "40 à 80", "80 à 150", "> 150"))
+
+plot_fond(cotentin, style = "sobre", masque = "blanc", legende = FALSE,
+          villes = FALSE, echelle = 5) +
+  geom_sf(data = com, aes(fill = classe), colour = "grey35", linewidth = 0.2,
+          alpha = 0.8) +
+  scale_fill_brewer(palette = "YlGnBu", name = "Habitants / km²") +
+  labs(title = "Densité de population",
+       caption = "Sources : IGN (ADMIN EXPRESS, BD TOPO, RGE ALTI)") +
+  theme(legend.position = "right")
+```
+
+## Enregistrer pour un rapport
+
+```{r}
+#| label: cotentin-export
+#| fig-show: hide
+plot_fond(cotentin, style = "publi", titre = TRUE,
+          exporter = "figures/png")              # nom automatique dans figures/
+plot_fond(cotentin, style = "publi", exporter = "figures/cotentin_A4.pdf",
+          largeur_cm = 18)
+list.files("figures")
+```
+
+# PNR des Pyrénées ariégeoises
+
+Un massif : relief fort, sommets, torrents. On ajoute les plus hauts sommets
+nommés, avec leur altitude.
+
+## Relief et sommets
+
+```{r}
+#| label: ariege
+#| fig-width: 8
+#| fig-height: 6.5
+ariege <- get_carto(pnr("Pyrénées Ariégeoises"), urbain = TRUE, routes = TRUE,
+                    villes = 6, sommets = 8)
+ariege$sommets                 # nom, altitude (m), rang
+
+plot_fond(ariege, titre = TRUE, pos_legende = "haut-gauche")
+```
+
+Le nombre de sommets se choisit dans `get_carto(sommets = 8)` ;
+`plot_fond(sommets = FALSE)` les cache sans retélécharger.
+
+## Les quatre styles
+
+```{r}
+#| label: ariege-styles
+#| layout-ncol: 2
+#| fig-width: 5
+#| fig-height: 4.2
+#| fig-cap:
+#|   - "couleur"
+#|   - "publi"
+#|   - "sobre"
+#|   - "relief"
+for (s in styles_fond())
+  print(plot_fond(ariege, style = s, legende = FALSE, sommets = FALSE,
+                  taille_villes = 2.5))
+```
+
+## Avec le parc national voisin
+
+Le cœur du Parc national des Pyrénées, à l'ouest : on peut l'ajouter comme
+n'importe quel objet sf (`parc_national("Pyrénées", partie = "tout")` pour
+l'aire d'adhésion en plus).
+
+```{r}
+#| label: ariege-pn
+#| fig-width: 8
+#| fig-height: 6.5
+pn <- parc_national("Pyrénées")
+# zone = les deux parcs réunis (tout objet sf convient comme territoire)
+deux <- sf::st_sf(nom = "Ariège et Parc national",
+                  geometry = sf::st_union(c(sf::st_geometry(ariege$zone),
+                                            sf::st_geometry(pn))))
+large <- get_carto(deux, villes = 8, detail = "grossier")
+plot_fond(large, masque = "aucun", contour = FALSE, legende = FALSE) +
+  geom_sf(data = ariege$zone, fill = NA, colour = "#1B7837", linewidth = 0.9) +
+  geom_sf(data = pn, fill = "#1B7837", alpha = 0.25, colour = "#1B7837") +
+  labs(title = "PNR des Pyrénées ariégeoises et cœur du Parc national des Pyrénées")
+```
+
+## En interactif avec tmap
+
+`tm_fond()` donne le même fond en tmap ; `tmap_mode("view")` le rend
+interactif (zoom, fonds OpenStreetMap ou photos aériennes).
+
+```{r}
+#| label: ariege-tmap
+#| eval: !expr a_tmap
+library(tmap)
+tmap_mode("view")
+tm_fond(ariege, style = "publi")
+tmap_mode("plot")
+```
+
+# PNR Normandie-Maine
+
+Un bocage de collines sur deux régions (Normandie et Pays de la Loire) et
+quatre départements : beaucoup de communes, quelques villes moyennes autour.
+
+## Le fond
+
+```{r}
+#| label: normandie-maine
+#| fig-width: 8
+#| fig-height: 6
+nm <- get_carto(pnr("Normandie-Maine"), communes = TRUE, urbain = TRUE,
+                routes = TRUE, villes = 10)
+plot_fond(nm, style = "publi", titre = TRUE, echelle = 10, taille_echelle = 1.3)
+```
+
+## Population en cercles proportionnels
+
+```{r}
+#| label: nm-cercles
+#| fig-width: 8
+#| fig-height: 6
+com <- nm$communes
+centres <- suppressWarnings(sf::st_point_on_surface(com))
+centres <- centres[lengths(sf::st_intersects(centres, nm$zone)) > 0, ]
+centres <- centres[order(-centres$population), ]   # petits cercles dessus
+
+plot_fond(nm, style = "sobre", villes = FALSE, legende = FALSE) +
+  geom_sf(data = com, fill = NA, colour = "grey40", linewidth = 0.2) +  # limites communales
+  geom_sf(data = centres, aes(size = population), shape = 21,
+          fill = "#B2182B", colour = "white", alpha = 0.8, stroke = 0.3) +
+  scale_size_area(max_size = 12, breaks = c(500, 2000, 5000, 10000),
+                  labels = function(x) format(x, big.mark = " "),
+                  name = "Habitants") +
+  labs(title = "Population des communes du PNR Normandie-Maine") +
+  theme(legend.position = "right")
+```
+
+## La même avec mapsf
+
+Toutes les couches sont des objets sf / terra ordinaires, en Lambert-93 :
+chacun garde son outil.
+
+```{r}
+#| label: nm-mapsf
+#| eval: !expr a_mapsf
+#| fig-width: 8
+#| fig-height: 6
+library(mapsf)
+mf_init(sf::st_as_sfc(nm$emprise))
+terra::plotRGB(relief_rgb(nm, style = "sobre"), add = TRUE)   # relief en image RGB
+mf_map(nm$eau_lignes, col = "#5E8DB8", lwd = 0.5, add = TRUE)
+mf_map(nm$zone, col = NA, border = "grey20", lwd = 2, add = TRUE)
+mf_map(centres, var = "population", type = "prop", inches = 0.25,
+       col = "#B2182B", border = "white", leg_title = "Habitants",
+       leg_pos = "topleft", add = TRUE)
+mf_scale(pos = "bottomleft")
+mf_title("PNR Normandie-Maine : population des communes")
+mf_credits("Sources : IGN (ADMIN EXPRESS, BD TOPO, RGE ALTI)", pos = "bottomright")
+```
+
+# Vos retours
+
+`fondcarto` est jeune : vos avis de SIGistes sont précieux. Quelques questions
+pour guider :
+
+- Les données par défaut (détail des cours d'eau, zones d'habitation, routes)
+  sont-elles adaptées à votre territoire ?
+- Le relief (teintes, ombrage, accentuation en plaine) vous convient-il ?
+- Les styles `publi` et `sobre` passent-ils dans vos rapports ?
+- Quelles couches manquent : sentiers, forêts, limites du parc et des
+  communes adhérentes, sites Natura 2000… ?
+- Les noms de fonctions et d'arguments sont-ils clairs ?
+
+```{r}
+#| label: session
+sessionInfo()
+```

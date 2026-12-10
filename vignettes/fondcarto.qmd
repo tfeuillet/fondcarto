@@ -1,0 +1,646 @@
+---
+title: "fondcarto"
+subtitle: "De jolis fonds de carte de France en une ligne de R"
+author: "Thierry Feuillet"
+date: last-modified
+date-format: "D MMMM YYYY"
+language:
+  title-block-author-single: "Auteur"
+  title-block-published: "Date"
+vignette: >
+  %\VignetteIndexEntry{fondcarto : de jolis fonds de carte en une ligne}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+format:
+  html:
+    toc: true
+    toc-location: left
+    toc-title: "Sommaire"
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    code-copy: true
+    code-overflow: wrap
+    fig-align: center
+    embed-resources: true
+lang: fr
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    message: false
+    warning: false
+    error: true
+    dpi: 96
+    dev: jpeg                 # cartes en JPEG : HTML 5 à 10 fois plus léger qu'en PNG
+    dev.args:
+      quality: 85
+    out-width: "100%"
+---
+
+```{r}
+#| include: false
+# Les exemples téléchargent les données de l'IGN : la vignette se construit
+# avec une connexion internet. Trois territoires seulement (le Calvados,
+# le PNR de Chartreuse et La Réunion) : quelques minutes la première fois, puis tout vient
+# du cache de fondcarto et la construction ne prend que quelques secondes.
+# Sans connexion : FONDCARTO_HORS_LIGNE=true (le code est affiché sans être
+# exécuté).
+en_ligne <- !identical(Sys.getenv("FONDCARTO_HORS_LIGNE"), "true")
+# (options répétées ici pour le repli R Markdown de guide_fondcarto())
+knitr::opts_chunk$set(eval = en_ligne, collapse = TRUE, comment = "#>",
+                      message = FALSE, warning = FALSE, error = TRUE,
+                      dpi = 96, dev = "jpeg", dev.args = list(quality = 85),
+                      out.width = "100%")
+a_tmap  <- requireNamespace("tmap", quietly = TRUE)
+a_mapsf <- requireNamespace("mapsf", quietly = TRUE)
+```
+
+<img src="logo.png" alt="logo de fondcarto" width="140" style="float:right; margin: 0 0 1em 1.5em;">
+
+`fondcarto` fait trois choses : il **choisit un territoire** (commune,
+département, parc régional, etc.), **télécharge les couches de l'IGN**
+(relief, eau, routes, etc.) sur ce territoire, et **les cartographie**.
+
+```r
+fond <- get_carto(dep("Calvados"))   # 1. territoire + 2. données
+plot_fond(fond)                      # 3. carte
+```
+
+::: {.callout-note}
+## D'où viennent les données ?
+Tout vient de la Géoplateforme de l'IGN (data.geopf.fr), sans clé ni
+inscription : RGE ALTI pour le relief, BD TOPO pour l'eau, les zones
+d'habitation et les routes, ADMIN EXPRESS pour les communes. Chaque couche est
+gardée en cache : le premier appel télécharge, les suivants sont instantanés.
+:::
+
+# Installer `fondcarto`
+
+Deux lignes suffisent, avec l'archive `fondcarto_0.7.0.tar.gz` téléchargée :
+
+```r
+install.packages(c("sf", "terra", "ggplot2", "ggrepel"))   # une seule fois
+install.packages("fondcarto_0.7.0.tar.gz", repos = NULL, type = "source")
+```
+
+Indiquez le chemin complet de l'archive si elle n'est pas dans le dossier de
+travail, ou remplacez-le par `file.choose()` pour la choisir dans une
+fenêtre.
+
+## Charger le package
+
+Une fois installé, on charge `fondcarto` en début de script, avec `ggplot2`
+pour ajouter ses propres couches aux cartes :
+
+```{r}
+#| label: setup
+library(fondcarto)
+library(ggplot2)
+```
+
+# Une première carte
+
+```{r}
+#| label: calvados
+#| fig-width: 8
+#| fig-height: 5.5
+fond <- get_carto(dep("Calvados"))
+plot_fond(fond)
+```
+
+La légende, l'échelle et le nord sont ajoutés tout seuls. `print()` résume
+ce qui a été téléchargé :
+
+```{r}
+fond
+```
+
+# Une deuxième carte : villes et routes
+
+On ajoute les 6 villes les plus peuplées (étiquetées) et les routes
+principales, avec le nom du département en titre. Le relief vient du cache :
+seules les nouvelles couches sont téléchargées.
+
+```{r}
+#| label: calvados-villes
+#| fig-width: 8
+#| fig-height: 6
+fond2 <- get_carto(dep("Calvados"), villes = 6, routes = TRUE)
+plot_fond(fond2, titre = TRUE)
+```
+
+# Choisir son territoire
+
+Les noms s'écrivent avec ou sans accents, ou se donnent par leur code INSEE.
+Plusieurs valeurs sont fusionnées en une seule zone.
+
+| Fonction | Exemples |
+|---|---|
+| `dep()` | `dep("Loire-Atlantique")`, `dep(44)`, `dep(c("Isère", "Savoie"))` |
+| `commune()` | `commune("Grenoble", dep = "Isère")`, `commune("38185")` |
+| `region()` | `region("Bretagne")` |
+| `pnr()` | `pnr("Chartreuse")` ; liste complète : `liste_pnr()` |
+| `parc_national()` | `parc_national("Écrins")` (cœur), `parc_national("Écrins", "tout")` ; liste : `liste_parcs_nationaux()` |
+| `bbox()` | `bbox(c(5.6, 45.2, 6.0, 45.5))`, `bbox(centre = c(5.72, 45.19), rayon_km = 15)` |
+| un objet `sf` | vos polygones, ou vos points (on prend leur emprise) |
+
+::: {.callout-tip}
+## Outre-mer
+
+La Guadeloupe, la Martinique, la Guyane, La Réunion et Mayotte marchent comme
+la métropole. Les données sont alors en projection UTM locale (EPSG:5490,
+2972, 2975, 4471) au lieu du Lambert-93. Ici, La Réunion avec ses villes, ses
+plus hauts sommets et ses routes, une échelle plus discrète et une légende
+plus grande :
+
+```{r}
+#| label: reunion
+#| fig-width: 7
+#| fig-height: 7
+reunion <- get_carto(dep("reunion"), villes = 7, sommets = 3, routes = TRUE)
+plot_fond(reunion, taille_echelle = 0.7, taille_legende = 1.3,
+          pos_legende = "haut-droite", taille_villes = 4)
+```
+
+
+## Homonymes
+Pour une commune, `dep =` lève l'ambiguïté (il y a plusieurs Saint-Martin…)
+et rend la recherche tolérante aux fautes : en cas d'erreur, `fondcarto`
+propose les noms les plus proches.
+:::
+
+# Choisir les couches
+
+```{r}
+#| label: chartreuse
+#| fig-width: 7
+#| fig-height: 8
+fond_ch <- get_carto(pnr("Chartreuse"), communes = TRUE, urbain = TRUE,
+                          routes = TRUE, villes = TRUE, sommets = 5, marge_km = 3)
+plot_fond(fond_ch, titre = TRUE)
+```
+
+| Argument | Couche | Source |
+|---|---|---|
+| `mnt = TRUE` | relief ombré | RGE ALTI |
+| `eau = TRUE` | cours d'eau et plans d'eau | BD TOPO |
+| `communes` | limites communales | ADMIN EXPRESS |
+| `urbain` | zones d'habitation | BD TOPO |
+| `routes` | routes principales | BD TOPO |
+| `villes` | villes les plus peuplées, étiquetées (`TRUE` ou un nombre) | ADMIN EXPRESS |
+| `sommets` | plus hauts sommets nommés, avec leur altitude (`TRUE` = 5, ou un nombre) | BD TOPO + altimétrie IGN |
+
+::: {.callout-important}
+## Le niveau de détail s'adapte à la taille du territoire
+Avec `detail = "auto"` (par défaut) :
+
+- **moins de 2500 km² d'emprise** (une commune, un PNR) : tout le détail,
+  tous les ruisseaux, toutes les zones d'habitation ;
+- **au-delà** (un département, une région) : version allégée, seulement les
+  cours d'eau nommés, les plans d'eau de plus de quelques hectares, les
+  grandes zones d'habitation et les routes principales.
+
+`detail = "fin"` force tout le détail (long sur un grand territoire),
+`detail = "grossier"` force la version allégée. La résolution du MNT suit la
+même logique (`res_mnt = "auto"`) : 5 m pour une commune, 75 m pour un
+département.
+:::
+
+# Les styles
+
+Quatre styles : `"couleur"` (teintes d'altitude), `"publi"` (style atlas,
+crème et sépia, discret sous vos données), `"sobre"` (gris neutre) et
+`"relief"` (ombrage seul, contrasté).
+
+```{r}
+#| label: styles
+#| layout-ncol: 2
+#| fig-width: 5
+#| fig-height: 5.8
+#| fig-cap:
+#|   - "style = \"couleur\""
+#|   - "style = \"publi\""
+#|   - "style = \"sobre\""
+#|   - "style = \"relief\""
+for (s in styles_fond())
+  print(plot_fond(fond_ch, style = s, legende = FALSE))
+```
+
+# Les options de dessin
+
+::: {.panel-tabset}
+
+## Masque hors zone
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5.5
+plot_fond(fond, masque = "blanc", pos_legende = "haut-gauche")
+```
+
+## Fond pâle
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5.5
+plot_fond(fond, transparence = 0.7, legende = FALSE, contour = FALSE)
+```
+
+## Relief non exagéré
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5.5
+# par défaut, le relief est accentué en plaine ; exag = 1 le laisse tel quel
+plot_fond(fond, exag = 1)
+```
+
+## Toutes les options
+
+| Argument | Rôle | Valeurs |
+|---|---|---|
+| `style` | palette | `"couleur"`, `"publi"`, `"sobre"`, `"relief"` |
+| `masque` | hors de la zone | `"voile"` (tout est pâli), `"blanc"` (rien n'est dessiné), `"aucun"` |
+| `transparence` | éclaircit tout le fond | 0 à 1 |
+| `legende`, `pos_legende` | légende dans la carte | `"bas-droite"`, `"haut-gauche"`… |
+| `villes`, `taille_villes` | étiquettes des villes | `TRUE` / `FALSE`, taille du texte |
+| `sommets` | étiquettes des sommets | `TRUE` / `FALSE` |
+| `echelle` | barre d'échelle | `TRUE` (longueur automatique), `FALSE`, ou une longueur en km (`10`) |
+| `taille_echelle` | taille de toute la barre d'échelle (proportions gardées) | `1` par défaut, `0.7` plus petite, `1.5` plus grande |
+| `taille_legende` | taille de toute la légende (proportions gardées) | `1` par défaut, `0.8` plus petite |
+| `fond_echelle`, `nord` | habillage | `TRUE` / `FALSE` |
+| `contour` | contour de la zone | `TRUE` / `FALSE` |
+| `titre` | titre | `TRUE` (nom de la zone) ou un texte |
+| `exag` | exagération du relief | `"auto"` ou un nombre |
+| `exporter`, `largeur_cm`, `dpi` | enregistrement immédiat | `"png"`, `"pdf"`, `"svg"`…, `"gpkg"` (données pour QGIS) ou un nom de fichier |
+
+:::
+
+# Ajouter ses propres données
+
+`plot_fond()` renvoie un `ggplot` : on y ajoute ses couches avec `+`. Les
+données en longitude / latitude sont reprojetées toutes seules, l'emprise et
+la légende du fond restent en place, et vos propres légendes s'ajoutent à
+côté.
+
+```{r}
+#| label: mes-donnees
+#| fig-width: 7
+#| fig-height: 8.5
+sites <- sf::st_as_sf(
+  data.frame(type = c("Nid", "Nid", "Nichoir", "Nichoir"),
+             lon = c(5.80, 5.75, 5.86, 5.72), lat = c(45.35, 45.40, 45.31, 45.33)),
+  coords = c("lon", "lat"), crs = 4326)
+
+carte <- plot_fond(fond_ch, style = "publi", pos_legende = "haut-gauche") +
+  geom_sf(data = sites, aes(fill = type), shape = 21, size = 3) +
+  scale_fill_manual(values = c(Nid = "#5D3A9B", Nichoir = "#E66100"), name = NULL) +
+  theme(legend.position = "bottom")
+carte
+```
+
+## Avec tmap, et en interactif
+
+`tm_fond()` donne le même fond sous forme d'objet **tmap** (version 4) : on
+ajoute ses couches avec `+ tm_shape()`, et `tmap_mode("view")` rend la carte
+interactive (zoom, fonds OpenStreetMap ou photos aériennes, clic sur les
+objets). Le relief y est une image RGB, que `relief_rgb()` fournit aussi pour
+d'autres outils.
+
+```{r}
+#| label: tm-fond
+#| eval: !expr en_ligne && a_tmap
+#| fig-width: 7
+#| fig-height: 8.5
+library(tmap)
+tm_fond(fond_ch, style = "publi") +
+  tm_shape(sites) +
+  tm_dots(fill = "type", size = 0.8,
+          fill.scale = tm_scale_categorical(values = c(Nid = "#5D3A9B",
+                                                       Nichoir = "#E66100")),
+          fill.legend = tm_legend(title = "Sites"))
+```
+
+```r
+tmap_mode("view")     # même code, carte interactive dans RStudio ou en HTML
+tm_fond(fond_ch, style = "publi") + tm_shape(sites) + tm_dots(fill = "type")
+tmap_mode("plot")     # retour aux cartes statiques
+```
+
+## Enregistrer la carte
+
+`exporter =` enregistre la carte au moment où on la dessine. Un simple format
+(`"png"`, `"pdf"`, `"svg"`, `"jpg"`, `"tiff"`) donne un nom tiré de la zone
+(`carte_calvados.png`) dans le dossier de travail ; un chemin complet choisit
+le nom et le dossier (créé s'il n'existe pas). La hauteur est calculée d'après
+les proportions de la carte : pas de bandes blanches.
+
+```{r}
+#| label: exporter
+#| eval: false
+# format seul : carte_calvados.png dans le dossier de travail, 16 cm, 300 dpi
+plot_fond(fond, style = "publi", exporter = "png")
+
+# dossier + format : nom automatique dans figures/ (dossier créé au besoin)
+plot_fond(fond, style = "publi", exporter = "figures/png")
+
+# les données elles-mêmes pour QGIS : couches en GeoPackage + MNT et relief en GeoTIFF
+plot_fond(fond, exporter = "gpkg")             # ou exporter_gpkg(fond, "sig/calvados.gpkg")
+
+# plusieurs formats d'un coup
+plot_fond(fond, exporter = c("png", "gpkg"))
+
+# nom choisi, PDF de 12 cm de large pour un article
+plot_fond(fond, style = "sobre", titre = TRUE,
+          exporter = "figures/calvados_sobre.pdf", largeur_cm = 12)
+```
+
+Après avoir ajouté vos couches, enregistrez avec `exporter_carte()`, qui
+garde les mêmes proportions et élargit l'image si vos données ont une
+légende à droite :
+
+```{r}
+#| label: exporter-carte
+#| eval: false
+exporter_carte(carte, "figures/sites_cincles.png", largeur_cm = 14, dpi = 200)
+```
+
+::: {.callout-note}
+La légende du fond est dessinée pour une carte d'au moins 12 cm de large ;
+en dessous, préférez `legende = FALSE`.
+:::
+
+# Faire son propre rendu
+
+`get_carto()` renvoie une liste d'objets ordinaires, tous en
+Lambert-93 (EPSG:2154) :
+
+| Élément | Type | Contenu |
+|---|---|---|
+| `zone` | sf | contour du territoire (`nom`) |
+| `emprise` | bbox | zone + marge |
+| `mnt` | SpatRaster | altitudes (m) |
+| `communes` | sf | `nom`, `code`, `population`, `surface_km2` (commune entière) |
+| `eau_lignes` | sf | `nom`, `classe` (principal / riviere / ruisseau) |
+| `eau_surfaces` | sf | `nom`, `nature` (lacs, retenues…) |
+| `glaciers` | sf | `nom` (glaciers et névés, dessinés à part) |
+| `urbain` | sf | zones d'habitation |
+| `routes` | sf | `importance` (1 à 5), `nom` |
+| `villes` | sf (points) | `nom`, `population`, `rang` |
+| `sommets` | sf (points) | `nom`, `altitude` (m), `rang` |
+
+Deux fonctions aident à reproduire le relief de `fondcarto` dans n'importe quel
+outil : `ombrage(fond$mnt)` (ombrage de 0 à 1, à poser en transparence
+au-dessus des altitudes) et `palette_altitude()` (les teintes d'altitude).
+
+## Le relief
+
+::: {.panel-tabset}
+
+### tmap
+
+```{r}
+#| eval: !expr en_ligne && a_tmap
+#| fig-width: 7
+#| fig-height: 8
+library(tmap)
+tm_shape(fond_ch$mnt) +
+  tm_raster(col.scale = tm_scale_continuous(values = palette_altitude(100),
+                                            label.format = list(digits = 0)),
+            col.legend = tm_legend(title = "Altitude (m)")) +
+  tm_shape(ombrage(fond_ch$mnt)) +
+  tm_raster(col.scale = tm_scale_continuous(values = grey.colors(100, 0, 1)),
+            col_alpha = 0.5, col.legend = tm_legend_hide()) +
+  tm_shape(fond_ch$urbain) + tm_polygons(fill = "grey45", fill_alpha = 0.7, col = NULL) +
+  tm_shape(fond_ch$eau_lignes) +
+  tm_lines(col = "classe", lwd = "classe",
+           col.scale = tm_scale_categorical(values = c(principal = "#2C6FB5",
+                                                       riviere = "#4A90C8",
+                                                       ruisseau = "#8DBDE3")),
+           lwd.scale = tm_scale_categorical(values = c(principal = 2,
+                                                       riviere = 1,
+                                                       ruisseau = 0.4)),
+           col.legend = tm_legend(title = "Cours d'eau"),
+           lwd.legend = tm_legend_combine("col")) +
+  tm_shape(fond_ch$zone) + tm_borders(lwd = 2) +
+  tm_shape(fond_ch$villes) + tm_dots(size = 0.3) +
+  tm_text("nom", size = 0.7, ymod = 0.7) +
+  tm_scalebar(position = c("left", "bottom")) +
+  tm_compass(position = c("right", "top")) +
+  tm_title(fond_ch$zone$nom)
+```
+
+### mapsf
+
+```{r}
+#| eval: !expr en_ligne && a_mapsf
+#| fig-width: 7
+#| fig-height: 8
+library(mapsf)
+cadre <- sf::st_as_sfc(fond_ch$emprise)
+mf_theme("default")
+mf_init(cadre)
+mf_raster(fond_ch$mnt, pal = palette_altitude(100), leg_title = "Altitude (m)",
+          leg_pos = "topleft", leg_val_rnd = 0, add = TRUE)
+mf_raster(ombrage(fond_ch$mnt), pal = grey.colors(100, 0, 1, alpha = 0.55),
+          leg_pos = NA, add = TRUE)
+mf_map(fond_ch$urbain, col = "grey45", border = NA, add = TRUE)
+mf_map(fond_ch$eau_surfaces, col = "#A9CDEB", border = "#4A90C8", add = TRUE)
+mf_map(fond_ch$eau_lignes, col = "#4A90C8", lwd = 0.6, add = TRUE)
+mf_map(fond_ch$zone, col = NA, border = "black", lwd = 2, add = TRUE)
+mf_map(fond_ch$villes, pch = 21, cex = 0.9, col = "white", add = TRUE)
+mf_label(fond_ch$villes, var = "nom", halo = TRUE, cex = 0.7, overlap = FALSE)
+mf_scale(pos = "bottomleft")
+mf_arrow("topright")
+mf_title(fond_ch$zone$nom)
+mf_credits("Source : IGN (RGE ALTI, BD TOPO, ADMIN EXPRESS)", pos = "bottomright")
+```
+
+### terra
+
+```{r}
+#| fig-width: 7
+#| fig-height: 8
+terra::plot(fond_ch$mnt, col = palette_altitude(100), axes = FALSE,
+            plg = list(title = "Altitude (m)"))
+terra::plot(ombrage(fond_ch$mnt), col = grey.colors(100, 0, 1, alpha = 0.55),
+            legend = FALSE, axes = FALSE, add = TRUE)
+terra::lines(terra::vect(fond_ch$eau_lignes), col = "steelblue", lwd = 0.6)
+terra::lines(terra::vect(fond_ch$zone), lwd = 2)
+```
+
+### ggplot2 seul
+
+```{r}
+#| fig-width: 7
+#| fig-height: 8
+ggplot() +
+  geom_sf(data = fond_ch$urbain, fill = "grey60", colour = NA) +
+  geom_sf(data = fond_ch$eau_lignes, aes(linewidth = classe), colour = "steelblue",
+          key_glyph = "path") +            # légende en traits, pas en carrés
+  scale_linewidth_manual(values = c(principal = 0.9, riviere = 0.5, ruisseau = 0.2),
+                         name = "Cours d'eau") +
+  geom_sf(data = fond_ch$zone, fill = NA, linewidth = 0.8) +
+  theme_void()
+```
+
+:::
+
+## Cartes thématiques sur un fond `fondcarto`
+
+`fondcarto` ne fait pas lui-même de cartographie thématique : ggplot2, tmap
+ou mapsf s'en chargent très bien. Il fournit le **fond** (relief, eau,
+limites communales) sur lequel ces cartes se posent. Les exemples
+ci-dessous montrent cette association.
+
+On reprend le Calvados, cette fois avec les communes (le relief vient du
+cache). La colonne `surface_km2` donne la surface de la commune entière,
+même quand elle est coupée par le bord de la carte : les densités restent
+justes.
+
+```{r}
+#| label: calvados-communes
+fond_dep <- get_carto(dep("Calvados"), communes = TRUE)
+com <- fond_dep$communes
+com <- com[substr(com$code, 1, 2) == "14", ]          # communes du Calvados seulement
+com$densite <- com$population / com$surface_km2
+classes <- c(0, 25, 50, 100, 250, 1000, ceiling(max(com$densite)))
+```
+
+### Carte choroplèthe
+
+Une couleur par classe de densité, sur l'ombrage du relief.
+
+::: {.panel-tabset}
+
+#### ggplot2
+
+```{r}
+#| fig-width: 8
+#| fig-height: 6.5
+com$classe <- cut(com$densite, classes, dig.lab = 5, include.lowest = TRUE)
+
+plot_fond(fond_dep, style = "sobre", legende = FALSE, villes = FALSE) +
+  geom_sf(data = com, aes(fill = classe), colour = "grey35", linewidth = 0.2,
+          alpha = 0.8) +
+  scale_fill_brewer(palette = "YlOrRd", name = "Habitants / km²") +
+  labs(title = "Densité de population du Calvados") +
+  theme(legend.position = "right")
+```
+
+#### tmap
+
+```{r}
+#| eval: !expr en_ligne && a_tmap
+#| fig-width: 8
+#| fig-height: 6.5
+tm_shape(ombrage(fond_dep$mnt)) +
+  tm_raster(col.scale = tm_scale_continuous(values = grey.colors(100, 0.3, 1)),
+            col.legend = tm_legend_hide()) +
+  tm_shape(com) +
+  tm_polygons(fill = "densite", fill_alpha = 0.8, col = "grey35", lwd = 0.5,
+              fill.scale = tm_scale_intervals(breaks = classes,
+                                              values = "brewer.yl_or_rd",
+                                              label.format = list(digits = 0)),
+              fill.legend = tm_legend(title = "Habitants / km²")) +
+  tm_shape(fond_dep$zone) + tm_borders(lwd = 1.5) +
+  tm_scalebar(position = c("left", "bottom")) +
+  tm_title("Densité de population du Calvados")
+```
+
+#### mapsf
+
+```{r}
+#| eval: !expr en_ligne && a_mapsf
+#| fig-width: 8
+#| fig-height: 6.5
+mf_init(sf::st_as_sfc(fond_dep$emprise))
+mf_raster(ombrage(fond_dep$mnt), pal = grey.colors(100, 0.3, 1), leg_pos = NA,
+          add = TRUE)
+mf_map(com, var = "densite", type = "choro", breaks = classes, pal = "YlOrRd",
+       alpha = 0.8, border = "grey35", lwd = 0.4, leg_val_rnd = 0,
+       leg_title = "Habitants / km²", leg_pos = "topleft", add = TRUE)
+mf_map(fond_dep$zone, col = NA, border = "grey20", lwd = 1.5, add = TRUE)
+mf_scale(pos = "bottomleft")
+mf_title("Densité de population du Calvados")
+```
+
+:::
+
+### Cercles proportionnels
+
+Un cercle par commune, de surface proportionnelle au nombre d'habitants, sur
+le fond complet.
+
+::: {.panel-tabset}
+
+#### ggplot2
+
+```{r}
+#| fig-width: 8
+#| fig-height: 6.5
+centres <- sf::st_point_on_surface(com)          # un point dans chaque commune
+centres <- centres[order(-centres$population), ] # petits cercles au-dessus
+
+plot_fond(fond_dep, style = "publi", villes = FALSE, pos_legende = "haut-gauche") +
+  geom_sf(data = com, fill = NA, colour = "grey40", linewidth = 0.2) +  # limites communales
+  geom_sf(data = centres, aes(size = population), shape = 21,
+          fill = "#E66100", colour = "white", alpha = 0.85, stroke = 0.3) +
+  scale_size_area(max_size = 14, breaks = c(1000, 10000, 50000, 100000),
+                  labels = function(x) format(x, big.mark = " "),
+                  name = "Habitants") +
+  theme(legend.position = "right")
+```
+
+#### tmap
+
+```{r}
+#| eval: !expr en_ligne && a_tmap
+#| fig-width: 8
+#| fig-height: 6.5
+tm_shape(com) + tm_polygons(fill = "grey95", col = "grey40", lwd = 0.5) +
+  tm_shape(fond_dep$zone) + tm_borders(lwd = 1.5) +
+  tm_shape(centres) +
+  tm_bubbles(size = "population", fill = "#E66100", col = "white",
+             size.scale = tm_scale_continuous(values.scale = 2),
+             size.legend = tm_legend(title = "Habitants")) +
+  tm_title("Population des communes du Calvados")
+```
+
+#### mapsf
+
+```{r}
+#| eval: !expr en_ligne && a_mapsf
+#| fig-width: 8
+#| fig-height: 6.5
+mf_init(sf::st_as_sfc(fond_dep$emprise))
+mf_raster(ombrage(fond_dep$mnt), pal = grey.colors(100, 0.3, 1), leg_pos = NA,
+          add = TRUE)
+mf_map(com, col = NA, border = "grey40", lwd = 0.4, add = TRUE)
+mf_map(fond_dep$zone, col = NA, border = "grey20", lwd = 1.5, add = TRUE)
+mf_map(com, var = "population", type = "prop", inches = 0.3,
+       col = "#E66100", border = "white", leg_title = "Habitants",
+       leg_pos = "topleft", add = TRUE)
+mf_scale(pos = "bottomleft")
+mf_title("Population des communes du Calvados")
+```
+
+:::
+
+# Le cache
+
+```r
+dossier_cache()                                   # où sont les données
+vider_cache("mnt")                                # efface les MNT seulement
+vider_cache()                                     # efface tout
+options(fondcarto.cache = "~/cache_fondcarto")    # mettre le cache ailleurs
+```
+
+::: {.callout-note}
+## Sources et licence
+Relief : RGE ALTI. Hydrographie, zones d'habitation, routes : BD TOPO.
+Limites administratives : ADMIN EXPRESS. Parcs : contours des PNR. Données
+publiées par l'IGN sous licence ouverte Etalab 2.0 : mentionner « Source :
+IGN » sur les cartes.
+:::

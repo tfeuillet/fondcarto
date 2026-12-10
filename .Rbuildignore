@@ -1,0 +1,14 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^doc$
+^Meta$
+^test\.R$
+^maj_fondcarto\.R$
+^docs$
+^figures$
+^.*\.html$
+^.*\.tar\.gz$
+^.*\.gpkg$
+^.*\.tif$
+^\.gitignore$
+^\.git$

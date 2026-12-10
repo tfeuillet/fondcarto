@@ -1,0 +1,147 @@
+n_telech <- 0
+avec_faux_ign <- function(code) {
+  withr_cache <- file.path(tempdir(), paste0("cache_test_", sample.int(1e6, 1)))
+  old <- options(fondcarto.cache = withr_cache)
+  on.exit({ options(old); unlink(withr_cache, recursive = TRUE) })
+  n_telech <<- 0
+  testthat::local_mocked_bindings(
+    telecharger = function(...) { n_telech <<- n_telech + 1; faux_telecharger(...) },
+    .package = "fondcarto")
+  force(code)
+}
+
+test_that("les noms de départements sont reconnus avec ou sans accents", {
+  t <- fondcarto:::departements
+  expect_equal(fondcarto:::trouver_codes(c("Loire-Atlantique", "loire atlantique", 44, "isere", "2a"),
+                                         t, "Dep"), c("44", "44", "44", "38", "2A"))
+  expect_equal(fondcarto:::trouver_codes("Côte-d'Or", t, "Dep"), "21")
+  expect_equal(fondcarto:::trouver_codes("Loire", t, "Dep"), "42")
+  expect_error(fondcarto:::trouver_codes("Haute", t, "Dep"), "plusieurs")
+  expect_error(fondcarto:::trouver_codes("Atlantide", t, "Dep"), "introuvable")
+})
+
+test_that("les URL WFS sont bien formées", {
+  bb <- sf::st_bbox(c(xmin = 900000, ymin = 6450000, xmax = 910000, ymax = 6460000),
+                    crs = 2154)
+  u <- fondcarto:::url_getfeature("BDTOPO_V3:troncon_hydrographique", bb)
+  expect_match(u, "^https://data.geopf.fr/wfs/ows\\?SERVICE=WFS")
+  expect_match(u, "BBOX=45\\.[0-9]+,5\\.[0-9]+,45\\.[0-9]+,5\\.[0-9]+,urn:ogc:def:crs:EPSG::4326")
+  u2 <- fondcarto:::url_getfeature("x", cql = "insee_dep='44'")
+  expect_match(u2, "CQL_FILTER=insee_dep%3D%2744%27")
+})
+
+test_that("résolution automatique du MNT", {
+  b <- function(km) c(xmin = 0, ymin = 0, xmax = km * 1000, ymax = km * 1000)
+  expect_equal(fondcarto:::res_auto(b(10)), 5)
+  expect_equal(fondcarto:::res_auto(b(150)), 75)
+  expect_equal(fondcarto:::res_auto(b(1000)), 500)
+})
+
+test_that("bbox() en lon/lat et autour d'un point", {
+  z <- bbox(c(5.6, 45.2, 6.0, 45.5))
+  expect_s3_class(z, "sf"); expect_equal(sf::st_crs(z)$epsg, 2154L)
+  z2 <- bbox(centre = c(5.72, 45.19), rayon_km = 10)
+  b <- sf::st_bbox(z2)
+  expect_equal(as.numeric(b$xmax - b$xmin), 20000, tolerance = 1)
+})
+
+test_that("chaîne complète hors ligne (données fictives)", {
+  avec_faux_ign({
+    z <- dep("Isère")
+    expect_equal(z$nom, "Isère")
+    cm <- commune("commune 15", dep = "Is\u00e8re")   # casse/accents ignorés
+    expect_equal(cm$nom, "Commune 15")
+    expect_equal(commune("38015")$nom, "Commune 15")
+    expect_error(commune("Comune 15", dep = 38), "vouliez-vous dire")
+    expect_equal(length(liste_pnr()), 2)
+    expect_match(liste_pnr()[1], "Chartreuse")
+    pn <- parc_national("ecrins")
+    expect_equal(pn$nom, "Ecrins")
+    expect_equal(liste_parcs_nationaux(), "Ecrins")
+    expect_identical(get_data_carto, get_carto)
+    expect_lt(as.numeric(sf::st_area(pn)), as.numeric(sf::st_area(parc_national("Ecrins", "tout"))))
+    p <- pnr("Chartreuse")
+    expect_match(p$nom, "Chartreuse")
+    fond <- get_carto(p, communes = TRUE, urbain = TRUE, routes = TRUE,
+                           villes = 5, sommets = 4, marge_km = 3)
+    expect_s3_class(fond, "fondcarto")
+    expect_equal(nrow(fond$sommets), 4)
+    expect_true(all(c("nom", "altitude", "rang") %in% names(fond$sommets)))
+    expect_false(is.unsorted(rev(fond$sommets$altitude)))
+    expect_true(all(fond$sommets$altitude == round(fond$sommets$altitude)))
+    expect_false(anyDuplicated(fond$sommets$nom) > 0)
+    expect_equal(nrow(fond$villes), 5)
+    expect_true("surface_km2" %in% names(fond$communes))
+    expect_length(palette_altitude(10), 10)
+    expect_false(is.unsorted(rev(fond$villes$population[1:3])))
+    expect_true(inherits(fond$mnt, "SpatRaster"))
+    expect_true(all(c("nom", "classe") %in% names(fond$eau_lignes)))
+    expect_gt(nrow(fond$communes), 0)
+    expect_gt(nrow(fond$routes), 0)
+    expect_equal(fond$glaciers$nom, "Glacier fictif")
+    expect_false("Glacier fictif" %in% fond$eau_surfaces$nom)
+    # 2e appel : tout vient du cache (aucun téléchargement)
+    n_avant <- n_telech
+    fond2 <- get_carto(p, communes = TRUE, urbain = TRUE, routes = TRUE,
+                            villes = 5, sommets = 4, marge_km = 3)
+    expect_equal(nrow(fond2$communes), nrow(fond$communes))
+    expect_equal(n_telech, n_avant)
+    for (s in styles_fond()) for (m in c("voile", "blanc", "aucun")) {
+      g <- plot_fond(fond, style = s, masque = m, titre = TRUE,
+                     pos_legende = if (m == "blanc") "haut-gauche" else "bas-droite")
+      expect_s3_class(g, "ggplot")
+      f <- tempfile(fileext = ".png")
+      ggplot2::ggsave(f, g, width = 10, height = 10, units = "cm", dpi = 72)
+      expect_true(file.exists(f))
+    }
+    d <- tempfile(); dir.create(d); old_wd <- setwd(d)
+    g <- plot_fond(fond, exporter = "png", dpi = 50)
+    expect_true(file.exists(file.path(d, "carte_parc_naturel_regional_de_chartreuse.png")))
+    exporter_carte(g + ggplot2::labs(title = "x"), "sous/carte.pdf")
+    expect_true(file.exists(file.path(d, "sous/carte.pdf")))
+    plot_fond(fond, sommets = FALSE, exporter = c("figures/png", "sig/gpkg"), dpi = 50)
+    expect_true(file.exists(file.path(d, "sig/fond_parc_naturel_regional_de_chartreuse.gpkg")))
+    expect_true(file.exists(file.path(d, "figures/carte_parc_naturel_regional_de_chartreuse.png")))
+    setwd(old_wd)
+    # un sf quelconque (des points) comme zone
+    pts <- sf::st_as_sf(data.frame(x = c(5.7, 5.8), y = c(45.3, 45.4)),
+                        coords = c("x", "y"), crs = 4326)
+    f3 <- get_carto(pts, eau = FALSE)
+    # zone vaste : mode « grossier » (cours d'eau nommés, filtre des plans d'eau)
+    f4 <- get_carto(dep("Isère"), mnt = FALSE, villes = TRUE)
+    expect_true(f4$infos$grand)
+    expect_s3_class(plot_fond(f4, legende = TRUE), "ggplot")
+    expect_s3_class(plot_fond(fond, echelle = 5, taille_echelle = 1.5), "ggplot")
+    expect_s3_class(plot_fond(fond, echelle = FALSE), "ggplot")
+    expect_s3_class(plot_fond(fond, taille_echelle = 0.5, taille_legende = 0.7), "ggplot")
+    expect_equal(fondcarto:::longueur_echelle(40000), 10)
+    expect_equal(fondcarto:::longueur_echelle(40000, 0.5), 5)
+    # outre-mer : La Réunion en UTM 40 S (EPSG:2975)
+    reu <- get_carto(bbox(centre = c(55.53, -21.11), rayon_km = 8), eau = FALSE)
+    expect_equal(sf::st_crs(reu$zone)$epsg, 2975L)
+    expect_equal(terra::crs(reu$mnt, describe = TRUE)$code, "2975")
+    expect_s3_class(plot_fond(reu), "ggplot")
+    expect_equal(fondcarto:::crs_travail(), 2154)
+    # export GeoPackage
+    gp <- file.path(tempdir(), "export_test/chartreuse.gpkg")
+    f <- exporter_gpkg(fond, gp)
+    expect_true(all(file.exists(f)))
+    expect_true(all(c("emprise", "zone", "communes", "villes", "sommets") %in% sf::st_layers(gp)$name))
+    expect_equal(nrow(sf::st_read(gp, "villes", quiet = TRUE)), nrow(fond$villes))
+    expect_equal(terra::nlyr(terra::rast(f[3])), 3)
+    # l'habillage (échelle, nord, légende) reste au-dessus des couches ajoutées
+    g <- plot_fond(fond) + ggplot2::geom_sf(data = fond$communes, fill = "red")
+    geoms <- vapply(g$layers, function(l) class(l$geom)[1], "")
+    hab <- vapply(g$layers, function(l) isTRUE(l$fondcarto_habillage), logical(1))
+    expect_true(any(hab))
+    expect_true(all(hab[seq(which(hab)[1], length(hab))]))   # habillage tout en haut
+    expect_true("GeomCustomAnn" %in% geoms[hab])
+    rgb <- relief_rgb(fond, style = "publi")
+    expect_equal(terra::nlyr(rgb), 3)
+    expect_true(all(terra::global(rgb, "max", na.rm = TRUE)[, 1] <= 255))
+    if (requireNamespace("tmap", quietly = TRUE) && utils::packageVersion("tmap") >= "4.0")
+      expect_s3_class(tm_fond(fond), "tmap")
+    else expect_error(tm_fond(fond), "tmap")
+    expect_s3_class(plot_fond(f3) + ggplot2::geom_sf(data = pts), "ggplot")
+  })
+})
