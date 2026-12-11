@@ -48,8 +48,8 @@ browseURL("fondcarto.html")
 # vider_cache()             # tout retélécharger (seulement si une carte semble fausse)
 # devtools::load_all()      # si vous modifiez vous-même les fichiers de R/
 
-# cd ~/fondcarto
-# cp vignettes/fondcarto.html docs/index.html
-# git add -A
-# git commit -m "v0.7.1 : install_github, mention de l'aide de Claude"
-# git push
+cd ~/fondcarto
+cp vignettes/fondcarto.html docs/index.html
+git add -A
+git commit -m "v0.7.1 : install_github, mention de l'aide de Claude"
+git push

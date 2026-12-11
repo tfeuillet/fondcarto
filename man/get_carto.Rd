@@ -79,8 +79,11 @@ courbes : 10 m en plaine, 100 m ou plus en montagne) ou une équidistance
 en mètres (\code{courbes = 50}). Une courbe sur cinq est une courbe maîtresse,
 plus épaisse.}
 
-\item{vegetation}{Forêts et bois (BD TOPO, zones de végétation). Sur un
-grand territoire, seuls les massifs de plus de 10 ha.}
+\item{vegetation}{Forêts et bois (BD TOPO, zones de végétation) : \code{TRUE}
+ou une surface minimale en hectares (\code{vegetation = 100}). Avec \code{TRUE},
+le seuil suit la taille du territoire : tous les bois de plus de 0,5 ha
+sur une commune ou un PNR, les massifs de plus de 50 ha environ sur un
+département (la couche complète est très lourde).}
 
 \item{ajouter_villes}{Communes à étiqueter en plus des plus peuplées
 (noms ou codes INSEE) : \verb{villes = 5, ajouter_villes = "Honfleur"}.}

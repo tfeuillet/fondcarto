@@ -1,6 +1,6 @@
 ---
 title: "fondcarto"
-subtitle: "De jolis fonds de carte de France en une ligne de R"
+subtitle: "De jolis fonds de carte de France en une ligne de R · version `r as.character(utils::packageVersion('fondcarto'))`"
 author: "Thierry Feuillet"
 date: last-modified
 date-format: "D MMMM YYYY"
@@ -56,7 +56,15 @@ a_tmap  <- requireNamespace("tmap", quietly = TRUE)
 a_mapsf <- requireNamespace("mapsf", quietly = TRUE)
 ```
 
-<img src="logo.png" alt="logo de fondcarto" width="140" style="float:right; margin: 0 0 1em 1.5em;">
+<img id="logo-fondcarto" src="logo.png" alt="logo de fondcarto" width="140" style="float:right; margin: 0 0 0.5em 1.5em;">
+<script>
+// logo remonté dans l'en-tête (à droite du titre)
+document.addEventListener("DOMContentLoaded", function() {
+  var l = document.getElementById("logo-fondcarto");
+  var h = document.querySelector("#title-block-header");
+  if (l && h) h.prepend(l);
+});
+</script>
 
 `fondcarto` fait trois choses : il **choisit un territoire** (commune,
 département, parc régional, etc.), **télécharge les couches de l'IGN**
@@ -165,16 +173,14 @@ seule zone.
 La Guadeloupe, la Martinique, la Guyane, La Réunion et Mayotte marchent comme
 la métropole. Les données sont alors en projection UTM locale (EPSG:5490,
 2972, 2975, 4471) au lieu du Lambert-93. Ici, La Réunion avec ses villes, ses
-plus hauts sommets et ses routes, une échelle plus discrète et une légende
-plus grande :
+plus hauts sommets et ses routes :
 
 ```{r}
 #| label: reunion
 #| fig-width: 7
 #| fig-height: 7
 reunion <- get_carto(dep("reunion"), villes = 7, sommets = 3, routes = TRUE)
-plot_fond(reunion, taille_echelle = 0.7, taille_legende = 1.3,
-          pos_legende = "haut-droite", taille_villes = 4)
+plot_fond(reunion, pos_legende = "haut-droite", taille_villes = 4)
 ```
 
 
@@ -316,6 +322,7 @@ plot_fond(fond, exag = 1)
 | `exag` | exagération du relief | `"auto"` ou un nombre |
 | `couleurs` | modifier les couleurs du style | `list(urbain = "#D98C6A", route = "black")` ; voir `couleurs_style()` |
 | `cours_eau` | cours d'eau dessinés | `"tous"`, `"rivieres"` (sans les ruisseaux), `"principaux"` |
+| `source` | mention des sources sous la carte | `TRUE` (par défaut : « Sources : IGN (RGE ALTI, BD TOPO…), 2026 », selon les couches), `FALSE`, ou un texte |
 | `px_max` | taille de l'image du relief | `1500` pixels (par défaut), `NULL` pour la pleine résolution |
 | `exporter`, `largeur_cm`, `dpi` | enregistrement immédiat | `"png"`, `"pdf"`, `"svg"`…, `"gpkg"` (données pour QGIS) ou un nom de fichier |
 
@@ -691,8 +698,10 @@ fixer une fois pour toutes, ajoutez dans votre fichier `.Renviron`
 ## Sources et licence
 Relief : RGE ALTI. Hydrographie, zones d'habitation, routes : BD TOPO.
 Limites administratives : ADMIN EXPRESS. Parcs : contours des PNR. Données
-publiées par l'IGN sous licence ouverte Etalab 2.0 : mentionner « Source :
-IGN » sur les cartes.
+publiées par l'IGN sous licence ouverte Etalab 2.0 : la source doit figurer
+sur les cartes. `plot_fond()` et `tm_fond()` l'écrivent d'office sous la
+carte (`source = TRUE`), d'après les couches présentes ; le texte seul est
+donné par `sources_ign(fond)`, par exemple pour une carte mapsf.
 :::
 
 # À propos

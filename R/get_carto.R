@@ -34,8 +34,11 @@
 #'   courbes : 10 m en plaine, 100 m ou plus en montagne) ou une équidistance
 #'   en mètres (`courbes = 50`). Une courbe sur cinq est une courbe maîtresse,
 #'   plus épaisse.
-#' @param vegetation Forêts et bois (BD TOPO, zones de végétation). Sur un
-#'   grand territoire, seuls les massifs de plus de 10 ha.
+#' @param vegetation Forêts et bois (BD TOPO, zones de végétation) : `TRUE`
+#'   ou une surface minimale en hectares (`vegetation = 100`). Avec `TRUE`,
+#'   le seuil suit la taille du territoire : tous les bois de plus de 0,5 ha
+#'   sur une commune ou un PNR, les massifs de plus de 50 ha environ sur un
+#'   département (la couche complète est très lourde).
 #' @param sommets Sommets à étiqueter (nom et altitude) : `TRUE` (les 5 plus
 #'   hauts de la zone), un nombre, ou `FALSE`. Sommets nommés de la BD TOPO ;
 #'   altitude précise donnée par le service d'altimétrie de l'IGN (RGE ALTI).
@@ -135,11 +138,16 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   }
 
   # --- Végétation : forêts et bois (BD TOPO) --------------------------------
-  if (isTRUE(vegetation)) {
-    message("- for\u00eats et bois (BD TOPO", if (grand) ", > 10 ha", ")")
+  if (!isFALSE(vegetation)) {
+    # seuil de surface : donné en ha, ou selon la taille du territoire
+    # (0,5 ha sur un PNR ; ~50 ha sur un département ; plus sur une région),
+    # filtré par le serveur IGN : la couche complète est très lourde
+    seuil_ha <- if (is.numeric(vegetation)) vegetation else
+      if (grand) max(20, round(aire_km2 * 8e-3, -1)) else 0.5
+    message("- for\u00eats et bois (BD TOPO, > ", seuil_ha, " ha)")
     res$vegetation <- en_cache(
-      fichier_cache("vegetation", bb, suffixe = if (grand) "grandes" else "toutes"),
-      function() telecharger_vegetation(bb, if (grand) 1e5 else 5000))
+      fichier_cache("vegetation", bb, suffixe = paste0(seuil_ha, "ha")),
+      function() telecharger_vegetation(bb, seuil_ha * 1e4))
   }
 
   # --- Communes -------------------------------------------------------------
@@ -241,6 +249,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
     bb[["xmin"]], bb[["xmax"]], bb[["ymin"]], bb[["ymax"]]))
 
   res$infos$aire_km2 <- aire_km2
+  res$infos$date <- Sys.Date()
   res$infos$grand <- grand
   duree <- as.numeric(difftime(Sys.time(), t_debut, units = "secs"))
   message("Fond pr\u00eat en ", if (duree < 90) paste(round(duree), "s") else

@@ -27,7 +27,8 @@ plot_fond(
   dpi = 300,
   couleurs = NULL,
   cours_eau = c("tous", "rivieres", "principaux"),
-  px_max = 1500
+  px_max = 1500,
+  source = TRUE
 )
 }
 \arguments{
@@ -105,6 +106,11 @@ des altitudes, plusieurs couleurs). Voir \code{\link[=couleurs_style]{couleurs_s
 \item{px_max}{Taille maximale de l'image du relief, en pixels sur le plus
 grand côté (1500 par défaut : net à l'écran et à l'impression, et
 léger pour RStudio). \code{NULL} garde toute la résolution du MNT.}
+
+\item{source}{Écrire sous la carte la mention des sources (IGN : RGE
+ALTI, BD TOPO, ADMIN EXPRESS… selon les couches présentes, avec
+l'année), demandée par la licence ouverte Etalab. \code{TRUE} par défaut ;
+ou un texte de votre choix. Voir \code{\link[=sources_ign]{sources_ign()}}.}
 }
 \value{
 Un objet \code{ggplot}, en Lambert-93.

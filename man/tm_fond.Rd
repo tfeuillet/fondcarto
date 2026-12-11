@@ -16,7 +16,8 @@ tm_fond(
   legende = TRUE,
   echelle = TRUE,
   nord = TRUE,
-  titre = NULL
+  titre = NULL,
+  source = TRUE
 )
 }
 \arguments{
@@ -35,6 +36,9 @@ téléchargés.}
 ajoutée qu'en mode \code{"plot"} : appelez \code{tmap_mode()} avant \code{tm_fond()}.}
 
 \item{titre}{\code{TRUE} pour le nom de la zone, ou un texte.}
+
+\item{source}{Mention des sources IGN en bas à droite (\code{TRUE} par défaut,
+ou un texte). Voir \code{\link[=sources_ign]{sources_ign()}}.}
 }
 \value{
 Un objet tmap.

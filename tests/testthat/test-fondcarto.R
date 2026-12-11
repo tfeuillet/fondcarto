@@ -106,6 +106,12 @@ test_that("chaîne complète hors ligne (données fictives)", {
     g3 <- plot_fond(f3, titre = TRUE, couleurs = list(urbain = "red", route = "black"),
                     cours_eau = "principaux", px_max = 300)
     expect_error(plot_fond(f3, couleurs = list(bati = "red")), "inconnus")
+    src <- sources_ign(f3)
+    expect_match(src, "RGE ALTI, BD TOPO, ADMIN EXPRESS")
+    expect_match(src, "PatriNat")
+    expect_equal(g3$labels$caption, src)
+    expect_null(plot_fond(f3, source = FALSE)$labels$caption)
+    expect_equal(plot_fond(f3, source = "Source : moi")$labels$caption, "Source : moi")
     expect_equal(couleurs_style("couleur")$urbain, "#8C817D")
     ggplot2::ggsave(tempfile(fileext = ".png"), g3, width = 10, height = 10, units = "cm", dpi = 72)
     expect_equal(attr(fondcarto:::courbes_niveau(f3$mnt, 50), "equidistance"), 50)

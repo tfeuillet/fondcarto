@@ -316,6 +316,10 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   des altitudes, plusieurs couleurs). Voir [couleurs_style()].
 #' @param cours_eau Cours d'eau dessinés : `"tous"` (par défaut),
 #'   `"rivieres"` (sans les ruisseaux) ou `"principaux"`.
+#' @param source Écrire sous la carte la mention des sources (IGN : RGE
+#'   ALTI, BD TOPO, ADMIN EXPRESS… selon les couches présentes, avec
+#'   l'année), demandée par la licence ouverte Etalab. `TRUE` par défaut ;
+#'   ou un texte de votre choix. Voir [sources_ign()].
 #' @param px_max Taille maximale de l'image du relief, en pixels sur le plus
 #'   grand côté (1500 par défaut : net à l'écran et à l'impression, et
 #'   léger pour RStudio). `NULL` garde toute la résolution du MNT.
@@ -336,7 +340,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                       taille_villes = 3, sommets = TRUE, titre = NULL, exag = "auto",
                       exporter = NULL, largeur_cm = 16, dpi = 300,
                       couleurs = NULL, cours_eau = c("tous", "rivieres", "principaux"),
-                      px_max = 1500) {
+                      px_max = 1500, source = TRUE) {
   if (!inherits(fond, "fondcarto"))
     stop("fond doit venir de get_carto().", call. = FALSE)
   style <- match.arg(style, names(.styles))
@@ -679,12 +683,17 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   p <- p +
     ggplot2::coord_sf(crs = sf::st_crs(zone), xlim = bb[c("xmin", "xmax")],
                       ylim = bb[c("ymin", "ymax")], expand = FALSE, datum = NA) +
-    ggplot2::labs(title = titre) +
+    ggplot2::labs(title = titre,
+                  caption = if (isTRUE(source)) sources_ign(fond) else
+                    if (is.character(source)) source else NULL) +
     ggplot2::theme_void(base_size = 10) +
     ggplot2::theme(panel.border = ggplot2::element_rect(fill = NA, colour = "grey30",
                                                         linewidth = 0.5),
                    plot.title = ggplot2::element_text(face = "bold", hjust = 0.5,
-                                                      margin = ggplot2::margin(b = 4)))
+                                                      margin = ggplot2::margin(b = 4)),
+                   plot.caption = ggplot2::element_text(size = 6.5, colour = "grey35",
+                                                        hjust = 1,
+                                                        margin = ggplot2::margin(t = 3)))
   # proportions et nom de la zone, gardés pour exporter_carte()
   p$fondcarto <- list(ratio = as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
                                            (bb[["xmax"]] - bb[["xmin"]])),
@@ -772,6 +781,7 @@ exporter_carte <- function(carte, fichier = "png", largeur_cm = 16, hauteur_cm =
   if (is.null(hauteur_cm)) {
     hauteur_cm <- largeur_cm * info$ratio
     if (!is.null(carte$labels$title)) hauteur_cm <- hauteur_cm + 0.8
+    if (!is.null(carte$labels$caption)) hauteur_cm <- hauteur_cm + 0.4
     pos <- carte$theme$legend.position
     esth <- c("fill", "colour", "color", "size", "shape", "linewidth", "alpha", "linetype")
     a_legende <- any(vapply(carte$layers, function(l) any(names(l$mapping) %in% esth),
@@ -892,4 +902,34 @@ categorie_ville <- function(statut, n_obj = length(statut)) {
 couleurs_style <- function(style = "couleur") {
   style <- match.arg(style, names(.styles))
   .styles[[style]][setdiff(names(.styles[[style]]), c("lum", "transparence"))]
+}
+
+#' Mention des sources d'un fond de carte
+#'
+#' Le texte des sources des données utilisées par un fond, selon ses
+#' couches : « Sources : IGN (RGE ALTI, BD TOPO, ADMIN EXPRESS), 2026 ».
+#' [plot_fond()] et [tm_fond()] l'écrivent sous la carte (`source = TRUE`).
+#' La licence ouverte Etalab 2.0 demande de citer la source.
+#' @param fond Un objet renvoyé par [get_carto()].
+#' @return Un texte.
+#' @examples
+#' \dontrun{
+#' fond <- get_carto("Calvados", villes = 5)
+#' sources_ign(fond)
+#' }
+#' @export
+sources_ign <- function(fond) {
+  a <- function(n) !is.null(fond[[n]]) && (inherits(fond[[n]], "SpatRaster") || nrow(fond[[n]]) > 0)
+  ign <- c(if (a("mnt") || a("courbes")) "RGE ALTI",
+           if (any(vapply(c("eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
+                            "sommets", "vegetation"), a, logical(1)))) "BD TOPO",
+           if (a("communes") || a("villes") ||
+               isTRUE(fond$zone$type[1] %in% c("departement", "region", "commune")))
+             "ADMIN EXPRESS")
+  annee <- format(fond$infos$date %||% Sys.Date(), "%Y")
+  txt <- paste0("Sources : IGN", if (length(ign)) paste0(" (", paste(ign, collapse = ", "), ")"),
+                ", ", annee)
+  if (isTRUE(fond$zone$type[1] %in% c("PNR", "parc national")))
+    txt <- paste0(txt, " ; contours des parcs : PatriNat (OFB, MNHN)")
+  txt
 }

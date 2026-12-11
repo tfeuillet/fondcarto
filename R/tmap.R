@@ -46,6 +46,8 @@ relief_rgb <- function(fond, style = "couleur", transparence = NULL, exag = "aut
 #' @param echelle,nord Barre d'échelle et flèche du nord. La flèche n'est
 #'   ajoutée qu'en mode `"plot"` : appelez `tmap_mode()` avant `tm_fond()`.
 #' @param titre `TRUE` pour le nom de la zone, ou un texte.
+#' @param source Mention des sources IGN en bas à droite (`TRUE` par défaut,
+#'   ou un texte). Voir [sources_ign()].
 #' @return Un objet tmap.
 #' @examples
 #' \dontrun{
@@ -61,7 +63,8 @@ relief_rgb <- function(fond, style = "couleur", transparence = NULL, exag = "aut
 tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
                     masque = c("voile", "blanc", "aucun"), transparence = NULL,
                     exag = "auto", contour = TRUE, villes = TRUE, sommets = TRUE,
-                    legende = TRUE, echelle = TRUE, nord = TRUE, titre = NULL) {
+                    legende = TRUE, echelle = TRUE, nord = TRUE, titre = NULL,
+                    source = TRUE) {
   if (!requireNamespace("tmap", quietly = TRUE))
     stop("tm_fond() demande le package tmap (version 4) : install.packages(\"tmap\").",
          call. = FALSE)
@@ -164,6 +167,10 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
       shape = vapply(leg_s, `[[`, 1, "shape"), fill = vapply(leg_s, `[[`, "", "fill"),
       col = vapply(leg_s, `[[`, "", "col"), size = 0.6, lwd = 1.5, title = "")
   if (echelle) carte <- carte + tmap::tm_scalebar(position = c("left", "bottom"))
+  txt_src <- if (isTRUE(source)) sources_ign(fond) else if (is.character(source)) source
+  if (!is.null(txt_src))
+    carte <- carte + tmap::tm_credits(txt_src, position = c("right", "bottom"),
+                                      size = 0.55, col = "grey35")
   # la flèche du nord n'a pas de sens sur une carte interactive (et s'y
   # affiche mal) : seulement en mode "plot"
   if (nord && !interactif)
