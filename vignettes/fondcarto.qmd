@@ -314,6 +314,9 @@ plot_fond(fond, exag = 1)
 | `contour` | contour de la zone | `TRUE` / `FALSE` |
 | `titre` | titre | `TRUE` (nom de la zone) ou un texte |
 | `exag` | exagération du relief | `"auto"` ou un nombre |
+| `couleurs` | modifier les couleurs du style | `list(urbain = "#D98C6A", route = "black")` ; voir `couleurs_style()` |
+| `cours_eau` | cours d'eau dessinés | `"tous"`, `"rivieres"` (sans les ruisseaux), `"principaux"` |
+| `px_max` | taille de l'image du relief | `1500` pixels (par défaut), `NULL` pour la pleine résolution |
 | `exporter`, `largeur_cm`, `dpi` | enregistrement immédiat | `"png"`, `"pdf"`, `"svg"`…, `"gpkg"` (données pour QGIS) ou un nom de fichier |
 
 :::
@@ -677,6 +680,12 @@ vider_cache("mnt")                                # efface les MNT seulement
 vider_cache()                                     # efface tout
 options(fondcarto.cache = "~/cache_fondcarto")    # mettre le cache ailleurs
 ```
+
+Le cache est un simple dossier de fichiers. On peut le copier sur une autre
+machine, ou le partager entre collègues (dossier réseau, dossier commun sur
+un serveur RStudio) pour réutiliser des données déjà téléchargées. Pour le
+fixer une fois pour toutes, ajoutez dans votre fichier `.Renviron`
+(`usethis::edit_r_environ()`) une ligne `FONDCARTO_CACHE=chemin/du/dossier`.
 
 ::: {.callout-note}
 ## Sources et licence

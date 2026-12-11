@@ -5,12 +5,19 @@
 #'
 #' Par défaut, le dossier standard de R pour les caches utilisateur
 #' (`tools::R_user_dir("fondcarto", "cache")`). On peut le changer avec
-#' `options(fondcarto.cache = "mon/dossier")`.
+#' `options(fondcarto.cache = "mon/dossier")`, ou une fois pour toutes avec
+#' la variable d'environnement `FONDCARTO_CACHE` (dans `.Renviron`).
+#'
+#' Le cache est un simple dossier de fichiers : on peut le copier sur une
+#' autre machine ou le partager (dossier réseau, dossier commun sur un
+#' serveur RStudio) pour réutiliser des données déjà téléchargées.
 #'
 #' @return Le chemin du dossier (créé s'il n'existe pas).
 #' @export
 dossier_cache <- function() {
-  d <- getOption("fondcarto.cache", tools::R_user_dir("fondcarto", "cache"))
+  env <- Sys.getenv("FONDCARTO_CACHE", "")
+  d <- getOption("fondcarto.cache",
+                 if (nzchar(env)) env else tools::R_user_dir("fondcarto", "cache"))
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
   d
 }

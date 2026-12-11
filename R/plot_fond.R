@@ -308,11 +308,23 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #' @param titre Titre de la carte (`NULL` = aucun, `TRUE` = nom de la zone).
 #' @param exag Exagération verticale de l'ombrage : `"auto"` (plus forte
 #'   pour les reliefs doux) ou un nombre (1 = aucune).
+#' @param couleurs Pour modifier le style choisi : une liste de couleurs qui
+#'   remplacent celles du style, par exemple `list(urbain = "#E8A87C",
+#'   route = "black")`. Éléments : `urbain`, `route`, `riv` (cours d'eau),
+#'   `riv_principal`, `eau` (plans d'eau), `foret`, `courbe`, `commune`,
+#'   `contour` (limite de la zone), `na` (mer et hors MNT), `pal` (palette
+#'   des altitudes, plusieurs couleurs). Voir [couleurs_style()].
+#' @param cours_eau Cours d'eau dessinés : `"tous"` (par défaut),
+#'   `"rivieres"` (sans les ruisseaux) ou `"principaux"`.
+#' @param px_max Taille maximale de l'image du relief, en pixels sur le plus
+#'   grand côté (1500 par défaut : net à l'écran et à l'impression, et
+#'   léger pour RStudio). `NULL` garde toute la résolution du MNT.
 #' @return Un objet `ggplot`, en Lambert-93.
 #' @examples
 #' \dontrun{
 #' fond <- get_carto(pnr("Chartreuse"), urbain = TRUE)
 #' plot_fond(fond, style = "publi")
+#' plot_fond(fond, couleurs = list(urbain = "#D98C6A"), cours_eau = "principaux")
 #' ggplot2::ggsave("carte.png", plot_fond(fond), width = 16, height = 16,
 #'                 units = "cm", dpi = 300)
 #' }
@@ -322,14 +334,25 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                       echelle = TRUE, taille_echelle = 1, nord = TRUE, fond_echelle = TRUE,
                       legende = TRUE, taille_legende = 1, pos_legende = "auto", villes = TRUE,
                       taille_villes = 3, sommets = TRUE, titre = NULL, exag = "auto",
-                      exporter = NULL, largeur_cm = 16, dpi = 300) {
+                      exporter = NULL, largeur_cm = 16, dpi = 300,
+                      couleurs = NULL, cours_eau = c("tous", "rivieres", "principaux"),
+                      px_max = 1500) {
   if (!inherits(fond, "fondcarto"))
     stop("fond doit venir de get_carto().", call. = FALSE)
   style <- match.arg(style, names(.styles))
   masque <- match.arg(masque)
+  cours_eau <- match.arg(cours_eau)
   pos_legende <- match.arg(pos_legende, c("auto", "bas-droite", "bas-gauche",
                                           "haut-droite", "haut-gauche"))
   st <- .styles[[style]]
+  if (length(couleurs)) {
+    inconnus <- setdiff(names(couleurs), setdiff(names(st), c("lum", "transparence")))
+    if (length(inconnus) || is.null(names(couleurs)))
+      stop("couleurs : \u00e9l\u00e9ments inconnus (", paste(inconnus, collapse = ", "),
+           "). Possibles : ", paste(setdiff(names(st), c("lum", "transparence")),
+                                    collapse = ", "), call. = FALSE)
+    st[names(couleurs)] <- couleurs
+  }
   items <- list(); alt <- NULL
   a_des <- function(x) !is.null(x) && nrow(x) > 0
   tr <- if (is.null(transparence)) st$transparence else transparence
@@ -362,10 +385,17 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
 
   if (!is.null(fond$mnt)) {
     m <- fond$mnt
+    # relief ramené à px_max pixels : bien assez à l'écran, et RStudio
+    # redessine beaucoup plus vite qu'avec l'image pleine résolution
+    if (!is.null(px_max)) {
+      fa <- ceiling(max(terra::ncol(m), terra::nrow(m)) / px_max)
+      if (fa > 1) m <- terra::aggregate(m, fact = fa, fun = "mean", na.rm = TRUE)
+    }
     if (masque == "blanc") m <- terra::mask(m, terra::vect(zone))
     # l'image du relief (ombrage compris) est gardée en mémoire : redessiner
     # la même carte (autre titre, autres couches…) ne la recalcule pas
     cle <- paste(style, tr, format(exag), masque, terra::ncol(m), terra::nrow(m),
+                 paste(st$pal, collapse = ""), st$na,
                  paste(round(as.vector(terra::ext(m))), collapse = ","),
                  signif(sum(terra::values(m, mat = FALSE), na.rm = TRUE), 12))
     img <- if (identical(.memo$relief_cle, cle)) .memo$relief_img else {
@@ -458,6 +488,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       .memo$riv_cle <- cle_riv; .memo$riv <- r0
       r0
     }
+    riv <- riv[riv$classe %in% switch(cours_eau, tous = c("principal", "riviere", "ruisseau"),
+                                      rivieres = c("principal", "riviere"),
+                                      principaux = "principal"), ]
     if (any(riv$classe == "principal"))
       items$riv_p <- list(type = "ligne", label = "Cours d'eau principaux",
                           col = st$riv_principal, lw = 0.75)
@@ -845,4 +878,18 @@ categorie_ville <- function(statut, n_obj = length(statut)) {
   n <- normaliser(ifelse(is.na(statut), "", statut))
   ifelse(grepl("sousprefecture", n), "spref",
          ifelse(grepl("prefecture|capitale", n), "pref", "autre"))
+}
+
+#' Couleurs d'un style
+#'
+#' Les couleurs utilisées par un style de [plot_fond()], à modifier avec son
+#' argument `couleurs`.
+#' @param style Un nom de style (voir [styles_fond()]).
+#' @return Une liste nommée de couleurs.
+#' @examples
+#' couleurs_style("couleur")$urbain
+#' @export
+couleurs_style <- function(style = "couleur") {
+  style <- match.arg(style, names(.styles))
+  .styles[[style]][setdiff(names(.styles[[style]]), c("lum", "transparence"))]
 }

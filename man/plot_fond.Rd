@@ -24,7 +24,10 @@ plot_fond(
   exag = "auto",
   exporter = NULL,
   largeur_cm = 16,
-  dpi = 300
+  dpi = 300,
+  couleurs = NULL,
+  cours_eau = c("tous", "rivieres", "principaux"),
+  px_max = 1500
 )
 }
 \arguments{
@@ -89,6 +92,19 @@ utilisez \code{\link[=exporter_carte]{exporter_carte()}}.}
 
 \item{largeur_cm, dpi}{Largeur et résolution de l'export ; la hauteur suit
 les proportions de la carte.}
+
+\item{couleurs}{Pour modifier le style choisi : une liste de couleurs qui
+remplacent celles du style, par exemple \code{list(urbain = "#E8A87C", route = "black")}. Éléments : \code{urbain}, \code{route}, \code{riv} (cours d'eau),
+\code{riv_principal}, \code{eau} (plans d'eau), \code{foret}, \code{courbe}, \code{commune},
+\code{contour} (limite de la zone), \code{na} (mer et hors MNT), \code{pal} (palette
+des altitudes, plusieurs couleurs). Voir \code{\link[=couleurs_style]{couleurs_style()}}.}
+
+\item{cours_eau}{Cours d'eau dessinés : \code{"tous"} (par défaut),
+\code{"rivieres"} (sans les ruisseaux) ou \code{"principaux"}.}
+
+\item{px_max}{Taille maximale de l'image du relief, en pixels sur le plus
+grand côté (1500 par défaut : net à l'écran et à l'impression, et
+léger pour RStudio). \code{NULL} garde toute la résolution du MNT.}
 }
 \value{
 Un objet \code{ggplot}, en Lambert-93.
@@ -102,6 +118,7 @@ laquelle on peut ajouter ses propres couches :
 \dontrun{
 fond <- get_carto(pnr("Chartreuse"), urbain = TRUE)
 plot_fond(fond, style = "publi")
+plot_fond(fond, couleurs = list(urbain = "#D98C6A"), cours_eau = "principaux")
 ggplot2::ggsave("carte.png", plot_fond(fond), width = 16, height = 16,
                 units = "cm", dpi = 300)
 }

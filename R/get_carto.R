@@ -576,13 +576,20 @@ equidistance_auto <- function(mnt) {
 courbes_niveau <- function(mnt, equidistance = NULL) {
   eq <- equidistance %||% equidistance_auto(mnt)
   if (!is.finite(eq) || eq <= 0) return(NULL)
-  m <- terra::focal(mnt, w = 3, fun = "mean", na.rm = TRUE, na.policy = "omit")
+  m <- terra::focal(mnt, w = 5, fun = "mean", na.rm = TRUE, na.policy = "omit")
   rg <- as.numeric(terra::global(m, "range", na.rm = TRUE))
   niveaux <- seq(ceiling(max(rg[1], 0.1) / eq) * eq, floor(rg[2] / eq) * eq, by = eq)
   niveaux <- niveaux[niveaux > 0]
   if (length(niveaux) == 0) return(NULL)
   if (length(niveaux) > 400) niveaux <- niveaux[seq(1, length(niveaux), by = 5)]
   ct <- sf::st_as_sf(terra::as.contour(m, levels = niveaux))
+  if (nrow(ct) == 0) return(NULL)
+  # une ligne par tracé ; on écarte les petites boucles (buttes, creux, bruit
+  # du MNT), qui feraient des points sur la carte : moins de 1/80 du côté
+  ct <- suppressWarnings(sf::st_cast(sf::st_cast(ct, "MULTILINESTRING"), "LINESTRING"))
+  e <- terra::ext(mnt)
+  lg_min <- max(e$xmax - e$xmin, e$ymax - e$ymin) / 80
+  ct <- ct[as.numeric(sf::st_length(ct)) >= lg_min, ]
   if (nrow(ct) == 0) return(NULL)
   alt <- as.numeric(ct$level)
   x <- sf::st_sf(altitude = alt, maitresse = (round(alt / eq) %% 5) == 0,
