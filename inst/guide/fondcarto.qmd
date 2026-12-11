@@ -131,8 +131,23 @@ plot_fond(fond2, titre = TRUE)
 
 # Choisir son territoire
 
-Les noms s'écrivent avec ou sans accents, ou se donnent par leur code INSEE.
-Plusieurs valeurs sont fusionnées en une seule zone.
+Le plus simple : donner directement un nom à `get_carto()`. `fondcarto`
+reconnaît tout seul s'il s'agit d'un département, d'une région, d'une
+commune ou d'un parc, et le dit dans la console :
+
+```r
+get_carto("Calvados")             # « Calvados » : département
+get_carto("Normandie")            # région
+get_carto("Bayeux")               # commune
+get_carto("Valence (26)")         # commune, département précisé (homonymes)
+get_carto("Chartreuse")           # PNR
+get_carto(c("Calvados", "Manche"))
+```
+
+Pour être explicite, ou en cas d'ambiguïté, les fonctions ci-dessous
+choisissent le type de territoire. Les noms s'écrivent avec ou sans accents,
+ou se donnent par leur code INSEE. Plusieurs valeurs sont fusionnées en une
+seule zone.
 
 | Fonction | Exemples |
 |---|---|
@@ -187,8 +202,30 @@ plot_fond(fond_ch, titre = TRUE)
 | `communes` | limites communales | ADMIN EXPRESS |
 | `urbain` | zones d'habitation | BD TOPO |
 | `routes` | routes : `TRUE` (selon la taille du territoire), un niveau d'importance maximal (`routes = 3`) ou des niveaux précis (`routes = c(1, 3)`) | BD TOPO |
-| `villes` | villes les plus peuplées, étiquetées (`TRUE` ou un nombre) | ADMIN EXPRESS |
+| `villes` | villes les plus peuplées, étiquetées (`TRUE`, un nombre, ou des noms) ; préfectures et sous-préfectures ont leur symbole | ADMIN EXPRESS |
+| `ajouter_villes` | communes à étiqueter en plus (`ajouter_villes = "Honfleur"`) | ADMIN EXPRESS |
 | `sommets` | plus hauts sommets nommés, avec leur altitude (`TRUE` = 5, ou un nombre) | BD TOPO + altimétrie IGN |
+| `courbes` | courbes de niveau : `TRUE` (équidistance selon le relief) ou une équidistance (`courbes = 50`) | calculées sur le MNT |
+| `vegetation` | forêts et bois | BD TOPO |
+| `marge_km` | marge autour de la zone ; par défaut 5 % de sa taille (1 km pour une commune, 5 km pour un département) | |
+
+## Courbes de niveau, forêts et villes choisies
+
+Les courbes de niveau sont calculées sur le MNT, sans téléchargement de plus.
+Leur équidistance s'adapte au relief (une quinzaine de courbes : 10 m en
+plaine, 100 m ou plus en montagne), avec une courbe maîtresse plus épaisse
+toutes les cinq. On peut aussi ajouter à la main une commune trop petite
+pour être parmi les plus peuplées :
+
+```{r}
+#| label: chartreuse-courbes
+#| fig-width: 7
+#| fig-height: 8
+fond_ch2 <- get_carto("Chartreuse", courbes = TRUE, vegetation = TRUE,
+                      villes = 3, ajouter_villes = "Saint-Pierre-de-Chartreuse",
+                      marge_km = 3)
+plot_fond(fond_ch2, titre = TRUE)
+```
 
 ::: {.callout-important}
 ## Le niveau de détail s'adapte à la taille du territoire

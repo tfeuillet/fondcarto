@@ -95,17 +95,28 @@ wfs_ign <- function(couche, bbox_l93 = NULL, cql = NULL, page = 5000,
                     tri = NULL, verbeux = TRUE, max_objets = Inf, essais = 3,
                     proprietes = NULL) {
   morceaux <- list(); debut <- 0
+  t0 <- Sys.time()
+  # attributs demandés inconnus du serveur (versions IGN) : on retombe une
+  # fois sur la couche complète
+  if (!is.null(proprietes) && isTRUE(.memo[[paste0("sans_prop_", couche)]]))
+    proprietes <- NULL
   repeat {
     url <- url_getfeature(couche, bbox_l93, cql, page, debut, tri, proprietes)
     f <- tempfile(fileext = ".json")
     on.exit(unlink(f), add = TRUE)
     telecharger(url, f, essais = essais)
     x <- lire_geojson(f)
+    if (inherits(x, "erreur_wfs") && !is.null(proprietes) && debut == 0) {
+      .memo[[paste0("sans_prop_", couche)]] <- TRUE
+      proprietes <- NULL
+      next
+    }
     if (inherits(x, "erreur_wfs"))
       stop("Le serveur IGN a refus\u00e9 la requ\u00eate pour ", couche, " : ",
            substr(attr(x, "msg"), 1, 300), call. = FALSE)
     if (nrow(x) > 0) morceaux[[length(morceaux) + 1]] <- x
-    if (verbeux) message("  IGN ", couche, " : ", debut + nrow(x), " objets")
+    if (verbeux) message("  IGN ", couche, " : ", debut + nrow(x), " objets (",
+                         round(as.numeric(difftime(Sys.time(), t0, units = "secs"))), " s)")
     if (nrow(x) < page || debut + nrow(x) >= max_objets) break
     debut <- debut + page
   }

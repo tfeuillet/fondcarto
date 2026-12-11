@@ -183,6 +183,9 @@ commune_par_nom_cql <- function(n) {
           couche = couche, cql = cql_egal(ch, if (ch == "nom_m") toupper(n) else n))
     x <- wfs_premier(essais, cle = "commune nom")
     if (is.null(x)) return(NULL)
+    nm <- col_texte(x, c("nom_officiel", "nom", "nom_m"))
+    x <- x[!is.na(nm) & normaliser(nm) == normaliser(n), ]
+    if (nrow(x) == 0) return(NULL)
     sf::st_sf(nom = col_texte(x, c("nom_officiel", "nom", "nom_m")),
               dep = col_texte(x, c("code_insee_du_departement", "insee_dep")),
               geometry = sf::st_geometry(x))
@@ -298,7 +301,7 @@ bbox <- function(x = NULL, centre = NULL, rayon_km = 10, crs = 4326) {
 # en zone d'une seule entité en Lambert-93
 en_zone <- function(zone) {
   if (isTRUE(attr(zone, "fondcarto_zone"))) return(zone)
-  if (is.character(zone) || is.numeric(zone)) return(dep(zone))
+  if (is.character(zone) || is.numeric(zone)) return(territoire(zone))
   if (inherits(zone, c("sf", "sfc"))) {
     g <- sf::st_geometry(zone)
     if (is.na(sf::st_crs(g))) stop("La zone n'a pas de syst\u00e8me de coordonn\u00e9es ",
@@ -311,4 +314,87 @@ en_zone <- function(zone) {
   }
   stop("zone doit \u00eatre dep(), commune(), region(), pnr(), bbox() ou un objet sf.",
        call. = FALSE)
+}
+
+#' Trouver un territoire à partir de son seul nom
+#'
+#' Reconnaît tout seul le type de territoire : département (nom ou code),
+#' région, commune (nom ou code INSEE), parc naturel régional ou parc
+#' national. C'est ce que fait [get_carto()] quand on lui donne un simple
+#' texte : `get_carto("Calvados")`, `get_carto("Bayeux")`.
+#'
+#' Ordre de recherche : code (département ou INSEE), nom exact de
+#' département, de région, préfixe explicite (`"PNR ..."`, `"parc national
+#' ..."`), commune portant exactement ce nom, puis PNR et parcs nationaux dont
+#' le nom contient le texte. Pour une commune homonyme d'un département ou
+#' présente dans plusieurs départements, précisez le département entre
+#' parenthèses (`"Valence (26)"`) ou utilisez [commune()].
+#'
+#' @param x Un ou plusieurs noms (ou codes), fusionnés en une seule zone.
+#' @return Une zone, comme [dep()] ou [commune()].
+#' @examples
+#' \dontrun{
+#' territoire("Calvados")        # département
+#' territoire("Normandie")       # région
+#' territoire("Bayeux")          # commune
+#' territoire("Valence (26)")    # commune, département précisé
+#' territoire("Chartreuse")      # PNR
+#' territoire(c("Calvados", "Manche"))
+#' }
+#' @export
+territoire <- function(x) {
+  x <- as.character(x)
+  zones <- lapply(x, territoire_un)
+  if (length(zones) == 1) return(zones[[1]])
+  types <- unique(vapply(zones, function(z) z$type[1], ""))
+  fusionner(do.call(rbind, lapply(zones, function(z) sf::st_sf(geometry = sf::st_geometry(z)))),
+            paste(vapply(zones, function(z) z$nom[1], ""), collapse = " + "),
+            if (length(types) == 1) types else "zone")
+}
+
+territoire_un <- function(v) {
+  dit <- function(type, z) {
+    message("\u00ab ", v, " \u00bb : ", type, " (", z$nom[1], ")")
+    z
+  }
+  v0 <- toupper(trimws(v))
+  if (grepl("^[0-9]$", v0)) v0 <- paste0("0", v0)
+  # codes
+  if (v0 %in% departements$code) return(dit("d\u00e9partement", dep(v0)))
+  if (grepl("^(97[1-6][0-9]{2}|[0-9][0-9AB][0-9]{3})$", v0))
+    return(dit("commune", commune(v0)))
+  # « Nom (dd) » : commune dans un département
+  m <- regmatches(v, regexec("^\\s*(.+?)\\s*\\(\\s*([0-9]{1,3}|2[AB])\\s*\\)\\s*$", v))[[1]]
+  if (length(m) == 3) return(dit("commune", commune(m[2], dep = m[3])))
+  n <- normaliser(v)
+  if (n %in% normaliser(departements$nom)) return(dit("d\u00e9partement", dep(v)))
+  if (n %in% normaliser(regions$nom)) return(dit("r\u00e9gion", region(v)))
+  # préfixes explicites
+  if (grepl("^(pnr|parcnaturelregional)", n))
+    return(dit("PNR", pnr(sub("^\\s*(PNR|parc naturel r\u00e9gional)\\s*(du|des|de la|de l'|de|d')?\\s*",
+                              "", v, ignore.case = TRUE))))
+  if (grepl("^parcnational", n))
+    return(dit("parc national", parc_national(sub("^\\s*parc national\\s*(du|des|de la|de l'|de|d')?\\s*",
+                                                  "", v, ignore.case = TRUE))))
+  # commune portant exactement ce nom
+  com <- tryCatch(commune_par_nom_cql(v), error = function(e) NULL)
+  if (!is.null(com) && nrow(com) == 1) return(dit("commune", commune(v, dep = if (!is.na(com$dep[1])) com$dep[1])))
+  if (!is.null(com) && nrow(com) > 1)
+    stop("Plusieurs communes \u00ab ", v, " \u00bb",
+         if (any(!is.na(com$dep))) paste0(" (d\u00e9partements ",
+                                          paste(sort(unique(com$dep)), collapse = ", "), ")"),
+         ". Pr\u00e9cisez le d\u00e9partement : \u00ab ", v, " (",
+         com$dep[!is.na(com$dep)][1] %||% "dd", ") \u00bb.", call. = FALSE)
+  # PNR, parcs nationaux (un morceau du nom suffit)
+  z <- tryCatch(pnr(v), error = function(e) NULL)
+  if (!is.null(z)) return(dit("PNR", z))
+  z <- tryCatch(parc_national(v), error = function(e) NULL)
+  if (!is.null(z)) return(dit("parc national", z))
+  # morceau d'un nom de département ou de région
+  z <- tryCatch(dep(v), error = function(e) NULL)
+  if (!is.null(z)) return(dit("d\u00e9partement", z))
+  z <- tryCatch(region(v), error = function(e) NULL)
+  if (!is.null(z)) return(dit("r\u00e9gion", z))
+  stop("Territoire introuvable : \u00ab ", v, " \u00bb (ni d\u00e9partement, ni r\u00e9gion, ",
+       "ni commune, ni parc). Essayez commune(), pnr() ou bbox().", call. = FALSE)
 }

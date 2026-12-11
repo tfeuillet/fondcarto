@@ -48,6 +48,9 @@ browseURL("fondcarto.html")
 # vider_cache()             # tout retélécharger (seulement si une carte semble fausse)
 # devtools::load_all()      # si vous modifiez vous-même les fichiers de R/
 
+remotes::install_github("tfeuillet/fondcarto")
+library(fondcarto)
+
 vanoise <- get_carto(parc_national("vanoise"), sommets = 10, villes = 3)
 plot_fond(vanoise, exporter = c("png","gpkg"))
 
@@ -126,3 +129,41 @@ usethis::use_git()
 
 # 4. créer le dépôt sur GitHub et tout envoyer
 usethis::use_github()
+
+library(fondcarto)
+may <- get_carto(dep("mayotte"), villes = 4, sommets = 4)
+plot_fond(may)
+
+tmp <- get_carto(commune("Caen", dep = 14), villes = 2, routes = T)
+plot_fond(tmp, exag = 10)
+
+
+
+boussay <- get_carto(commune("Boussay",dep = 44), villes = 2, urbain= T, routes = T)
+plot_fond(boussay)
+
+
+ave <- get_carto(dep(c("12","81","15")), sommets = 10, villes = 5, routes = T)
+plot_fond(ave, pos_legende = "haut-gauche")
+
+liste_parcs_nationaux()
+
+
+guyane <- get_carto(dep("guyane"), villes = 10, sommets = 5)
+plot_fond(guyane)
+
+mer <- get_carto(parc_national("vanoise",'tout'), sommets = 10)
+plot_fond(mer, style = "publi")
+
+mer <- get_carto(commune("caen"))
+plot_fond(mer, exag = 10, pos_legende = "haut-gauche", titre = T, masque = "voile", 
+          echelle = F, legende = F)
+
+
+library(remotes)
+install_github("tfeuillet/fondcarto", force = TRUE)
+library(fondcarto)
+
+cha <- get_carto(commune("Chamonix-Mont-Blanc", dep = 74), sommets = 10)
+plot_fond(cha)
+

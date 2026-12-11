@@ -29,22 +29,26 @@ styles_fond <- function() names(.styles)
     pal = c("#DCE9C8", "#C9DDB0", "#E4DDB4", "#D8C59E", "#C9B49A", "#D9D2CB", "#F4F2EF"),
     lum = c(0.45, 0.55), transparence = 0, na = "#E3EEF6",
     riv = "#4A90C8", riv_principal = "#3A78B5", eau = "#A9CDEB",
-    urbain = "#8C817D", route = "#C4664A", commune = "grey45", contour = "grey15"),
+    urbain = "#8C817D", route = "#C4664A", commune = "grey45", contour = "grey15",
+    foret = "#6FA05E", courbe = "#8A6A4B"),
   publi = list(
     pal = c("#F4EFE6", "#EEE6D7", "#E7DCC8", "#E2D5C0"),
     lum = c(0.62, 0.38), transparence = 0.1, na = "#E8EFF3",
     riv = "#7FA3BF", riv_principal = "#5F87A8", eau = "#C9DCE8",
-    urbain = "#B9ADA3", route = "#C99A82", commune = "grey65", contour = "grey25"),
+    urbain = "#B9ADA3", route = "#C99A82", commune = "grey65", contour = "grey25",
+    foret = "#B7C49C", courbe = "#A68C74"),
   sobre = list(
     pal = c("#ECECEC", "#F3F3F3", "#FAFAFA"),
     lum = c(0.62, 0.38), transparence = 0, na = "#E6ECF0",
     riv = "#A9BCCB", riv_principal = "#5E8DB8", eau = "#D3DEE7",
-    urbain = "#A9A4A0", route = "#9A8F88", commune = "grey60", contour = "grey25"),
+    urbain = "#A9A4A0", route = "#9A8F88", commune = "grey60", contour = "grey25",
+    foret = "#C3CCBC", courbe = "#9A9A9A"),
   relief = list(
     pal = c("#FFFFFF", "#FFFFFF"),
     lum = c(0.25, 0.75), transparence = 0, na = "#DDE6EC",
     riv = "#6F9CC0", riv_principal = "#3F73A3", eau = "#BFD4E4",
-    urbain = "#7A7370", route = "#8C5A46", commune = "grey50", contour = "black")
+    urbain = "#7A7370", route = "#8C5A46", commune = "grey50", contour = "black",
+    foret = "#8FAE86", courbe = "#6B5544")
 )
 
 #' Ombrage du relief
@@ -91,20 +95,23 @@ image_relief <- function(mnt, st, transparence, exag = "auto") {
   alt_lim <- as.numeric(q)
   if (!all(is.finite(alt_lim)) || diff(alt_lim) < 1) alt_lim <- c(0, 100)
   ombre <- ombrage(mnt, exag, alt_lim)
-  pal <- grDevices::colorRampPalette(st$pal)(200)
+  # calcul en nombres (palette de 200 teintes en RGB, indexée) puis une
+  # seule conversion en couleurs : bien plus rapide pixel par pixel
+  pal <- grDevices::col2rgb(grDevices::colorRampPalette(st$pal)(200)) / 255
   v_alt <- terra::values(mnt, mat = FALSE)
   v_omb <- terra::values(ombre, mat = FALSE)
-  i_col <- pmin(pmax(round((v_alt - alt_lim[1]) / diff(alt_lim) * 199) + 1, 1), 200)
-  i_col[is.na(i_col)] <- 1
-  rgb_alt <- grDevices::col2rgb(pal[i_col]) / 255
+  i_col <- round((v_alt - alt_lim[1]) / diff(alt_lim) * 199) + 1
+  i_col[i_col < 1] <- 1; i_col[i_col > 200] <- 200
+  i_col[is.na(i_col)] <- 1L
   lum <- st$lum[1] + st$lum[2] * v_omb^0.8
   manque <- is.na(v_alt) | is.na(lum)
   lum[manque] <- 1
   na_rgb <- grDevices::col2rgb(st$na) / 255
-  rgb_alt[, manque] <- na_rgb[, 1]
-  col_px <- grDevices::rgb(pmin(rgb_alt[1, ] * lum, 1), pmin(rgb_alt[2, ] * lum, 1),
-                           pmin(rgb_alt[3, ] * lum, 1))
-  col_px <- grDevices::adjustcolor(col_px, alpha.f = 1 - transparence)
+  r <- pal[1, i_col] * lum; g <- pal[2, i_col] * lum; b <- pal[3, i_col] * lum
+  r[manque] <- na_rgb[1]; g[manque] <- na_rgb[2]; b[manque] <- na_rgb[3]
+  r[r > 1] <- 1; g[g > 1] <- 1; b[b > 1] <- 1
+  col_px <- if (transparence > 0)
+    grDevices::rgb(r, g, b, alpha = 1 - transparence) else grDevices::rgb(r, g, b)
   structure(matrix(col_px, nrow = terra::nrow(mnt), ncol = terra::ncol(mnt), byrow = TRUE),
             alt_lim = alt_lim, alt_reel = range(v_alt, na.rm = TRUE))
 }
@@ -221,6 +228,10 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
                                gp = grid::gpar(fill = it$fill, col = it$col %||% NA, lwd = 0.5 * f)),
       point = grid::pointsGrob(pt(21), y, pch = 21, size = pt(5),
                                gp = grid::gpar(col = "grey10", fill = "white", lwd = f)),
+      carre = grid::pointsGrob(pt(21), y, pch = 22, size = pt(6),
+                               gp = grid::gpar(col = "white", fill = "grey10", lwd = 0.6 * f)),
+      rond_plein = grid::pointsGrob(pt(21), y, pch = 21, size = pt(5.5),
+                                    gp = grid::gpar(col = "white", fill = "grey10", lwd = 0.6 * f)),
       triangle = grid::pointsGrob(pt(21), y, pch = 24, size = pt(5),
                                   gp = grid::gpar(col = "white", fill = "grey15", lwd = 0.6 * f)))
     enf <- c(enf, list(g, grid::textGrob(it$label, pt(38), y, just = "left",
@@ -335,12 +346,33 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     x[!sf::st_is_empty(x), ]
   }
 
+  # lignes fusionnées en un seul objet par classe et allégées (tolérance
+  # invisible à l'écran) : ggplot dessine alors un tracé au lieu de milliers
+  # de tronçons, beaucoup plus vite (routes, cours d'eau, limites communales)
+  tol <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]]) / 5000
+  fusion <- function(x) {
+    if (is.null(x) || nrow(x) == 0) return(x)
+    g <- sf::st_geometry(x)
+    if (isTRUE(sf::st_dimension(g[1]) == 2)) g <- sf::st_boundary(g)
+    g <- suppressWarnings(sf::st_simplify(sf::st_combine(g), dTolerance = tol))
+    sf::st_sf(geometry = g)
+  }
+
   p <- ggplot2::ggplot()
 
   if (!is.null(fond$mnt)) {
     m <- fond$mnt
     if (masque == "blanc") m <- terra::mask(m, terra::vect(zone))
-    img <- image_relief(m, st, tr, exag)
+    # l'image du relief (ombrage compris) est gardée en mémoire : redessiner
+    # la même carte (autre titre, autres couches…) ne la recalcule pas
+    cle <- paste(style, tr, format(exag), masque, terra::ncol(m), terra::nrow(m),
+                 paste(round(as.vector(terra::ext(m))), collapse = ","),
+                 signif(sum(terra::values(m, mat = FALSE), na.rm = TRUE), 12))
+    img <- if (identical(.memo$relief_cle, cle)) .memo$relief_img else {
+      im <- image_relief(m, st, tr, exag)
+      .memo$relief_cle <- cle; .memo$relief_img <- im
+      im
+    }
     if (masque == "blanc") {
       hors_zone <- matrix(is.na(terra::values(m, mat = FALSE)), nrow = nrow(img),
                           byrow = TRUE)
@@ -367,6 +399,24 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   }
 
 
+  if (a_des(fond$vegetation)) {
+    p <- p + ggplot2::geom_sf(data = dans(fond$vegetation), fill = st$foret, colour = NA,
+                              alpha = 0.45 * (1 - tr / 2))
+    items$vegetation <- list(type = "surface", label = "For\u00eats et bois",
+                             fill = grDevices::adjustcolor(st$foret, 0.45 * (1 - tr / 2)))
+  }
+  if (a_des(fond$courbes)) {
+    cb <- dans(fond$courbes)
+    eq <- attr(fond$courbes, "equidistance")
+    p <- p +
+      ggplot2::geom_sf(data = fusion(cb[!cb$maitresse, ]), colour = st$courbe,
+                       linewidth = 0.12 * k, alpha = 0.55 * (1 - tr / 2)) +
+      ggplot2::geom_sf(data = fusion(cb[cb$maitresse, ]), colour = st$courbe,
+                       linewidth = 0.3 * k, alpha = 0.75 * (1 - tr / 2))
+    items$courbes <- list(type = "ligne", label = if (!is.null(eq))
+      paste0("Courbes de niveau (", eq, " m)") else "Courbes de niveau",
+      col = grDevices::adjustcolor(st$courbe, 0.75), lw = 0.3)
+  }
   if (a_des(fond$urbain)) {
     p <- p + ggplot2::geom_sf(data = dans(fond$urbain), fill = st$urbain, colour = NA,
                               alpha = 1 - tr / 3)
@@ -374,7 +424,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                          fill = grDevices::adjustcolor(st$urbain, 1 - tr / 3))
   }
   if (a_des(fond$communes)) {
-    p <- p + ggplot2::geom_sf(data = dans(fond$communes), fill = NA,
+    p <- p + ggplot2::geom_sf(data = fusion(dans(fond$communes)), fill = NA,
                               colour = st$commune, linewidth = 0.15 * k)
     items$communes <- list(type = "ligne", label = "Limites communales",
                            col = st$commune, lw = 0.25)
@@ -394,7 +444,20 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                            fill = grDevices::adjustcolor(st$eau, 1 - tr / 2), col = st$riv)
   }
   if (a_des(fond$eau_lignes)) {
-    riv <- hors_mer(dans(fond$eau_lignes), fond$mnt)
+    # cours d'eau fusionnés par classe puis coupés à la côte, gardés en
+    # mémoire pour les appels suivants sur le même fond
+    cle_riv <- paste(masque, nrow(fond$eau_lignes), tol,
+                     paste(round(sf::st_bbox(fond$eau_lignes)), collapse = ","),
+                     if (!is.null(fond$mnt)) paste(terra::ncol(fond$mnt),
+                       round(as.vector(terra::ext(fond$mnt)))) else "")
+    riv <- if (identical(.memo$riv_cle, cle_riv)) .memo$riv else {
+      r0 <- dans(fond$eau_lignes)
+      r0 <- do.call(rbind, lapply(split(r0, r0$classe), function(r)
+        cbind(fusion(r), classe = r$classe[1])))
+      r0 <- hors_mer(r0, fond$mnt)
+      .memo$riv_cle <- cle_riv; .memo$riv <- r0
+      r0
+    }
     if (any(riv$classe == "principal"))
       items$riv_p <- list(type = "ligne", label = "Cours d'eau principaux",
                           col = st$riv_principal, lw = 0.75)
@@ -415,7 +478,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     imp <- pmin(pmax(ro$importance, 1), 6)
     epais <- c(0.5, 0.38, 0.26, 0.16, 0.11, 0.1)
     for (i in sort(unique(imp), decreasing = TRUE))   # grandes routes au-dessus
-      p <- p + ggplot2::geom_sf(data = ro[imp == i, ], colour = st$route,
+      p <- p + ggplot2::geom_sf(data = fusion(ro[imp == i, ]), colour = st$route,
                                 linewidth = epais[i] * k,
                                 alpha = (1 - tr / 2) * if (i <= 2) 0.85 else 0.6)
     items$routes <- list(type = "ligne", label = "Routes principales",
@@ -433,14 +496,23 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       ggplot2::geom_sf(data = zone, fill = NA, colour = st$contour, linewidth = 0.6 * k)
     items$zone <- list(type = "ligne", label = zone$nom[1], col = st$contour, lw = 0.6)
   }
-  if (villes && a_des(fond$villes))
-    items$villes <- list(type = "point", label = "Villes")
+  if (villes && a_des(fond$villes)) {
+    cat_v <- categorie_ville(fond$villes$statut, nrow(fond$villes))
+    if (any(cat_v == "pref"))
+      items$prefectures <- list(type = "carre", label = "Pr\u00e9fecture")
+    if (any(cat_v == "spref"))
+      items$sous_prefectures <- list(type = "rond_plein", label = "Sous-pr\u00e9fecture")
+    if (any(cat_v == "autre"))
+      items$villes <- list(type = "point", label = if (any(cat_v != "autre"))
+        "Autre commune" else "Villes")
+  }
   if (sommets && a_des(fond$sommets))
     items$sommets <- list(type = "triangle", label = "Sommets (altitude en m)")
   zone_legende <- NULL
   if (legende && (length(items) > 0 || !is.null(alt))) {
-    its <- items[intersect(c("zone", "villes", "sommets", "riv_p", "riv", "surfaces", "glaciers",
-                             "urbain", "routes", "communes"), names(items))]
+    its <- items[intersect(c("zone", "prefectures", "sous_prefectures", "villes", "sommets",
+                             "riv_p", "riv", "surfaces", "glaciers", "vegetation",
+                             "urbain", "routes", "courbes", "communes"), names(items))]
     lg <- legende_grob(its, alt, pos = "bas-droite", f = taille_legende * 1.15)
     # emprise approximative de la légende en coordonnées carte, pour une carte
     # de 16 cm de large (largeur d'export par défaut)
@@ -540,11 +612,23 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     v <- dans(fond$villes)
     if (nrow(v) > 0) {
       xy <- sf::st_coordinates(v)
+      cat_v <- categorie_ville(v$statut, nrow(v))
       vd <- data.frame(nom = v$nom, X = xy[, 1], Y = xy[, 2],
-                       gras = ifelse(v$rang <= 3, "bold", "plain"))
-      p <- p + ggplot2::geom_point(data = vd, ggplot2::aes(X, Y), shape = 21,
-                                   fill = "white", colour = "grey10", size = 1.6,
-                                   stroke = 0.6, inherit.aes = FALSE)
+                       gras = ifelse(v$rang <= 3 | cat_v == "pref", "bold", "plain"))
+      # préfecture : carré plein ; sous-préfecture : rond plein ; autres : rond blanc
+      a <- cat_v == "autre"
+      if (any(a))
+        p <- p + ggplot2::geom_point(data = vd[a, ], ggplot2::aes(X, Y), shape = 21,
+                                     fill = "white", colour = "grey10", size = 1.6,
+                                     stroke = 0.6, inherit.aes = FALSE)
+      if (any(cat_v == "spref"))
+        p <- p + ggplot2::geom_point(data = vd[cat_v == "spref", ], ggplot2::aes(X, Y),
+                                     shape = 21, fill = "grey10", colour = "white",
+                                     size = 1.9, stroke = 0.4, inherit.aes = FALSE)
+      if (any(cat_v == "pref"))
+        p <- p + ggplot2::geom_point(data = vd[cat_v == "pref", ], ggplot2::aes(X, Y),
+                                     shape = 22, fill = "grey10", colour = "white",
+                                     size = 2.4, stroke = 0.4, inherit.aes = FALSE)
       p <- etiquettes(p, vd, "plain", taille_villes, "grey10", -0.45)
     }
   }
@@ -752,4 +836,13 @@ exporter_gpkg <- function(fond, fichier = NULL, style = "couleur", exag = "auto"
           paste(ecrites, collapse = ", "),
           if (!is.null(fond$mnt)) "\n  + _mnt.tif (altitudes) et _relief.tif (relief ombr\u00e9 RGB)")
   invisible(fichiers)
+}
+
+# Catégorie d'une ville d'après le statut ADMIN EXPRESS : « pref »
+# (préfecture, de région, capitale), « spref » (sous-préfecture), « autre »
+categorie_ville <- function(statut, n_obj = length(statut)) {
+  if (is.null(statut)) statut <- rep(NA_character_, n_obj)
+  n <- normaliser(ifelse(is.na(statut), "", statut))
+  ifelse(grepl("sousprefecture", n), "spref",
+         ifelse(grepl("prefecture|capitale", n), "pref", "autre"))
 }

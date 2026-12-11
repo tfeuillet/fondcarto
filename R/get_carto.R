@@ -7,7 +7,9 @@
 #'
 #' @param zone Le territoire : [dep()], [commune()], [region()], [pnr()],
 #'   [bbox()], un objet `sf` quelconque (on prend son contour, ou l'emprise
-#'   s'il s'agit de points), ou directement un nom de département.
+#'   s'il s'agit de points), ou directement un nom : `"Calvados"`,
+#'   `"Normandie"`, `"Bayeux"`, `"Valence (26)"`, `"Chartreuse"`… Le type
+#'   de territoire est reconnu tout seul (voir [territoire()]).
 #' @param communes Limites des communes (ADMIN EXPRESS).
 #' @param mnt Relief (MNT RGE ALTI, résolution adaptée à la taille de la zone).
 #' @param eau Cours d'eau et plans d'eau (BD TOPO). Sur un grand territoire
@@ -21,13 +23,25 @@
 #'   nationales), 2 = liaisons entre grandes villes, 3 = liaisons entre
 #'   villes moyennes, 4 = desserte locale, 5 = petites routes et chemins.
 #' @param villes Villes à étiqueter : `TRUE` (les 8 plus peuplées de la zone,
-#'   12 sur un grand territoire), un nombre, ou `FALSE`. Un point est placé
-#'   au centre de chaque commune (dessinés par [plot_fond()]).
+#'   12 sur un grand territoire), un nombre, `FALSE`, ou des noms de
+#'   communes (`villes = c("Bayeux", "Honfleur")` : exactement celles-là).
+#'   Un point est placé au chef-lieu de chaque commune ; préfectures et
+#'   sous-préfectures ont leur propre symbole (dessinés par [plot_fond()]).
+#' @param ajouter_villes Communes à étiqueter en plus des plus peuplées
+#'   (noms ou codes INSEE) : `villes = 5, ajouter_villes = "Honfleur"`.
+#' @param courbes Courbes de niveau calculées sur le MNT : `FALSE` (par
+#'   défaut), `TRUE` (équidistance choisie selon le relief, une quinzaine de
+#'   courbes : 10 m en plaine, 100 m ou plus en montagne) ou une équidistance
+#'   en mètres (`courbes = 50`). Une courbe sur cinq est une courbe maîtresse,
+#'   plus épaisse.
+#' @param vegetation Forêts et bois (BD TOPO, zones de végétation). Sur un
+#'   grand territoire, seuls les massifs de plus de 10 ha.
 #' @param sommets Sommets à étiqueter (nom et altitude) : `TRUE` (les 5 plus
 #'   hauts de la zone), un nombre, ou `FALSE`. Sommets nommés de la BD TOPO ;
 #'   altitude précise donnée par le service d'altimétrie de l'IGN (RGE ALTI).
 #' @param marge_km Marge autour de la zone, en km. Par défaut (`NULL`), 5 %
-#'   du plus grand côté de la zone.
+#'   du plus grand côté de la zone (1 km au minimum) : environ 1 km pour une
+#'   commune, 5 km pour un département.
 #' @param res_mnt Résolution du MNT en mètres, ou `"auto"` (environ 2000
 #'   pixels sur le plus grand côté : 5 m pour une commune, 75 m pour un
 #'   département).
@@ -50,13 +64,15 @@
 #' @export
 get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
                       urbain = FALSE, routes = FALSE, villes = FALSE,
-                      sommets = FALSE, marge_km = NULL,
+                      sommets = FALSE, courbes = FALSE, vegetation = FALSE,
+                      ajouter_villes = NULL, marge_km = NULL,
                       res_mnt = "auto", detail = c("auto", "fin", "grossier")) {
   # sf avertit (min/max sans valeur) quand une couche est vide après
   # découpage : sans conséquence, on masque ces avertissements-là seulement
   withCallingHandlers(
     get_carto_calcul(zone, communes, mnt, eau, urbain, routes, villes, sommets,
-                     marge_km, res_mnt, match.arg(detail)),
+                     marge_km, res_mnt, match.arg(detail), courbes = courbes,
+                     vegetation = vegetation, ajouter_villes = ajouter_villes),
     warning = function(w) {
       if (any(grepl("bb\\[", deparse(conditionCall(w)))))
         invokeRestart("muffleWarning")
@@ -64,9 +80,11 @@ get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
 }
 
 get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
-                             sommets, marge_km, res_mnt, detail) {
-  old <- options(timeout = max(900, getOption("timeout")))
+                             sommets, marge_km, res_mnt, detail, courbes = FALSE,
+                             vegetation = FALSE, ajouter_villes = NULL) {
+  old <- options(timeout = max(300, getOption("timeout")))
   on.exit(options(old), add = TRUE)
+  t_debut <- Sys.time()
 
   zone <- en_zone(zone)
   # outre-mer : projection UTM locale au lieu du Lambert-93
@@ -102,6 +120,28 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
     res$infos$res_mnt <- r
   }
 
+  # --- Courbes de niveau (calculées sur le MNT, sans téléchargement) -------
+  if (!isFALSE(courbes)) {
+    if (is.null(res$mnt)) {
+      message("(courbes de niveau : il faut mnt = TRUE)")
+    } else {
+      eq <- if (isTRUE(courbes)) NULL else as.numeric(courbes)
+      res$courbes <- courbes_niveau(res$mnt, eq)
+      eq_courbes <- attr(res$courbes, "equidistance")
+      if (!is.null(res$courbes))
+        message("- courbes de niveau (\u00e9quidistance ", attr(res$courbes, "equidistance"),
+                " m, ma\u00eetresses tous les ", 5 * attr(res$courbes, "equidistance"), " m)")
+    }
+  }
+
+  # --- Végétation : forêts et bois (BD TOPO) --------------------------------
+  if (isTRUE(vegetation)) {
+    message("- for\u00eats et bois (BD TOPO", if (grand) ", > 10 ha", ")")
+    res$vegetation <- en_cache(
+      fichier_cache("vegetation", bb, suffixe = if (grand) "grandes" else "toutes"),
+      function() telecharger_vegetation(bb, if (grand) 1e5 else 5000))
+  }
+
   # --- Communes -------------------------------------------------------------
   if (isTRUE(communes)) {
     message("- communes (ADMIN EXPRESS)")
@@ -119,12 +159,14 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
 
   # --- Villes : chefs-lieux (points) + population des communes, sans
   # télécharger les contours des communes (beaucoup plus rapide) ----------
-  if (!isFALSE(villes)) {
+  if (!isFALSE(villes) || length(ajouter_villes)) {
     message("- villes (ADMIN EXPRESS)")
     pts <- villes_emprise(bb, res$communes)
+    n_v <- if (isTRUE(villes)) (if (grand) 12 else 8) else
+      if (is.character(villes)) 0 else as.integer(villes)
+    ajout <- c(if (is.character(villes)) villes, ajouter_villes)
     if (!is.null(pts))
-      res$villes <- choisir_villes(pts, zone, bb,
-                                   n = if (isTRUE(villes)) (if (grand) 12 else 8) else villes)
+      res$villes <- choisir_villes(pts, zone, bb, n = n_v, ajout = ajout)
     if (is.null(res$villes)) message("  (aucune ville trouv\u00e9e)")
     else message("  ", paste(res$villes$nom, collapse = ", "))
   }
@@ -154,7 +196,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   if (isTRUE(urbain)) {
     message("- zones d'habitation (BD TOPO)")
     res$urbain <- en_cache(fichier_cache("urbain", bb), function() {
-      x <- wfs_ign("BDTOPO_V3:zone_d_habitation", bb)
+      x <- wfs_ign("BDTOPO_V3:zone_d_habitation", bb, proprietes = c("cleabs", "geometrie"))
       if (is.null(x)) return(NULL)
       g <- sf::st_geometry(x)
       g <- g[sf::st_dimension(g) == 2]
@@ -191,13 +233,18 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   }
 
   # découpe finale à l'emprise
-  for (n in c("communes", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes", "villes", "sommets"))
+  for (n in c("communes", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
+              "villes", "sommets", "courbes", "vegetation"))
     if (!is.null(res[[n]])) res[[n]] <- decouper(res[[n]], bb)
+  if (!is.null(res$courbes)) attr(res$courbes, "equidistance") <- eq_courbes
   if (!is.null(res$mnt)) res$mnt <- terra::crop(res$mnt, terra::ext(
     bb[["xmin"]], bb[["xmax"]], bb[["ymin"]], bb[["ymax"]]))
 
   res$infos$aire_km2 <- aire_km2
   res$infos$grand <- grand
+  duree <- as.numeric(difftime(Sys.time(), t_debut, units = "secs"))
+  message("Fond pr\u00eat en ", if (duree < 90) paste(round(duree), "s") else
+    paste(round(duree / 60, 1), "min"), " (les appels suivants viendront du cache).")
   structure(res, class = "fondcarto")
 }
 
@@ -218,7 +265,8 @@ decouper <- function(x, bb) {
 # (grande zone). Colonnes : nom, classe (principal / riviere / ruisseau).
 telecharger_rivieres <- function(bb, grand) {
   if (grand) {
-    x <- tryCatch(wfs_ign("BDTOPO_V3:cours_d_eau", bb),
+    x <- tryCatch(wfs_ign("BDTOPO_V3:cours_d_eau", bb,
+                          proprietes = c("cleabs", "toponyme", "importance", "geometrie")),
                   error = function(e) NULL)
     if (!is.null(x) && nrow(x) > 0) {
       x <- x[sf::st_dimension(x) == 1, ]
@@ -234,7 +282,9 @@ telecharger_rivieres <- function(bb, grand) {
     }
     message("  (couche cours_d_eau indisponible : tron\u00e7ons nomm\u00e9s)")
   }
-  x <- wfs_ign("BDTOPO_V3:troncon_hydrographique", bb)
+  x <- wfs_ign("BDTOPO_V3:troncon_hydrographique", bb,
+               proprietes = c("cleabs", "cpx_toponyme_de_cours_d_eau",
+                              "classe_de_largeur", "geometrie"))
   if (is.null(x)) return(NULL)
   x <- x[sf::st_dimension(x) == 1, ]
   nom <- col_texte(x, c("cpx_toponyme_de_cours_d_eau", "toponyme", "nom"))
@@ -253,11 +303,16 @@ telecharger_rivieres <- function(bb, grand) {
 
 # Routes : filtre sur l'importance côté serveur si possible (CQL), sinon
 # téléchargement complet puis filtre local
+# attributs utiles seulement : réponses du WFS bien plus légères
+props_routes <- c("cleabs", "importance", "cpx_numero", "geometrie")
+props_surf <- c("cleabs", "cpx_toponyme_de_plan_d_eau", "cpx_toponyme_de_cours_d_eau",
+                "nature", "geometrie")
+
 telecharger_routes <- function(bb, imp) {
   cql <- sprintf("importance IN (%s) AND BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')",
                  paste0("'", imp, "'", collapse = ","),
                  bb[["xmin"]], bb[["ymin"]], bb[["xmax"]], bb[["ymax"]], crs_travail())
-  x <- tryCatch(wfs_ign("BDTOPO_V3:troncon_de_route", cql = cql),
+  x <- tryCatch(wfs_ign("BDTOPO_V3:troncon_de_route", cql = cql, proprietes = props_routes),
                 error = function(e) {
                   if (grepl("T\u00e9l\u00e9chargement impossible", conditionMessage(e)))
                     stop(e)
@@ -265,7 +320,7 @@ telecharger_routes <- function(bb, imp) {
                   NULL
                 })
   if (is.null(x)) {
-    x <- wfs_ign("BDTOPO_V3:troncon_de_route", bb)
+    x <- wfs_ign("BDTOPO_V3:troncon_de_route", bb, proprietes = props_routes)
     if (is.null(x)) return(NULL)
   }
   x <- x[as.character(x$importance) %in% imp, ]
@@ -284,7 +339,8 @@ print.fondcarto <- function(x, ...) {
     cat(sprintf("  mnt          : %d x %d px, %g m, altitude %s m\n",
                 terra::ncol(x$mnt), terra::nrow(x$mnt), terra::res(x$mnt)[1],
                 paste(round(terra::minmax(x$mnt)), collapse = " \u00e0 ")))
-  for (n in c("communes", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes", "villes", "sommets"))
+  for (n in c("communes", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
+              "villes", "sommets", "courbes", "vegetation"))
     if (!is.null(x[[n]])) cat(sprintf("  %-12s : %d objets\n", n, nrow(x[[n]])))
   invisible(x)
 }
@@ -299,11 +355,12 @@ telecharger_surfaces_eau <- function(bb, seuil_m2 = NULL) {
     seuil_deg2 <- seuil_m2 / (111320^2 * cos(lat * pi / 180))
     cql <- sprintf("area(geometrie) > %.3e AND BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')",
                    seuil_deg2 * 0.5, bb[["xmin"]], bb[["ymin"]], bb[["xmax"]], bb[["ymax"]], crs_travail())
-    x <- tryCatch(wfs_ign("BDTOPO_V3:surface_hydrographique", cql = cql, essais = 1),
+    x <- tryCatch(wfs_ign("BDTOPO_V3:surface_hydrographique", cql = cql, essais = 1,
+                          proprietes = props_surf),
                   error = function(e) NULL)
     if (is.null(x)) message("  (filtre serveur refus\u00e9 : t\u00e9l\u00e9chargement complet)")
   }
-  if (is.null(x)) x <- wfs_ign("BDTOPO_V3:surface_hydrographique", bb)
+  if (is.null(x)) x <- wfs_ign("BDTOPO_V3:surface_hydrographique", bb, proprietes = props_surf)
   if (is.null(x)) return(NULL)
   x <- sf::st_make_valid(x)
   x <- x[sf::st_dimension(x) == 2, ]
@@ -316,8 +373,8 @@ telecharger_surfaces_eau <- function(bb, seuil_m2 = NULL) {
 
 # Villes à étiqueter : les communes les plus peuplées de la zone (à défaut de
 # population, préfectures et sous-préfectures), un point au centre de chacune
-choisir_villes <- function(com, zone, bb, n) {
-  if (is.null(com) || nrow(com) == 0 || n <= 0) return(NULL)
+choisir_villes <- function(com, zone, bb, n, ajout = NULL) {
+  if (is.null(com) || nrow(com) == 0 || (n <= 0 && length(ajout) == 0)) return(NULL)
   pts <- if (all(sf::st_geometry_type(com) == "POINT")) com else
     suppressWarnings(sf::st_point_on_surface(sf::st_make_valid(com)))
   # candidates : les communes dont le centre est sur la carte (un peu en
@@ -338,8 +395,25 @@ choisir_villes <- function(com, zone, bb, n) {
     return(NULL)
   }
   rang[!visible] <- NA
-  ordre <- order(rang, na.last = NA)
-  v <- pts[utils::head(ordre, n), c("nom", "population")]
+  ordre <- utils::head(order(rang, na.last = NA), max(0, n))
+  # communes ajoutées à la main (par nom ou code INSEE), même petites
+  if (length(ajout)) {
+    cle <- normaliser(pts$nom)
+    codes <- if (is.null(pts$code)) rep(NA_character_, nrow(pts)) else as.character(pts$code)
+    for (a in ajout) {
+      i <- which(cle == normaliser(a) | codes %in% a)
+      if (length(i) > 1) {               # homonymes : celle de la zone, la plus peuplée
+        i <- i[order(!dans[i], -ifelse(is.na(pts$population[i]), 0, pts$population[i]))][1]
+      }
+      if (length(i) == 0) {
+        message("  (ville \u00ab ", a, " \u00bb introuvable sur la carte)")
+      } else if (!i %in% ordre) ordre <- c(ordre, i)
+    }
+  }
+  if (length(ordre) == 0) return(NULL)
+  garde <- intersect(c("nom", "population", "statut"), names(pts))
+  v <- pts[ordre, garde]
+  if (!"statut" %in% names(v)) v$statut <- NA_character_
   v$rang <- seq_len(nrow(v))
   v
 }
@@ -486,3 +560,63 @@ choisir_sommets_calcul <- function(bb, zone, n, mnt = NULL) {
 #'   les scripts existants.
 #' @export
 get_data_carto <- get_carto
+
+# Équidistance « ronde » : une quinzaine de courbes sur l'étendue du relief
+equidistance_auto <- function(mnt) {
+  q <- as.numeric(terra::global(mnt, function(v)
+    stats::quantile(v, c(0.01, 0.99), na.rm = TRUE)))
+  etendue <- diff(q)
+  if (!is.finite(etendue) || etendue <= 0) return(NA_real_)
+  ronds <- c(1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500)
+  ronds[which.min(abs(ronds - etendue / 15))]
+}
+
+# Courbes de niveau tirées du MNT, lissé pour des tracés propres.
+# Colonnes : altitude, maitresse (TRUE tous les 5 intervalles).
+courbes_niveau <- function(mnt, equidistance = NULL) {
+  eq <- equidistance %||% equidistance_auto(mnt)
+  if (!is.finite(eq) || eq <= 0) return(NULL)
+  m <- terra::focal(mnt, w = 3, fun = "mean", na.rm = TRUE, na.policy = "omit")
+  rg <- as.numeric(terra::global(m, "range", na.rm = TRUE))
+  niveaux <- seq(ceiling(max(rg[1], 0.1) / eq) * eq, floor(rg[2] / eq) * eq, by = eq)
+  niveaux <- niveaux[niveaux > 0]
+  if (length(niveaux) == 0) return(NULL)
+  if (length(niveaux) > 400) niveaux <- niveaux[seq(1, length(niveaux), by = 5)]
+  ct <- sf::st_as_sf(terra::as.contour(m, levels = niveaux))
+  if (nrow(ct) == 0) return(NULL)
+  alt <- as.numeric(ct$level)
+  x <- sf::st_sf(altitude = alt, maitresse = (round(alt / eq) %% 5) == 0,
+                 geometry = sf::st_geometry(ct))
+  x <- suppressWarnings(sf::st_simplify(x, dTolerance = terra::res(mnt)[1] / 2))
+  structure(x, equidistance = eq)
+}
+
+# Forêts et bois (BD TOPO, zone_de_vegetation : nature « Forêt … » ou
+# « Bois »), fusionnés et allégés. Filtres côté serveur si possible.
+telecharger_vegetation <- function(bb, seuil_m2) {
+  lat <- mean(sf::st_bbox(sf::st_transform(sf::st_as_sfc(bb), 4326))[c(2, 4)])
+  seuil_deg2 <- seuil_m2 / (111320^2 * cos(lat * pi / 180))
+  cql <- sprintf(paste0("(nature LIKE 'For%%' OR nature='Bois') AND area(geometrie) > %.3e",
+                        " AND BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')"),
+                 seuil_deg2 * 0.5, bb[["xmin"]], bb[["ymin"]], bb[["xmax"]], bb[["ymax"]],
+                 crs_travail())
+  x <- tryCatch(wfs_ign("BDTOPO_V3:zone_de_vegetation", cql = cql, essais = 2,
+                        proprietes = c("cleabs", "nature", "geometrie")),
+                error = function(e) NULL)
+  if (is.null(x)) {
+    message("  (filtre serveur refus\u00e9 : t\u00e9l\u00e9chargement complet, long)")
+    x <- wfs_ign("BDTOPO_V3:zone_de_vegetation", bb,
+                 proprietes = c("cleabs", "nature", "geometrie"))
+    if (is.null(x)) return(NULL)
+  }
+  x <- x[grepl("^for|^bois", normaliser(x$nature)), ]
+  if (nrow(x) == 0) return(NULL)
+  g <- sf::st_geometry(sf::st_make_valid(x))
+  g <- g[sf::st_dimension(g) == 2]
+  g <- g[as.numeric(sf::st_area(g)) > seuil_m2]
+  if (length(g) == 0) return(NULL)
+  tol <- max(5, sqrt(seuil_m2) / 20)
+  g <- sf::st_simplify(sf::st_union(g), dTolerance = tol)
+  g <- sf::st_cast(g, "POLYGON")
+  sf::st_sf(geometry = g)
+}

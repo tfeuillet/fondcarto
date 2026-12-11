@@ -79,7 +79,10 @@ faux_telecharger <- function(url, fichier, ...) {
       grille <- sf::st_make_grid(sf::st_as_sfc(bb), n = c(6, 6))
       sf::st_sf(nom_officiel = paste("Commune", seq_along(grille)),
                 code_insee = sprintf("38%03d", seq_along(grille)),
-                population = round(1e5 / seq_along(grille)^1.3), geometry = grille)
+                population = round(1e5 / seq_along(grille)^1.3),
+                statut = c("Pr\u00e9fecture", "Sous-pr\u00e9fecture",
+                           rep("Commune simple", length(grille) - 2)),
+                geometry = grille)
     },
     troncon_hydrographique = {
       set.seed(4)
@@ -106,6 +109,10 @@ faux_telecharger <- function(url, fichier, ...) {
     troncon_de_route = sf::st_sf(cleabs = paste0("R", 1:3), importance = c("1", "2", "3"),
       geometry = sf::st_sfc(lapply(1:3, function(i) sf::st_linestring(
         cbind(c(x0, x0 + dx), c(y0 + dy * i / 4, y0 + dy * (4 - i) / 4)))), crs = crs)),
+    zone_de_vegetation = sf::st_sf(cleabs = paste0("V", 1:4),
+      nature = c("For\u00eat ferm\u00e9e de feuillus", "Bois", "Haie", "For\u00eat ouverte"),
+      geometry = sf::st_sfc(lapply(1:4, function(i) blob(x0 + dx * i / 5, y0 + dy * (0.8 - 0.15 * i),
+                                                        2500, graine = 10 + i)), crs = crs)),
     detail_orographique = {
       set.seed(7)
       n <- 90

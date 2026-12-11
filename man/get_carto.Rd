@@ -14,6 +14,9 @@ get_carto(
   routes = FALSE,
   villes = FALSE,
   sommets = FALSE,
+  courbes = FALSE,
+  vegetation = FALSE,
+  ajouter_villes = NULL,
   marge_km = NULL,
   res_mnt = "auto",
   detail = c("auto", "fin", "grossier")
@@ -28,6 +31,9 @@ get_data_carto(
   routes = FALSE,
   villes = FALSE,
   sommets = FALSE,
+  courbes = FALSE,
+  vegetation = FALSE,
+  ajouter_villes = NULL,
   marge_km = NULL,
   res_mnt = "auto",
   detail = c("auto", "fin", "grossier")
@@ -36,7 +42,9 @@ get_data_carto(
 \arguments{
 \item{zone}{Le territoire : \code{\link[=dep]{dep()}}, \code{\link[=commune]{commune()}}, \code{\link[=region]{region()}}, \code{\link[=pnr]{pnr()}},
 \code{\link[=bbox]{bbox()}}, un objet \code{sf} quelconque (on prend son contour, ou l'emprise
-s'il s'agit de points), ou directement un nom de département.}
+s'il s'agit de points), ou directement un nom : \code{"Calvados"},
+\code{"Normandie"}, \code{"Bayeux"}, \code{"Valence (26)"}, \code{"Chartreuse"}… Le type
+de territoire est reconnu tout seul (voir \code{\link[=territoire]{territoire()}}).}
 
 \item{communes}{Limites des communes (ADMIN EXPRESS).}
 
@@ -56,15 +64,30 @@ nationales), 2 = liaisons entre grandes villes, 3 = liaisons entre
 villes moyennes, 4 = desserte locale, 5 = petites routes et chemins.}
 
 \item{villes}{Villes à étiqueter : \code{TRUE} (les 8 plus peuplées de la zone,
-12 sur un grand territoire), un nombre, ou \code{FALSE}. Un point est placé
-au centre de chaque commune (dessinés par \code{\link[=plot_fond]{plot_fond()}}).}
+12 sur un grand territoire), un nombre, \code{FALSE}, ou des noms de
+communes (\code{villes = c("Bayeux", "Honfleur")} : exactement celles-là).
+Un point est placé au chef-lieu de chaque commune ; préfectures et
+sous-préfectures ont leur propre symbole (dessinés par \code{\link[=plot_fond]{plot_fond()}}).}
 
 \item{sommets}{Sommets à étiqueter (nom et altitude) : \code{TRUE} (les 5 plus
 hauts de la zone), un nombre, ou \code{FALSE}. Sommets nommés de la BD TOPO ;
 altitude précise donnée par le service d'altimétrie de l'IGN (RGE ALTI).}
 
+\item{courbes}{Courbes de niveau calculées sur le MNT : \code{FALSE} (par
+défaut), \code{TRUE} (équidistance choisie selon le relief, une quinzaine de
+courbes : 10 m en plaine, 100 m ou plus en montagne) ou une équidistance
+en mètres (\code{courbes = 50}). Une courbe sur cinq est une courbe maîtresse,
+plus épaisse.}
+
+\item{vegetation}{Forêts et bois (BD TOPO, zones de végétation). Sur un
+grand territoire, seuls les massifs de plus de 10 ha.}
+
+\item{ajouter_villes}{Communes à étiqueter en plus des plus peuplées
+(noms ou codes INSEE) : \verb{villes = 5, ajouter_villes = "Honfleur"}.}
+
 \item{marge_km}{Marge autour de la zone, en km. Par défaut (\code{NULL}), 5 \%
-du plus grand côté de la zone.}
+du plus grand côté de la zone (1 km au minimum) : environ 1 km pour une
+commune, 5 km pour un département.}
 
 \item{res_mnt}{Résolution du MNT en mètres, ou \code{"auto"} (environ 2000
 pixels sur le plus grand côté : 5 m pour une commune, 75 m pour un

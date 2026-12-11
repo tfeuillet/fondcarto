@@ -83,6 +83,26 @@ test_that("chaîne complète hors ligne (données fictives)", {
     m0 <- fondcarto:::mnt_ign(c(xmin = 860000, ymin = 6440000, xmax = 900000, ymax = 6480000), res = 500,
                               completer = FALSE)
     expect_true(anyNA(terra::values(m0)))
+    # territoire reconnu tout seul
+    expect_equal(territoire("Is\u00e8re")$type, "departement")
+    expect_equal(territoire("Normandie")$type, "region")
+    expect_match(territoire("Chartreuse")$nom, "Chartreuse")
+    expect_equal(territoire("Commune 5 (38)")$type, "commune")
+    expect_error(territoire("Atlantide"), "introuvable")
+    # courbes, végétation, villes ajoutées, préfectures
+    f3 <- get_carto("Chartreuse", courbes = TRUE, vegetation = TRUE, villes = 2,
+                    ajouter_villes = "Commune 30", marge_km = 3)
+    expect_true(all(c("altitude", "maitresse") %in% names(f3$courbes)))
+    expect_true(attr(f3$courbes, "equidistance") > 0)
+    expect_gt(nrow(f3$vegetation), 0)
+    expect_true("Commune 30" %in% f3$villes$nom)
+    expect_equal(nrow(f3$villes), 3)
+    expect_equal(sort(unique(fondcarto:::categorie_ville(f3$villes$statut))), c("autre", "pref", "spref"))
+    expect_equal(get_carto("Chartreuse", mnt = FALSE, eau = FALSE,
+                           villes = c("Commune 7", "Commune 9"))$villes$nom, c("Commune 7", "Commune 9"))
+    g3 <- plot_fond(f3, titre = TRUE)
+    ggplot2::ggsave(tempfile(fileext = ".png"), g3, width = 10, height = 10, units = "cm", dpi = 72)
+    expect_equal(attr(fondcarto:::courbes_niveau(f3$mnt, 50), "equidistance"), 50)
     img <- fondcarto:::image_relief(fond$mnt, fondcarto:::.styles$couleur, 0)
     expect_equal(attr(img, "alt_reel"), as.numeric(terra::minmax(fond$mnt)), tolerance = 1e-6)
     expect_lte(attr(img, "alt_lim")[2], attr(img, "alt_reel")[2])

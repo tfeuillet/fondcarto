@@ -29,8 +29,11 @@ Vignette en ligne : <https://tfeuillet.github.io/fondcarto/>
 
 ## Trois étapes
 
-**1. Choisir le territoire.** Noms avec ou sans accents, ou codes INSEE ;
-plusieurs valeurs sont fusionnées.
+**1. Choisir le territoire.** Le plus simple : un nom, dont le type est
+reconnu tout seul (`get_carto("Calvados")`, `get_carto("Bayeux")`,
+`get_carto("Valence (26)")`, `get_carto("Chartreuse")`). Ou bien, pour être
+explicite (noms avec ou sans accents, ou codes INSEE ; plusieurs valeurs
+sont fusionnées) :
 
 | Fonction | Exemple |
 |---|---|
@@ -54,6 +57,9 @@ fond <- get_carto(
   routes   = FALSE,   # TRUE, ou niveaux d'importance : 3 (= 1 à 3), c(1, 2)…
   villes   = FALSE,   # TRUE ou un nombre : villes les plus peuplées, étiquetées
   sommets  = FALSE,   # TRUE (= 5) ou un nombre : plus hauts sommets, nom + altitude
+  courbes  = FALSE,   # courbes de niveau : TRUE (équidistance auto) ou 50 (m)
+  vegetation = FALSE, # forêts et bois (BD TOPO)
+  ajouter_villes = NULL, # communes à étiqueter en plus : "Honfleur"
   marge_km = NULL,    # marge autour de la zone ; par défaut 5 % de sa taille
   res_mnt  = "auto",  # 5 m pour une commune, ~75 m pour un département
   detail   = "auto"   # "fin" pour tous les ruisseaux même sur un grand territoire
