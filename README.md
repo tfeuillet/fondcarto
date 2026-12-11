@@ -51,7 +51,7 @@ fond <- get_carto(
   mnt      = TRUE,    # relief (RGE ALTI)
   eau      = TRUE,    # cours d'eau et plans d'eau (BD TOPO)
   urbain   = FALSE,   # zones d'habitation (BD TOPO)
-  routes   = FALSE,   # routes principales (BD TOPO)
+  routes   = FALSE,   # TRUE, ou niveaux d'importance : 3 (= 1 à 3), c(1, 2)…
   villes   = FALSE,   # TRUE ou un nombre : villes les plus peuplées, étiquetées
   sommets  = FALSE,   # TRUE (= 5) ou un nombre : plus hauts sommets, nom + altitude
   marge_km = NULL,    # marge autour de la zone ; par défaut 5 % de sa taille

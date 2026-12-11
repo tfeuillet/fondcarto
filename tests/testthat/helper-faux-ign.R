@@ -33,6 +33,9 @@ faux_mnt <- function(url, fichier) {
   z <- 300 + 1500 * exp(-((X - 920000)^2 + (Y - 6475000)^2) / (2 * 9000^2)) +
     900 * exp(-((X - 900000)^2 + (Y - 6445000)^2) / (2 * 6000^2)) +
     200 * sin(X / 2500) * cos(Y / 3100) + (Y - 6400000) / 400
+  # le faux RGE ALTI a un trou à l'ouest (comme l'intérieur de la Guyane) ;
+  # le faux SRTM couvre tout
+  if (grepl("HIGHRES", url)) z[X < 870000] <- -99999
   writeBin(as.numeric(t(z)), fichier, size = 4, endian = "little")
 }
 

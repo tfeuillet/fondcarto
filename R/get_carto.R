@@ -13,8 +13,13 @@
 #' @param eau Cours d'eau et plans d'eau (BD TOPO). Sur un grand territoire
 #'   (plus de 2500 km² d'emprise), seuls les cours d'eau nommés sont gardés.
 #' @param urbain Zones d'habitation (BD TOPO).
-#' @param routes Routes (BD TOPO) : seules les plus importantes sur un grand
-#'   territoire.
+#' @param routes Routes (BD TOPO). `TRUE` : niveaux choisis selon la taille
+#'   du territoire (seules les plus importantes sur un grand territoire). Un
+#'   nombre de 1 à 5 : toutes les routes jusqu'à ce niveau d'importance
+#'   (`routes = 3` = niveaux 1, 2 et 3). Un vecteur : exactement ces niveaux
+#'   (`routes = c(1, 3)`). Importance BD TOPO : 1 = grands axes (autoroutes,
+#'   nationales), 2 = liaisons entre grandes villes, 3 = liaisons entre
+#'   villes moyennes, 4 = desserte locale, 5 = petites routes et chemins.
 #' @param villes Villes à étiqueter : `TRUE` (les 8 plus peuplées de la zone,
 #'   12 sur un grand territoire), un nombre, ou `FALSE`. Un point est placé
 #'   au centre de chaque commune (dessinés par [plot_fond()]).
@@ -92,7 +97,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   if (isTRUE(mnt)) {
     r <- if (identical(res_mnt, "auto")) res_auto(bb) else as.numeric(res_mnt)
     message("- relief (RGE ALTI, ", r, " m)")
-    res$mnt <- en_cache(fichier_cache("mnt", bb, "tif", paste0(r, "m")),
+    res$mnt <- en_cache(fichier_cache("mnt", bb, "tif", paste0(r, "m_v2")),
                         function() mnt_ign(bb, res = r))
     res$infos$res_mnt <- r
   }
@@ -164,7 +169,17 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   }
 
   # --- Routes ---------------------------------------------------------------
-  if (isTRUE(routes)) {
+  if (is.numeric(routes)) {
+    niv <- sort(unique(as.integer(routes)))
+    if (length(niv) == 0 || anyNA(niv) || any(niv < 1 | niv > 5))
+      stop("routes : TRUE, FALSE, ou des niveaux d'importance de 1 \u00e0 5", call. = FALSE)
+    if (length(niv) == 1) niv <- seq_len(niv)
+    imp <- as.character(niv)
+    message("- routes (BD TOPO, importance ", paste(imp, collapse = ","), ")")
+    res$routes <- en_cache(
+      fichier_cache("routes", bb, suffixe = paste(imp, collapse = "")),
+      function() telecharger_routes(bb, imp))
+  } else if (isTRUE(routes)) {
     imp <- if (detail == "fin") as.character(1:5) else
       if (aire_km2 > 8000) "1" else if (aire_km2 > 2500) c("1", "2")
       else if (aire_km2 > 500) c("1", "2", "3")
@@ -252,8 +267,8 @@ telecharger_routes <- function(bb, imp) {
   if (is.null(x)) {
     x <- wfs_ign("BDTOPO_V3:troncon_de_route", bb)
     if (is.null(x)) return(NULL)
-    x <- x[as.character(x$importance) %in% imp, ]
   }
+  x <- x[as.character(x$importance) %in% imp, ]
   sf::st_sf(importance = as.integer(as.character(x$importance)),
             nom = col_texte(x, c("cpx_numero", "numero", "cpx_toponyme_route_nommee")),
             geometry = sf::st_geometry(x))

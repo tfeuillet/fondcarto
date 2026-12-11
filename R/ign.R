@@ -149,8 +149,27 @@ wfs_premier <- function(essais, cle = NULL, verbeux = FALSE) {
 }
 
 # MNT RGE ALTI (IGN) via le WMS-R : altitudes brutes en float 32 bits,
-# demandées en Lambert-93 par dalles de max_px (limite du serveur : 5010 px)
-mnt_ign <- function(bb, res = 25, max_px = 4000) {
+# demandées dans le CRS de travail par dalles de max_px (limite du serveur :
+# 5010 px). Les trous du RGE ALTI (pays voisins, zones non couvertes comme
+# une partie de l'intérieur de la Guyane) sont comblés avec le MNT SRTM
+# (90 m, mondial) de la même Géoplateforme ; la mer reste sans donnée.
+mnt_ign <- function(bb, res = 25, max_px = 4000, completer = TRUE) {
+  r <- mnt_wmsr(bb, res, max_px, "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES")
+  if (completer && anyNA(terra::values(r, mat = FALSE))) {
+    srtm <- tryCatch({
+      message("  MNT incomplet : trous combl\u00e9s avec le SRTM (90 m)")
+      mnt_wmsr(bb, res, max_px, "ELEVATION.ELEVATIONGRIDCOVERAGE.SRTM3",
+               terre_seule = TRUE)
+    }, error = function(e) {
+      message("  (SRTM indisponible : trous laiss\u00e9s vides)")
+      NULL
+    })
+    if (!is.null(srtm)) r <- terra::cover(r, terra::resample(srtm, r))
+  }
+  r
+}
+
+mnt_wmsr <- function(bb, res, max_px, couche, terre_seule = FALSE) {
   pas <- res * max_px
   xs <- seq(bb[["xmin"]], bb[["xmax"]], by = pas)
   ys <- seq(bb[["ymin"]], bb[["ymax"]], by = pas)
@@ -162,7 +181,7 @@ mnt_ign <- function(bb, res = 25, max_px = 4000) {
     w <- max(1, round((x1 - x0) / res)); h <- max(1, round((y1 - y0) / res))
     url <- paste0(
       url_wmsr, "?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap",
-      "&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES&STYLES=normal",
+      "&LAYERS=", couche, "&STYLES=normal",
       "&FORMAT=image/x-bil;bits=32&CRS=EPSG:", crs_travail(),
       "&BBOX=", paste(sprintf("%.1f", c(x0, y0, x1, y1)), collapse = ","),
       "&WIDTH=", w, "&HEIGHT=", h)
@@ -179,6 +198,7 @@ mnt_ign <- function(bb, res = 25, max_px = 4000) {
       v <- readBin(f, "numeric", size = 4, n = w * h, endian = "big")
     unlink(f)
     v[v < -1000] <- NA                      # valeurs « sans donnée » (mer…)
+    if (terre_seule) v[v <= 0] <- NA        # SRTM : la mer vaut 0
     r <- terra::rast(nrows = h, ncols = w, xmin = x0, xmax = x1, ymin = y0,
                      ymax = y1, crs = paste0("EPSG:", crs_travail()))
     terra::values(r) <- v                   # lignes du nord vers le sud

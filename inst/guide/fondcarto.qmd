@@ -186,7 +186,7 @@ plot_fond(fond_ch, titre = TRUE)
 | `eau = TRUE` | cours d'eau et plans d'eau | BD TOPO |
 | `communes` | limites communales | ADMIN EXPRESS |
 | `urbain` | zones d'habitation | BD TOPO |
-| `routes` | routes principales | BD TOPO |
+| `routes` | routes : `TRUE` (selon la taille du territoire), un niveau d'importance maximal (`routes = 3`) ou des niveaux précis (`routes = c(1, 3)`) | BD TOPO |
 | `villes` | villes les plus peuplées, étiquetées (`TRUE` ou un nombre) | ADMIN EXPRESS |
 | `sommets` | plus hauts sommets nommés, avec leur altitude (`TRUE` = 5, ou un nombre) | BD TOPO + altimétrie IGN |
 
@@ -199,6 +199,11 @@ Avec `detail = "auto"` (par défaut) :
 - **au-delà** (un département, une région) : version allégée, seulement les
   cours d'eau nommés, les plans d'eau de plus de quelques hectares, les
   grandes zones d'habitation et les routes principales.
+
+Pour les routes, on peut choisir soi-même les niveaux d'importance de la
+BD TOPO (1 = autoroutes et grands axes, 2 = liaisons entre grandes villes,
+3 = entre villes moyennes, 4 = desserte locale, 5 = petites routes) :
+`routes = 3` garde les niveaux 1 à 3, `routes = c(1, 2)` les deux premiers.
 
 `detail = "fin"` force tout le détail (long sur un grand territoire),
 `detail = "grossier"` force la version allégée. La résolution du MNT suit la

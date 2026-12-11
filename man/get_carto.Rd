@@ -47,8 +47,13 @@ s'il s'agit de points), ou directement un nom de département.}
 
 \item{urbain}{Zones d'habitation (BD TOPO).}
 
-\item{routes}{Routes (BD TOPO) : seules les plus importantes sur un grand
-territoire.}
+\item{routes}{Routes (BD TOPO). \code{TRUE} : niveaux choisis selon la taille
+du territoire (seules les plus importantes sur un grand territoire). Un
+nombre de 1 à 5 : toutes les routes jusqu'à ce niveau d'importance
+(\code{routes = 3} = niveaux 1, 2 et 3). Un vecteur : exactement ces niveaux
+(\code{routes = c(1, 3)}). Importance BD TOPO : 1 = grands axes (autoroutes,
+nationales), 2 = liaisons entre grandes villes, 3 = liaisons entre
+villes moyennes, 4 = desserte locale, 5 = petites routes et chemins.}
 
 \item{villes}{Villes à étiqueter : \code{TRUE} (les 8 plus peuplées de la zone,
 12 sur un grand territoire), un nombre, ou \code{FALSE}. Un point est placé

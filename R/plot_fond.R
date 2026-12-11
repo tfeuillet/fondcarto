@@ -106,7 +106,7 @@ image_relief <- function(mnt, st, transparence, exag = "auto") {
                            pmin(rgb_alt[3, ] * lum, 1))
   col_px <- grDevices::adjustcolor(col_px, alpha.f = 1 - transparence)
   structure(matrix(col_px, nrow = terra::nrow(mnt), ncol = terra::ncol(mnt), byrow = TRUE),
-            alt_lim = alt_lim)
+            alt_lim = alt_lim, alt_reel = range(v_alt, na.rm = TRUE))
 }
 
 # Longueur « ronde » de la barre d'échelle (~1/5 de la largeur)
@@ -347,8 +347,16 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       img[hors_zone] <- "#FFFFFF00"
     }
     if (!style %in% c("relief", "sobre")) {
+      # les couleurs sont étirées sur 1 % - 99 % des altitudes (contraste),
+      # mais la légende va du vrai minimum au vrai maximum : les extrêmes
+      # gardent la couleur de la borne, comme sur la carte
       lim <- attr(img, "alt_lim")
-      cols <- grDevices::colorRampPalette(st$pal)(100)
+      reel <- attr(img, "alt_reel")
+      if (!all(is.finite(reel)) || diff(reel) < 1) reel <- lim
+      pal <- grDevices::colorRampPalette(st$pal)(200)
+      v <- seq(reel[1], reel[2], length.out = 100)
+      cols <- pal[pmin(pmax(round((v - lim[1]) / diff(lim) * 199) + 1, 1), 200)]
+      lim <- reel
       rgbc <- grDevices::col2rgb(cols) / 255 * (st$lum[1] + st$lum[2] * 0.75)
       cols <- grDevices::rgb(pmin(rgbc[1, ], 1), pmin(rgbc[2, ], 1), pmin(rgbc[3, ], 1))
       alt <- list(lim = lim, cols = grDevices::adjustcolor(cols, alpha.f = 1 - tr))
