@@ -24,7 +24,9 @@
 #'   villes moyennes, 4 = desserte locale, 5 = petites routes et chemins.
 #' @param villes Villes à étiqueter : `TRUE` (les 8 plus peuplées de la zone,
 #'   12 sur un grand territoire), un nombre, `FALSE`, ou des noms de
-#'   communes (`villes = c("Bayeux", "Honfleur")` : exactement celles-là).
+#'   communes (`villes = c("Bayeux", "Honfleur")` : exactement celles-là),
+#'   ou `"prefectures"` (préfecture et sous-préfectures de la zone ; aussi
+#'   possible dans `ajouter_villes`).
 #'   Un point est placé au chef-lieu de chaque commune ; préfectures et
 #'   sous-préfectures ont leur propre symbole (dessinés par [plot_fond()]).
 #' @param ajouter_villes Communes à étiqueter en plus des plus peuplées
@@ -405,6 +407,14 @@ choisir_villes <- function(com, zone, bb, n, ajout = NULL) {
   }
   rang[!visible] <- NA
   ordre <- utils::head(order(rang, na.last = NA), max(0, n))
+  # « prefectures » : préfecture(s) et sous-préfectures de la zone
+  if (any(normaliser(ajout) == "prefectures")) {
+    st <- categorie_ville(pts$statut, nrow(pts))
+    pf <- which(st != "autre" & dans)
+    pf <- pf[order(st[pf] != "pref", -ifelse(is.na(pts$population[pf]), 0, pts$population[pf]))]
+    ordre <- unique(c(pf, ordre))
+    ajout <- ajout[normaliser(ajout) != "prefectures"]
+  }
   # communes ajoutées à la main (par nom ou code INSEE), même petites
   if (length(ajout)) {
     cle <- normaliser(pts$nom)
@@ -488,8 +498,8 @@ villes_emprise <- function(bb, com = NULL) {
 # Sommets nommés de l'emprise (BD TOPO, détail orographique). Cache brut.
 sommets_emprise <- function(bb) {
   bb <- arrondir_km(bb)
-  en_cache(fichier_cache("sommets", bb), garder_vide = FALSE, calcul = function() {
-    cql <- sprintf("nature='Sommet' AND BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')",
+  en_cache(fichier_cache("sommets_v2", bb), garder_vide = FALSE, calcul = function() {
+    cql <- sprintf("nature IN ('Sommet','Pic','Volcan') AND BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')",
                    bb[["xmin"]], bb[["ymin"]], bb[["xmax"]], bb[["ymax"]], crs_travail())
     x <- tryCatch(wfs_ign("BDTOPO_V3:detail_orographique", cql = cql, essais = 1,
                           proprietes = c("nature", "toponyme", "geometrie")),
@@ -497,7 +507,7 @@ sommets_emprise <- function(bb) {
     if (is.null(x)) {
       x <- wfs_ign("BDTOPO_V3:detail_orographique", bb)
       if (is.null(x)) return(NULL)
-      x <- x[grepl("sommet|pic", normaliser(x$nature)), ]
+      x <- x[grepl("sommet|pic|volcan", normaliser(x$nature)), ]
     }
     nom <- col_texte(x, "toponyme")
     x <- x[!is.na(nom) & nzchar(nom), ]
@@ -533,7 +543,7 @@ altitudes_ign <- function(pts) {
 # altitude précise par le service IGN pour les meilleurs candidats
 choisir_sommets <- function(bb, zone, n, mnt = NULL) {
   # résultat gardé en cache (les altitudes précises demandent un appel réseau)
-  en_cache(fichier_cache(paste0("sommets_top", n), arrondir_km(bb)), garder_vide = FALSE,
+  en_cache(fichier_cache(paste0("sommets2_top", n), arrondir_km(bb)), garder_vide = FALSE,
            calcul = function() choisir_sommets_calcul(bb, zone, n, mnt))
 }
 

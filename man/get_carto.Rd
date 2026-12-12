@@ -47,7 +47,9 @@ villes moyennes, 4 = desserte locale, 5 = petites routes et chemins.}
 
 \item{villes}{Villes à étiqueter : \code{TRUE} (les 8 plus peuplées de la zone,
 12 sur un grand territoire), un nombre, \code{FALSE}, ou des noms de
-communes (\code{villes = c("Bayeux", "Honfleur")} : exactement celles-là).
+communes (\code{villes = c("Bayeux", "Honfleur")} : exactement celles-là),
+ou \code{"prefectures"} (préfecture et sous-préfectures de la zone ; aussi
+possible dans \code{ajouter_villes}).
 Un point est placé au chef-lieu de chaque commune ; préfectures et
 sous-préfectures ont leur propre symbole (dessinés par \code{\link[=plot_fond]{plot_fond()}}).}
 

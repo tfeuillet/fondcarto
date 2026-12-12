@@ -103,6 +103,8 @@ test_that("chaîne complète hors ligne (données fictives)", {
     expect_equal(sort(unique(fondcarto:::categorie_ville(f3$villes$statut))), c("autre", "pref", "spref"))
     expect_equal(get_carto("Chartreuse", mnt = FALSE, eau = FALSE,
                            villes = c("Commune 7", "Commune 9"))$villes$nom, c("Commune 7", "Commune 9"))
+    fp <- get_carto("Is\u00e8re", mnt = FALSE, eau = FALSE, villes = "prefectures")
+    expect_true(all(fondcarto:::categorie_ville(fp$villes$statut) != "autre"))
     g3 <- plot_fond(f3, titre = TRUE, couleurs = list(urbain = "red", route = "black"),
                     cours_eau = "principaux", px_max = 300)
     expect_error(plot_fond(f3, couleurs = list(bati = "red")), "inconnus")

@@ -199,7 +199,7 @@ plot_fond(fond_ch, titre = TRUE)
 | `communes` | limites communales | ADMIN EXPRESS |
 | `urbain` | zones d'habitation | BD TOPO |
 | `routes` | routes : `TRUE` (selon la taille du territoire), un niveau d'importance maximal (`routes = 3`) ou des niveaux précis (`routes = c(1, 3)`) | BD TOPO |
-| `villes` | villes les plus peuplées, étiquetées (`TRUE`, un nombre, ou des noms) ; préfectures et sous-préfectures ont leur symbole | ADMIN EXPRESS |
+| `villes` | villes les plus peuplées, étiquetées (`TRUE`, un nombre, des noms, ou `"prefectures"` pour la préfecture et les sous-préfectures) ; préfectures et sous-préfectures ont leur symbole | ADMIN EXPRESS |
 | `ajouter_villes` | communes à étiqueter en plus (`ajouter_villes = "Honfleur"`) | ADMIN EXPRESS |
 | `sommets` | plus hauts sommets nommés, avec leur altitude (`TRUE` = 5, ou un nombre) | BD TOPO + altimétrie IGN |
 | `courbes` | courbes de niveau : `TRUE` (équidistance selon le relief) ou une équidistance (`courbes = 50`) | calculées sur le MNT |
