@@ -8,7 +8,7 @@ library(fondcarto)
 library(ggplot2)
 
 # 1. Un département, avec ses communes -------------------------------------
-fond <- get_carto(dep("Loire-Atlantique"), communes = TRUE)
+fond <- get_carto("Loire-Atlantique", communes = TRUE)
 fond                              # résumé de ce qui a été téléchargé
 plot_fond(fond)                   # style "couleur" par défaut
 plot_fond(fond, style = "sobre", titre = TRUE)

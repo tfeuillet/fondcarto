@@ -23,7 +23,7 @@ pour d'autres outils : \code{terra::plotRGB()}, \code{tmap::tm_rgb()}, \code{map
 }
 \examples{
 \dontrun{
-fond <- get_carto(dep("Calvados"))
+fond <- get_carto("Calvados")
 terra::plotRGB(relief_rgb(fond))
 }
 }

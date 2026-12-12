@@ -11,7 +11,7 @@ télécharge, les suivants sont instantanés.
 
 ```r
 library(fondcarto)
-fond <- get_carto(dep("Loire-Atlantique"), communes = TRUE)
+fond <- get_carto("Loire-Atlantique", communes = TRUE)
 plot_fond(fond)
 ```
 

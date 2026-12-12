@@ -58,7 +58,6 @@ test_that("chaîne complète hors ligne (données fictives)", {
     pn <- parc_national("ecrins")
     expect_equal(pn$nom, "Ecrins")
     expect_equal(liste_parcs_nationaux(), "Ecrins")
-    expect_identical(get_data_carto, get_carto)
     expect_lt(as.numeric(sf::st_area(pn)), as.numeric(sf::st_area(parc_national("Ecrins", "tout"))))
     p <- pnr("Chartreuse")
     expect_match(p$nom, "Chartreuse")

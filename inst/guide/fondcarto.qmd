@@ -71,7 +71,7 @@ département, parc régional, etc.), **télécharge les couches de l'IGN**
 (relief, eau, routes, etc.) sur ce territoire, et **les cartographie**.
 
 ```r
-fond <- get_carto(dep("Calvados"))   # 1. territoire + 2. données
+fond <- get_carto("Calvados")        # 1. territoire + 2. données
 plot_fond(fond)                      # 3. carte
 ```
 
@@ -85,7 +85,7 @@ gardée en cache : le premier appel télécharge, les suivants sont instantanés
 
 # Installer `fondcarto`
 
-`fondcarto` s'installe depuis GitHub, en deux lignes :
+`fondcarto` s'installe depuis GitHub :
 
 ```r
 install.packages("remotes")                  # une seule fois
@@ -106,13 +106,18 @@ library(fondcarto)
 library(ggplot2)
 ```
 
+```{r}
+#| include: false
+options(scipen = 999)   # nombres en clair dans les légendes (pas de 1e+05)
+```
+
 # Une première carte
 
 ```{r}
 #| label: calvados
 #| fig-width: 8
 #| fig-height: 5.5
-fond <- get_carto(dep("Calvados"))
+fond <- get_carto("Calvados")
 plot_fond(fond)
 ```
 
@@ -121,20 +126,6 @@ ce qui a été téléchargé :
 
 ```{r}
 fond
-```
-
-# Une deuxième carte : villes et routes
-
-On ajoute les 6 villes les plus peuplées (étiquetées) et les routes
-principales, avec le nom du département en titre. Le relief vient du cache :
-seules les nouvelles couches sont téléchargées.
-
-```{r}
-#| label: calvados-villes
-#| fig-width: 8
-#| fig-height: 6
-fond2 <- get_carto(dep("Calvados"), villes = 6, routes = TRUE)
-plot_fond(fond2, titre = TRUE)
 ```
 
 # Choisir son territoire
@@ -179,7 +170,7 @@ plus hauts sommets et ses routes :
 #| label: reunion
 #| fig-width: 7
 #| fig-height: 7
-reunion <- get_carto(dep("reunion"), villes = 7, sommets = 3, routes = TRUE)
+reunion <- get_carto("La Réunion", villes = 7, sommets = 3, routes = TRUE)
 plot_fond(reunion, pos_legende = "haut-droite", taille_villes = 4)
 ```
 
@@ -212,7 +203,7 @@ plot_fond(fond_ch, titre = TRUE)
 | `ajouter_villes` | communes à étiqueter en plus (`ajouter_villes = "Honfleur"`) | ADMIN EXPRESS |
 | `sommets` | plus hauts sommets nommés, avec leur altitude (`TRUE` = 5, ou un nombre) | BD TOPO + altimétrie IGN |
 | `courbes` | courbes de niveau : `TRUE` (équidistance selon le relief) ou une équidistance (`courbes = 50`) | calculées sur le MNT |
-| `vegetation` | forêts et bois | BD TOPO |
+| `vegetation` | forêts et bois : `TRUE` (seuil selon le territoire) ou une surface minimale en ha (`vegetation = 5`) | BD TOPO |
 | `marge_km` | marge autour de la zone ; par défaut 5 % de sa taille (1 km pour une commune, 5 km pour un département) | |
 
 ## Courbes de niveau, forêts et villes choisies
@@ -220,17 +211,19 @@ plot_fond(fond_ch, titre = TRUE)
 Les courbes de niveau sont calculées sur le MNT, sans téléchargement de plus.
 Leur équidistance s'adapte au relief (une quinzaine de courbes : 10 m en
 plaine, 100 m ou plus en montagne), avec une courbe maîtresse plus épaisse
-toutes les cinq. On peut aussi ajouter à la main une commune trop petite
+toutes les cinq. Les forêts se lisent mieux sur le style `"relief"`, sans
+teintes d'altitude vertes ; `vegetation = 5` ne garde que les bois de plus de
+5 ha (plus rapide). On peut aussi ajouter à la main une commune trop petite
 pour être parmi les plus peuplées :
 
 ```{r}
 #| label: chartreuse-courbes
 #| fig-width: 7
 #| fig-height: 8
-fond_ch2 <- get_carto("Chartreuse", courbes = TRUE, vegetation = TRUE,
+fond_ch2 <- get_carto("Chartreuse", courbes = TRUE, vegetation = 5,
                       villes = 3, ajouter_villes = "Saint-Pierre-de-Chartreuse",
                       marge_km = 3)
-plot_fond(fond_ch2, titre = TRUE)
+plot_fond(fond_ch2, style = "relief", titre = TRUE)
 ```
 
 ::: {.callout-important}
@@ -341,7 +334,7 @@ côté.
 #| fig-height: 8.5
 sites <- sf::st_as_sf(
   data.frame(type = c("Nid", "Nid", "Nichoir", "Nichoir"),
-             lon = c(5.80, 5.75, 5.86, 5.72), lat = c(45.35, 45.40, 45.31, 45.33)),
+             lon = c(5.80, 5.75, 5.857, 5.72), lat = c(45.35, 45.40, 45.413, 45.33)),
   coords = c("lon", "lat"), crs = 4326)
 
 carte <- plot_fond(fond_ch, style = "publi", pos_legende = "haut-gauche") +
@@ -552,7 +545,7 @@ justes.
 
 ```{r}
 #| label: calvados-communes
-fond_dep <- get_carto(dep("Calvados"), communes = TRUE)
+fond_dep <- get_carto("Calvados", communes = TRUE)
 com <- fond_dep$communes
 com <- com[substr(com$code, 1, 2) == "14", ]          # communes du Calvados seulement
 com$densite <- com$population / com$surface_km2
@@ -654,7 +647,8 @@ tm_shape(com) + tm_polygons(fill = "grey95", col = "grey40", lwd = 0.5) +
   tm_shape(fond_dep$zone) + tm_borders(lwd = 1.5) +
   tm_shape(centres) +
   tm_bubbles(size = "population", fill = "#E66100", col = "white",
-             size.scale = tm_scale_continuous(values.scale = 2),
+             size.scale = tm_scale_continuous(values.scale = 2,
+                                              label.format = list(big.mark = " ", scientific = FALSE)),
              size.legend = tm_legend(title = "Habitants")) +
   tm_title("Population des communes du Calvados")
 ```

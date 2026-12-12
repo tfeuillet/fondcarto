@@ -164,6 +164,13 @@ library(remotes)
 install_github("tfeuillet/fondcarto", force = TRUE)
 library(fondcarto)
 
-cha <- get_carto(commune("Chamonix-Mont-Blanc", dep = 74), sommets = 10)
-plot_fond(cha)
+cha <- get_carto(c("aveyron","tarn"), courbes = T, vegetation = F, sommets = 1, villes = 8, routes = T)
+plot_fond(cha, style = "couleur", pos_legende = "haut-droite", exag = 5, titre = T, taille_villes = 4)
+
+plot_fond(get_carto(commune("oudon")))
+
+
+caen <- get_carto(c("caen","ifs (14)","louvigny (14)"))
+plot_fond(caen)
+
 

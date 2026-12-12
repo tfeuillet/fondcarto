@@ -36,7 +36,7 @@
 #'   plus épaisse.
 #' @param vegetation Forêts et bois (BD TOPO, zones de végétation) : `TRUE`
 #'   ou une surface minimale en hectares (`vegetation = 100`). Avec `TRUE`,
-#'   le seuil suit la taille du territoire : tous les bois de plus de 0,5 ha
+#'   le seuil suit la taille du territoire : les bois de plus de 2 ha
 #'   sur une commune ou un PNR, les massifs de plus de 50 ha environ sur un
 #'   département (la couche complète est très lourde).
 #' @param sommets Sommets à étiqueter (nom et altitude) : `TRUE` (les 5 plus
@@ -61,7 +61,7 @@
 #'   (EPSG:2975 La Réunion, 5490 Antilles, 2972 Guyane, 4471 Mayotte). À dessiner avec [plot_fond()].
 #' @examples
 #' \dontrun{
-#' fond <- get_carto(dep("Loire-Atlantique"), communes = TRUE)
+#' fond <- get_carto("Loire-Atlantique", communes = TRUE)
 #' plot_fond(fond)
 #' }
 #' @export
@@ -140,10 +140,10 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   # --- Végétation : forêts et bois (BD TOPO) --------------------------------
   if (!isFALSE(vegetation)) {
     # seuil de surface : donné en ha, ou selon la taille du territoire
-    # (0,5 ha sur un PNR ; ~50 ha sur un département ; plus sur une région),
+    # (2 ha sur un PNR ; ~50 ha sur un département ; plus sur une région),
     # filtré par le serveur IGN : la couche complète est très lourde
     seuil_ha <- if (is.numeric(vegetation)) vegetation else
-      if (grand) max(20, round(aire_km2 * 8e-3, -1)) else 0.5
+      if (grand) max(20, round(aire_km2 * 8e-3, -1)) else 2
     message("- for\u00eats et bois (BD TOPO, > ", seuil_ha, " ha)")
     res$vegetation <- en_cache(
       fichier_cache("vegetation", bb, suffixe = paste0(seuil_ha, "ha")),
@@ -563,12 +563,6 @@ choisir_sommets_calcul <- function(bb, zone, n, mnt = NULL) {
   s$rang <- seq_len(nrow(s))
   s
 }
-
-#' @rdname get_carto
-#' @details `get_data_carto()` est l'ancien nom de `get_carto()`, gardé pour
-#'   les scripts existants.
-#' @export
-get_data_carto <- get_carto
 
 # Équidistance « ronde » : une quinzaine de courbes sur l'étendue du relief
 equidistance_auto <- function(mnt) {

@@ -2,27 +2,9 @@
 % Please edit documentation in R/get_carto.R
 \name{get_carto}
 \alias{get_carto}
-\alias{get_data_carto}
 \title{Télécharger toutes les couches d'un fond de carte}
 \usage{
 get_carto(
-  zone,
-  communes = FALSE,
-  mnt = TRUE,
-  eau = TRUE,
-  urbain = FALSE,
-  routes = FALSE,
-  villes = FALSE,
-  sommets = FALSE,
-  courbes = FALSE,
-  vegetation = FALSE,
-  ajouter_villes = NULL,
-  marge_km = NULL,
-  res_mnt = "auto",
-  detail = c("auto", "fin", "grossier")
-)
-
-get_data_carto(
   zone,
   communes = FALSE,
   mnt = TRUE,
@@ -81,7 +63,7 @@ plus épaisse.}
 
 \item{vegetation}{Forêts et bois (BD TOPO, zones de végétation) : \code{TRUE}
 ou une surface minimale en hectares (\code{vegetation = 100}). Avec \code{TRUE},
-le seuil suit la taille du territoire : tous les bois de plus de 0,5 ha
+le seuil suit la taille du territoire : les bois de plus de 2 ha
 sur une commune ou un PNR, les massifs de plus de 50 ha environ sur un
 département (la couche complète est très lourde).}
 
@@ -116,13 +98,9 @@ le relief (MNT RGE ALTI de l'IGN) et les couches demandées (BD TOPO de
 l'IGN), découpées à l'emprise de la zone plus une marge. Tout est gardé en
 cache : la deuxième fois, c'est instantané.
 }
-\details{
-\code{get_data_carto()} est l'ancien nom de \code{get_carto()}, gardé pour
-les scripts existants.
-}
 \examples{
 \dontrun{
-fond <- get_carto(dep("Loire-Atlantique"), communes = TRUE)
+fond <- get_carto("Loire-Atlantique", communes = TRUE)
 plot_fond(fond)
 }
 }
