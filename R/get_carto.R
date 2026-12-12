@@ -85,7 +85,7 @@ get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
 get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
                              sommets, marge_km, res_mnt, detail, courbes = FALSE,
                              vegetation = FALSE, ajouter_villes = NULL) {
-  old <- options(timeout = max(300, getOption("timeout")))
+  old <- options(timeout = max(900, getOption("timeout")))
   on.exit(options(old), add = TRUE)
   t_debut <- Sys.time()
 
@@ -461,10 +461,10 @@ villes_emprise <- function(bb, com = NULL) {
   bb <- arrondir_km(bb)
   en_cache(fichier_cache("villes", bb), garder_vide = FALSE, calcul = function() {
     couche <- "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST:"
-    att <- tryCatch(wfs_ign(paste0(couche, "commune"), bb, verbeux = FALSE,
+    att <- tryCatch(wfs_ign(paste0(couche, "commune"), bb, verbeux = TRUE,
                             proprietes = c("nom_officiel", "code_insee", "population", "statut")),
                     error = function(e) NULL)
-    cl <- tryCatch(wfs_ign(paste0(couche, "chef_lieu_de_commune"), bb, verbeux = FALSE,
+    cl <- tryCatch(wfs_ign(paste0(couche, "chef_lieu_de_commune"), bb, verbeux = TRUE,
                            proprietes = c("nom_officiel", "code_insee_de_la_commune",
                                           "geometrie")),
                    error = function(e) NULL)

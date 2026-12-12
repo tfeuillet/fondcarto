@@ -376,8 +376,14 @@ territoire_un <- function(v) {
   if (grepl("^parcnational", n))
     return(dit("parc national", parc_national(sub("^\\s*parc national\\s*(du|des|de la|de l'|de|d')?\\s*",
                                                   "", v, ignore.case = TRUE))))
-  # commune portant exactement ce nom
-  com <- tryCatch(commune_par_nom_cql(v), error = function(e) NULL)
+  # PNR et parcs nationaux (listes en cache, sans requête une fois téléchargées)
+  z <- tryCatch(pnr(v), error = function(e) NULL)
+  if (!is.null(z)) return(dit("PNR", z))
+  z <- tryCatch(parc_national(v), error = function(e) NULL)
+  if (!is.null(z)) return(dit("parc national", z))
+  # commune portant exactement ce nom : une seule requête légère
+  message("(recherche d'une commune \u00ab ", v, " \u00bb...)")
+  com <- tryCatch(commune_par_nom_simple(v), error = function(e) NULL)
   if (!is.null(com) && nrow(com) == 1) return(dit("commune", commune(v, dep = if (!is.na(com$dep[1])) com$dep[1])))
   if (!is.null(com) && nrow(com) > 1)
     stop("Plusieurs communes \u00ab ", v, " \u00bb",
@@ -385,11 +391,6 @@ territoire_un <- function(v) {
                                           paste(sort(unique(com$dep)), collapse = ", "), ")"),
          ". Pr\u00e9cisez le d\u00e9partement : \u00ab ", v, " (",
          com$dep[!is.na(com$dep)][1] %||% "dd", ") \u00bb.", call. = FALSE)
-  # PNR, parcs nationaux (un morceau du nom suffit)
-  z <- tryCatch(pnr(v), error = function(e) NULL)
-  if (!is.null(z)) return(dit("PNR", z))
-  z <- tryCatch(parc_national(v), error = function(e) NULL)
-  if (!is.null(z)) return(dit("parc national", z))
   # morceau d'un nom de département ou de région
   z <- tryCatch(dep(v), error = function(e) NULL)
   if (!is.null(z)) return(dit("d\u00e9partement", z))
@@ -397,4 +398,24 @@ territoire_un <- function(v) {
   if (!is.null(z)) return(dit("r\u00e9gion", z))
   stop("Territoire introuvable : \u00ab ", v, " \u00bb (ni d\u00e9partement, ni r\u00e9gion, ",
        "ni commune, ni parc). Essayez commune(), pnr() ou bbox().", call. = FALSE)
+}
+
+# Recherche rapide d'une commune par son nom exact (ADMIN EXPRESS, attributs
+# seuls, une requête), résultat négatif gardé en cache
+commune_par_nom_simple <- function(n) {
+  f <- fichier_cache(paste("commune_nom_simple", normaliser(n), sep = "_"))
+  en_cache(f, garder_vide = TRUE, calcul = function() {
+    x <- tryCatch(wfs_ign(couches_admin("commune")[1], cql = cql_egal("nom_officiel", n),
+                          essais = 2, verbeux = FALSE,
+                          proprietes = c("nom_officiel", "code_insee_du_departement")),
+                  error = function(e) NULL)
+    if (is.null(x) || nrow(x) == 0) return(NULL)
+    nm <- col_texte(x, "nom_officiel")
+    x <- x[!is.na(nm) & normaliser(nm) == normaliser(n), ]
+    if (nrow(x) == 0) return(NULL)
+    d <- col_texte(x, c("code_insee_du_departement", "insee_dep"))
+    sf::st_sf(nom = col_texte(x, "nom_officiel"), dep = d,
+              geometry = sf::st_sfc(lapply(seq_len(nrow(x)), function(i) sf::st_point(c(0, 0))),
+                                    crs = crs_travail()))
+  })
 }

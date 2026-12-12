@@ -174,3 +174,58 @@ caen <- get_carto(c("caen","ifs (14)","louvigny (14)"))
 plot_fond(caen)
 
 
+library(fondcarto)
+reunion <- get_carto("Réunion", 
+                     sommets = 3, 
+                     villes = 3, 
+                     routes = T)
+plot_fond(reunion)
+
+u <- paste0("https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature",
+            "&TYPENAMES=BDTOPO_V3:cours_d_eau&OUTPUTFORMAT=application/json&SRSNAME=EPSG:5490",
+            "&COUNT=5000&BBOX=14.38,-61.24,14.89,-60.80,urn:ogc:def:crs:EPSG::4326")
+options(timeout = 900)
+system.time(download.file(u, tempfile(), quiet = TRUE))   # sans filtre
+system.time(download.file(paste0(u, "&PROPERTYNAME=cleabs,toponyme,importance,geometrie"),
+                          tempfile(), quiet = TRUE))      # avec filtre (actuel)
+
+
+u <- paste0("https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature",
+            "&TYPENAMES=BDTOPO_V3:cours_d_eau&OUTPUTFORMAT=application/json&SRSNAME=EPSG:2975",
+            "&COUNT=5000&BBOX=-21.40,55.20,-20.85,55.85,urn:ogc:def:crs:EPSG::4326")
+
+f <- tempfile(fileext = ".json")
+system.time(download.file(u, f, quiet = TRUE))
+file.size(f)                       # taille en octets
+substr(readLines(f, n = 1, warn = FALSE), 1, 120)
+system.time(x <- sf::st_read(f, quiet = TRUE)); nrow(x)
+
+
+system.time(fondcarto:::lire_geojson(f))          # lecture telle que la fait le package
+Sys.setenv(OGR_GEOJSON_MAX_OBJ_SIZE = "0"); system.time(sf::st_read(f, quiet = TRUE))
+
+vider_cache("hydro")
+reunion <- get_carto("La Réunion", 
+                     villes = 3, 
+                     sommets = 2, 
+                     routes = TRUE)
+plot_fond(reunion, 
+          taille_villes = 5, 
+          titre = TRUE, 
+          legende = FALSE)
+
+chartreuse <- get_carto("Chartreuse", 
+                     villes = 3, 
+                     sommets = 4)
+plot_fond(chartreuse, 
+          taille_villes = 5, 
+          titre = TRUE, 
+          legende = FALSE)
+
+calvados <- get_carto("Calvados", 
+                        villes = 3, 
+                        sommets = 1)
+plot_fond(calvados, 
+          taille_villes = 5, 
+          titre = TRUE, 
+          legende = FALSE)

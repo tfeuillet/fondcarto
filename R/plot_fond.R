@@ -113,7 +113,7 @@ image_relief <- function(mnt, st, transparence, exag = "auto") {
   col_px <- if (transparence > 0)
     grDevices::rgb(r, g, b, alpha = 1 - transparence) else grDevices::rgb(r, g, b)
   structure(matrix(col_px, nrow = terra::nrow(mnt), ncol = terra::ncol(mnt), byrow = TRUE),
-            alt_lim = alt_lim, alt_reel = range(v_alt, na.rm = TRUE))
+            alt_lim = alt_lim, alt_reel = range(v_alt[v_alt > -10], na.rm = TRUE))   # sans les pixels marins négatifs
 }
 
 # Longueur « ronde » de la barre d'échelle (~1/5 de la largeur)

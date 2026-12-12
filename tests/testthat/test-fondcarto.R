@@ -87,6 +87,7 @@ test_that("chaîne complète hors ligne (données fictives)", {
     expect_equal(territoire("Normandie")$type, "region")
     expect_match(territoire("Chartreuse")$nom, "Chartreuse")
     expect_equal(territoire("Commune 5 (38)")$type, "commune")
+    expect_equal(territoire("Commune 6")$type, "commune")
     expect_error(territoire("Atlantide"), "introuvable")
     # courbes, végétation, villes ajoutées, préfectures
     f3 <- get_carto("Chartreuse", courbes = TRUE, vegetation = TRUE, villes = 2,
