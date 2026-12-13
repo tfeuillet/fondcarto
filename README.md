@@ -84,6 +84,7 @@ plot_fond(fond, style = "publi") +
 | Argument | Valeurs |
 |---|---|
 | `style` | `"couleur"` (teintes d'altitude), `"publi"` (style atlas crème et sépia, discret sous vos données), `"sobre"` (gris neutre), `"relief"` (ombrage seul), `"suisse"` (relief à la Imhof), et trois styles anciens : `"ecole"` (carte murale des années 1950), `"cassini"` (hachures, papier vieilli, forêts en petits arbres) et `"panorama"` (cartes en relief du début du XXe siècle) |
+| `vieillissement`, `pliures` | intensité du papier vieilli sur toute la carte (0 = aucun, 1 = fort ; par défaut celui du style) ; `pliures = TRUE` ajoute des traces de pliage |
 | `masque` | `"voile"` (hors zone blanchi), `"blanc"` (rien hors zone), `"aucun"` |
 | `transparence` | 0 à 1 : éclaircit tout le fond |
 | `titre` | `TRUE` pour le nom de la zone, ou un texte |

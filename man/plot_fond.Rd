@@ -28,7 +28,9 @@ plot_fond(
   couleurs = NULL,
   cours_eau = c("tous", "rivieres", "principaux"),
   px_max = 1500,
-  source = TRUE
+  source = TRUE,
+  vieillissement = NULL,
+  pliures = FALSE
 )
 }
 \arguments{
@@ -119,6 +121,18 @@ léger pour RStudio). \code{NULL} garde toute la résolution du MNT.}
 ALTI, BD TOPO, ADMIN EXPRESS… selon les couches présentes, avec
 l'année), demandée par la licence ouverte Etalab. \code{TRUE} par défaut ;
 ou un texte de votre choix. Voir \code{\link[=sources_ign]{sources_ign()}}.}
+
+\item{vieillissement}{Intensité du vieillissement du papier, appliqué à
+toute la carte (relief, couches, textes et légende) : jaunissement
+irrégulier, taches de rousseur, auréole, encre délavée par endroits,
+et coins usés. \code{0} = aucun, \code{1} = fort (réglage du style
+\code{"cassini"}), jusqu'à 2. Par défaut (\code{NULL}), celui du style : 1 pour
+\code{"cassini"}, 0,6 pour \code{"ecole"} et \code{"panorama"}, 0 pour les autres.
+Texture calculée (aucune image externe) ; même rendu à chaque appel.}
+
+\item{pliures}{Ajouter les traces d'une carte pliée en 3 dans la largeur et
+en 2 dans la hauteur (\code{FALSE} par défaut). Seulement avec un
+vieillissement supérieur à 0.}
 }
 \value{
 Un objet \code{ggplot}, en Lambert-93.

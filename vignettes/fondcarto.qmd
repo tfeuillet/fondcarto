@@ -338,6 +338,20 @@ lacs turquoise. Il est fait pour la montagne.
 plot_fond(fond_cassini, style = "panorama", titre = TRUE)
 ```
 
+Les trois styles anciens sont vieillis sur toute la carte, textes et
+légende compris : jaunissement irrégulier, taches de rousseur, auréole,
+encre délavée par endroits, coins usés. La texture est calculée (aucune image
+externe) et reste la même d'un appel à l'autre. L'argument `vieillissement`
+en règle l'intensité (0 = aucune, 1 = celle de `"cassini"`, 0,6 pour
+`"ecole"` et `"panorama"`), y compris sur un style moderne ; `pliures = TRUE`
+ajoute les traces d'une carte pliée.
+
+```{r}
+#| eval: false
+plot_fond(fond_cassini, style = "cassini", vieillissement = 1.5, pliures = TRUE)
+plot_fond(fond_cassini, style = "ecole", vieillissement = 0)   # papier neuf
+```
+
 # Les options de dessin
 
 ::: {.panel-tabset}

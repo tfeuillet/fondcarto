@@ -5,17 +5,33 @@ url_wfs <- "https://data.geopf.fr/wfs/ows"
 url_wmsr <- "https://data.geopf.fr/wms-r"
 
 # Téléchargement d'une URL vers un fichier, avec plusieurs essais
-telecharger <- function(url, fichier, essais = 3, attente = 5) {
+telecharger <- function(url, fichier, essais = 3, attente = 5, delais = NULL) {
+  # delais : durée maximale de chaque essai (s). Une page WFS arrive d'habitude
+  # en quelques secondes ; quand le serveur IGN « s'endort » sur une requête
+  # (2 minutes et plus), mieux vaut l'abandonner et la relancer tout de suite.
+  # Le dernier essai garde le délai long (connexions lentes).
   for (i in seq_len(essais)) {
+    d <- if (is.null(delais)) NA else delais[min(i, length(delais))]
+    if (!is.na(d)) {
+      ancien <- options(timeout = d)
+      on.exit(options(ancien), add = TRUE)
+    }
     ok <- tryCatch({
       suppressWarnings(utils::download.file(url, fichier, mode = "wb",
                                             quiet = TRUE))
       file.exists(fichier) && file.size(fichier) > 0
     }, error = function(e) {
-      if (i < essais) message("    le serveur IGN n'a pas r\u00e9pondu (essai ", i, "/",
-                              essais, "), nouvel essai dans ", attente * i, " s...")
+      if (i < essais) {
+        if (!is.na(d) && grepl("[Tt]imeout", conditionMessage(e)))
+          message("    le serveur IGN tarde (plus de ", d, " s) : nouvel essai (",
+                  i + 1, "/", essais, ")...")
+        else
+          message("    le serveur IGN n'a pas r\u00e9pondu (essai ", i, "/",
+                  essais, "), nouvel essai dans ", attente * i, " s...")
+      }
       FALSE
     })
+    if (!is.na(d)) options(ancien)
     if (ok) return(invisible(TRUE))
     if (i < essais) Sys.sleep(attente * i)
   }
@@ -104,7 +120,9 @@ wfs_ign <- function(couche, bbox_l93 = NULL, cql = NULL, page = 5000,
     url <- url_getfeature(couche, bbox_l93, cql, page, debut, tri, proprietes)
     f <- tempfile(fileext = ".json")
     on.exit(unlink(f), add = TRUE)
-    telecharger(url, f, essais = essais)
+    # pages WFS : 45 s puis 90 s avant de relancer, le dernier essai sans limite courte
+    telecharger(url, f, essais = essais,
+                delais = c(utils::head(c(45, 90), essais - 1), getOption("timeout")))
     x <- lire_geojson(f)
     if (inherits(x, "erreur_wfs") && !is.null(proprietes) && debut == 0) {
       .memo[[paste0("sans_prop_", couche)]] <- TRUE

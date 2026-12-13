@@ -226,8 +226,20 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   # --- Zones d'habitation ----------------------------------------------------
   if (isTRUE(urbain)) {
     message("- zones d'habitation (BD TOPO)")
-    res$urbain <- en_cache(fichier_cache("urbain", bb), function() {
-      x <- wfs_ign("BDTOPO_V3:zone_d_habitation", bb, proprietes = c("cleabs", "geometrie"))
+    # grand territoire : les îlots de moins de 2 ha (lieux-dits, fermes) sont
+    # écartés par le serveur, beaucoup moins d'objets à télécharger
+    res$urbain <- en_cache(fichier_cache("urbain", bb, suffixe = if (grand) "f2ha" else NULL),
+                           function() {
+      x <- if (grand) tryCatch({
+        lat <- mean(sf::st_bbox(sf::st_transform(sf::st_as_sfc(bb), 4326))[c(2, 4)])
+        cql <- sprintf("area(geometrie) > %.3e AND BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')",
+                       2e4 / (111320^2 * cos(lat * pi / 180)), bb[["xmin"]], bb[["ymin"]],
+                       bb[["xmax"]], bb[["ymax"]], crs_travail())
+        wfs_ign("BDTOPO_V3:zone_d_habitation", cql = cql, essais = 2,
+                proprietes = c("cleabs", "geometrie"))
+      }, error = function(e) NULL)
+      if (is.null(x))
+        x <- wfs_ign("BDTOPO_V3:zone_d_habitation", bb, proprietes = c("cleabs", "geometrie"))
       if (is.null(x)) return(NULL)
       g <- sf::st_geometry(x)
       g <- g[sf::st_dimension(g) == 2]

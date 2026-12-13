@@ -70,7 +70,7 @@ styles_fond <- function() names(.styles)
     riv = "#2C6FAE", riv_principal = "#1D5A99", eau = "#8DBFDD",
     urbain = "#C0685A", route = "#B0302A", commune = "#6E5A4A", contour = "#2B2118",
     foret = "#5E8F4E", courbe = "#7A5A3A", papier = "#F2E8CF", encre = "#2B2118",
-    ville = "#A3242B", police = "Old Standard TT", grain = 0.05, paliers = 0,
+    ville = "#A3242B", police = "Old Standard TT", grain = 0.05, paliers = 0, vieillissement = 0.6,
     hachures = FALSE, lignes_eau = TRUE, arbres = FALSE, pointille = FALSE),
   # carte de Cassini (XVIIIe siècle) : relief en hachures à l'encre sur un
   # papier vieilli, forêts en petits arbres, villes en rose
@@ -80,7 +80,7 @@ styles_fond <- function() names(.styles)
     riv = "#3F6A86", riv_principal = "#2F5874", eau = "#B4C6BC",
     urbain = "#C98C7A", route = "#7A5636", commune = "#8B7355", contour = "#3B2A1A",
     foret = "#6F7F45", courbe = "#7A5A3A", papier = "#EDE1C4", encre = "#3B2A1A",
-    ville = "#3B2A1A", police = "IM FELL English", grain = 0.06, paliers = 0,
+    ville = "#3B2A1A", police = "IM FELL English", grain = 0.06, paliers = 0, vieillissement = 1,
     hachures = TRUE, lignes_eau = TRUE, arbres = TRUE, pointille = TRUE,
     cours_eau = "rivieres", ville_rouge = "#B04A3C"),
   # vue panoramique des cartes en relief américaines du début du XXe siècle :
@@ -91,19 +91,20 @@ styles_fond <- function() names(.styles)
     riv = "#4E96A2", riv_principal = "#3F8794", eau = "#62A9B2",
     urbain = "#9C7B6B", route = "#7A4A35", commune = "#7D6A58", contour = "#3B2A1A",
     foret = "#5F8456", courbe = "#7A4A35", papier = "#E8DCC0", encre = "#3B2A1A",
-    ville = "#3B2A1A", teinte_ombre = "#4A1E22", police = "Crimson Text", grain = 0.035,
+    ville = "#3B2A1A", teinte_ombre = "#4A1E22", police = "Crimson Text", grain = 0.035, vieillissement = 0.6,
     paliers = 0, hachures = FALSE, lignes_eau = FALSE, arbres = FALSE, pointille = FALSE)
 )
 
 # réglages qui ne sont pas des couleurs, et valeurs par défaut des styles
 # « modernes »
 .non_couleurs <- c("lum", "transparence", "police", "grain", "paliers", "hachures",
-                   "lignes_eau", "arbres", "pointille", "ancien", "bornes", "cours_eau")
+                   "lignes_eau", "arbres", "pointille", "ancien", "bornes", "cours_eau",
+                   "vieillissement")
 style_complet <- function(st) {
   defaut <- list(papier = "white", encre = "grey10", ville = st$encre %||% "grey10",
                  police = "", grain = 0, paliers = 0, hachures = FALSE,
                  lignes_eau = FALSE, arbres = FALSE, pointille = FALSE,
-                 ancien = !is.null(st$papier))
+                 vieillissement = 0, ancien = !is.null(st$papier))
   for (n in names(defaut)) if (is.null(st[[n]])) st[[n]] <- defaut[[n]]
   st
 }
@@ -459,6 +460,16 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #' @param px_max Taille maximale de l'image du relief, en pixels sur le plus
 #'   grand côté (1500 par défaut : net à l'écran et à l'impression, et
 #'   léger pour RStudio). `NULL` garde toute la résolution du MNT.
+#' @param vieillissement Intensité du vieillissement du papier, appliqué à
+#'   toute la carte (relief, couches, textes et légende) : jaunissement
+#'   irrégulier, taches de rousseur, auréole, encre délavée par endroits,
+#'   et coins usés. `0` = aucun, `1` = fort (réglage du style
+#'   `"cassini"`), jusqu'à 2. Par défaut (`NULL`), celui du style : 1 pour
+#'   `"cassini"`, 0,6 pour `"ecole"` et `"panorama"`, 0 pour les autres.
+#'   Texture calculée (aucune image externe) ; même rendu à chaque appel.
+#' @param pliures Ajouter les traces d'une carte pliée en 3 dans la largeur et
+#'   en 2 dans la hauteur (`FALSE` par défaut). Seulement avec un
+#'   vieillissement supérieur à 0.
 #' @return Un objet `ggplot`, en Lambert-93.
 #' @examples
 #' \dontrun{
@@ -476,7 +487,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                       taille_villes = 4, sommets = TRUE, titre = NULL, exag = "auto",
                       exporter = NULL, largeur_cm = 16, dpi = 300,
                       couleurs = NULL, cours_eau = c("tous", "rivieres", "principaux"),
-                      px_max = 1500, source = TRUE) {
+                      px_max = 1500, source = TRUE, vieillissement = NULL,
+                      pliures = FALSE) {
   if (!inherits(fond, "fondcarto"))
     stop("fond doit venir de get_carto().", call. = FALSE)
   style <- match.arg(style, names(.styles))
@@ -488,6 +500,17 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   st <- style_complet(.styles[[style]])
   if (cours_eau_defaut && !is.null(st$cours_eau)) cours_eau <- st$cours_eau
   st$police <- police_style(st$police, ancien = st$ancien)
+  # vieillissement : 0 = neuf ; 1 = réglage du style cassini ; jusqu'à 2
+  v_style <- st$vieillissement %||% 0
+  if (!is.null(vieillissement)) {
+    if (!is.numeric(vieillissement) || length(vieillissement) != 1 ||
+        is.na(vieillissement) || vieillissement < 0)
+      stop("vieillissement doit \u00eatre un nombre positif (0 = aucun, 1 = fort).",
+           call. = FALSE)
+    st$grain <- if (v_style > 0) st$grain * vieillissement / v_style else
+      0.05 * vieillissement
+    st$vieillissement <- vieillissement
+  }
   if (length(couleurs)) {
     inconnus <- setdiff(names(couleurs), setdiff(names(st), .non_couleurs))
     if (length(inconnus) || is.null(names(couleurs)))
@@ -734,7 +757,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   if (villes && a_des(fond$villes) && isTRUE(st$pointille)) {
     gr <- grande_ville(fond$villes)
     if (any(gr) && !a_des(fond$urbain))
-      items$prefectures <- list(type = "carre_rouge", label = "Ville", fill = st$ville_rouge)
+      items$villes_rouges <- list(type = "surface", label = "Villes",
+                                  fill = st$ville_rouge, col = st$encre)
     if (any(!gr)) items$villes <- list(type = "eglise", label = "Bourg, paroisse")
   } else if (villes && a_des(fond$villes)) {
     cat_v <- categorie_ville(fond$villes$statut, nrow(fond$villes))
@@ -865,10 +889,17 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       gr <- grande_ville(v)
       vd <- data.frame(nom = ifelse(gr, toupper(v$nom), v$nom), X = xy[, 1], Y = xy[, 2],
                        gras = ifelse(gr, "bold", "plain"))
-      if (any(gr) && !a_des(fond$urbain))
-        p <- p + ggplot2::geom_point(data = vd[gr, ], ggplot2::aes(X, Y), shape = 22,
-                                     fill = st$ville_rouge, colour = st$encre,
-                                     size = 2.6, stroke = 0.3, inherit.aes = FALSE)
+      if (any(gr) && !a_des(fond$urbain)) {
+        # sans couche urbain : îlot rouge-brun dessiné autour du chef-lieu,
+        # d'autant plus grand que la ville est peuplée (préfecture en plus grand)
+        cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+        il <- ilots_villes(vd$X[gr], vd$Y[gr], v$population[gr],
+                           categorie_ville(v$statut, nrow(v))[gr] == "pref", cote,
+                           graine = v$nom[gr])
+        p <- p + ggplot2::geom_polygon(data = il, ggplot2::aes(x, y, group = id),
+                                       fill = st$ville_rouge, colour = st$encre,
+                                       linewidth = 0.25, alpha = 0.92, inherit.aes = FALSE)
+      }
       if (any(!gr)) {
         cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
         ic <- icones_eglise(vd$X[!gr], vd$Y[!gr], cote / 50 * taille_villes / 4)
@@ -878,6 +909,17 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                                 inherit.aes = FALSE) +
           ggplot2::geom_segment(data = ic$traits, ggplot2::aes(x = x0, y = y0, xend = x1, yend = y1),
                                 colour = st$encre, linewidth = 0.2, inherit.aes = FALSE)
+        # noms des bourgs : ancrés au milieu de l'icône, que ggrepel contourne
+        # grâce à des points sans texte posés sur toute sa surface
+        s_ic <- cote / 50 * taille_villes / 4
+        b <- vd[!gr, ]
+        vd$Y[!gr] <- b$Y + 0.5 * s_ic
+        grille <- expand.grid(dx = c(-0.55, -0.2, 0.2, 0.5), dy = c(0.1, 0.5, 0.95))
+        fantomes <- data.frame(nom = "", X = rep(b$X, each = nrow(grille)) + grille$dx * s_ic,
+                               Y = rep(b$Y, each = nrow(grille)) + grille$dy * s_ic,
+                               gras = "plain")
+        if (requireNamespace("ggrepel", quietly = TRUE)) vd <- rbind(vd, fantomes) else
+          vd$Y[!gr] <- b$Y + 1.05 * s_ic          # sans ggrepel : nom au-dessus du clocher
       }
       p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
     } else if (nrow(v) > 0) {
@@ -904,6 +946,17 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                                      size = 2.4, stroke = 0.4, inherit.aes = FALSE)
       p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
     }
+  }
+
+  # vieillissement de toute la carte, par-dessus tout le reste
+  if ((st$vieillissement %||% 0) > 0) {
+    tx <- texture_vieillissement(as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
+                                              (bb[["xmax"]] - bb[["xmin"]])),
+                                 st$vieillissement, if (isTRUE(st$ancien)) st$papier else "#EDE1C4",
+                                 pliures = isTRUE(pliures))
+    p <- p + habillage(lapply(tx, function(m) ggplot2::annotation_raster(
+      m, xmin = bb[["xmin"]], xmax = bb[["xmax"]], ymin = bb[["ymin"]],
+      ymax = bb[["ymax"]], interpolate = TRUE)))
   }
 
   if (isTRUE(titre)) titre <- zone$nom[1]

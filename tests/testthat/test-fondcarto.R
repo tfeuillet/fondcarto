@@ -292,3 +292,37 @@ test_that("MNT : valeurs aberrantes retirées", {
     expect_gt(terra::minmax(fond$mnt)[1], -100)
   })
 })
+
+test_that("cassini sans urbain : îlots rouges des grandes villes", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"), villes = 6)
+    g <- plot_fond(fond, style = "cassini")
+    expect_silent(ggplot2::ggplot_build(g))
+    il <- fondcarto:::ilots_villes(c(0, 0), c(0, 0), c(1e5, 1e5), c(TRUE, FALSE), 1e5, c("A", "A"))
+    expect_gt(diff(range(il$x[il$id == 1])), diff(range(il$x[il$id == 2])))
+  })
+})
+
+test_that("vieillissement : texture sur toute la carte, pliures en option", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"), villes = 6)
+    n_raster <- function(g) sum(vapply(g$layers, function(l)
+      inherits(l$geom, "GeomRasterAnn"), logical(1)))
+    g0 <- plot_fond(fond, style = "cassini", vieillissement = 0)
+    g1 <- plot_fond(fond, style = "cassini")
+    expect_equal(n_raster(g1), n_raster(g0) + 2)
+    # la texture reste au-dessus de tout, même après un ajout de couche
+    g2 <- g1 + ggplot2::geom_point(ggplot2::aes(x, y), data = data.frame(x = 0, y = 0))
+    expect_true(inherits(g2$layers[[length(g2$layers)]]$geom, "GeomRasterAnn"))
+    expect_equal(n_raster(plot_fond(fond, style = "couleur", vieillissement = 0.5)),
+                 n_raster(plot_fond(fond, style = "couleur")) + 2)
+    expect_error(plot_fond(fond, vieillissement = -1), "vieillissement")
+    set.seed(3); a <- stats::runif(1); set.seed(3)
+    t1 <- fondcarto:::texture_vieillissement(0.7, 1, "#EDE1C4", pliures = TRUE, px = 200)
+    expect_equal(stats::runif(1), a)
+    t2 <- fondcarto:::texture_vieillissement(0.7, 1, "#EDE1C4", px = 200)
+    expect_equal(dim(t1$jaune), c(140, 200))
+    expect_false(identical(t1$jaune, t2$jaune))
+    expect_silent(ggplot2::ggplot_build(g1))
+  })
+})

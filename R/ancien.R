@@ -147,3 +147,105 @@ icones_eglise <- function(x, y, s) {
     x1 = x[i] + croix$x1 * s, y1 = y[i] + croix$y1 * s)))
   list(poly = poly, traits = traits)
 }
+
+# Îlots de ville « à la Cassini » quand la couche urbain manque : un polygone
+# irrégulier (forme stable pour une ville donnée) autour du chef-lieu ; rayon
+# selon la population, préfectures plus grandes
+ilots_villes <- function(x, y, population, prefecture, cote, graine = NULL) {
+  pop <- ifelse(is.na(population), 20000, population)
+  # environ la taille réelle de la ville (1,3 km de rayon pour 30 000
+  # habitants), sans descendre sous une taille lisible à l'échelle de la carte
+  r <- pmax(1300 * pmin(sqrt(pop / 30000), 3), cote / 110) * ifelse(prefecture, 1.3, 1)
+  do.call(rbind, lapply(seq_along(x), function(i) {
+    g <- if (is.null(graine)) i else sum(utf8ToInt(enc2utf8(as.character(graine[i]))))
+    avec_graine(g, {
+      n <- 14
+      a <- sort(stats::runif(n, 0, 2 * pi))
+      rr <- r[i] * (0.65 + 0.5 * stats::runif(n))
+      # contour lissé (moyenne glissante) : îlot compact mais pas rond
+      rr <- (rr + c(rr[-1], rr[1]) + c(rr[n], rr[-n])) / 3
+      data.frame(x = x[i] + rr * cos(a), y = y[i] + rr * sin(a) * 0.85, id = i)
+    })
+  }))
+}
+
+# --- Vieillissement de toute la carte -------------------------------------------
+# Bruit lisse : grille grossière (g x g) interpolée en bilinéaire par produits
+# matriciels (rapide, même pour 1500 x 1500 pixels).
+bruit_lisse <- function(nr, nc, g) {
+  poids <- function(n) {
+    u <- (seq_len(n) - 1) / max(1, n - 1) * g + 1
+    i0 <- pmin(floor(u), g); f <- u - i0
+    W <- matrix(0, n, g + 1)
+    W[cbind(seq_len(n), i0)] <- 1 - f
+    W[cbind(seq_len(n), i0 + 1)] <- f
+    W
+  }
+  G <- matrix(stats::rnorm((g + 1)^2), g + 1)
+  m <- poids(nr) %*% G %*% t(poids(nc))
+  m / max(stats::sd(as.vector(m)), 1e-9)
+}
+
+# Texture procédurale posée par-dessus toute la carte (fond, couches, textes,
+# légende) : deux calques semi-transparents, l'un brun (jaunissement, taches
+# de rousseur, auréole, coins usés, pliures en option), l'autre couleur papier
+# (encre délavée par endroits, arête claire des pliures). Rien n'est lu sur
+# disque : tout est calculé, à la taille de la carte. Graine fixe : la même
+# carte vieillit toujours de la même façon.
+texture_vieillissement <- function(ratio, force, papier, pliures = FALSE, px = 1400) {
+  if (ratio >= 1) { nr <- px; nc <- max(2, round(px / ratio)) } else {
+    nc <- px; nr <- max(2, round(px * ratio)) }
+  avec_graine(1951, {
+    yy <- matrix(seq(0, 1, length.out = nr), nr, nc)
+    xx <- matrix(seq(0, 1, length.out = nc), nr, nc, byrow = TRUE)
+    d <- min(nr, nc)
+    # jaunissement : grandes marbrures + bords et coins roussis
+    jaune <- 0.07 * pmax(0, bruit_lisse(nr, nc, 4) + 0.3) +
+      0.03 * pmax(0, bruit_lisse(nr, nc, 14))
+    bord <- pmax(abs(2 * xx - 1), abs(2 * yy - 1))
+    jaune <- jaune + 0.16 * bord^8 + 0.05 * bord^3
+    # rousseurs (petites taches d'oxydation)
+    n_t <- round(30 * force)
+    if (n_t > 0) for (k in seq_len(n_t)) {
+      cx <- stats::runif(1); cy <- stats::runif(1)
+      r <- stats::runif(1, 0.002, 0.012) * (1 + 2 * stats::rbeta(1, 1, 6))
+      dist2 <- ((xx - cx) * nc / d)^2 + ((yy - cy) * nr / d)^2
+      jaune <- jaune + stats::runif(1, 0.10, 0.3) * exp(-dist2 / (2 * r^2))
+    }
+    # une auréole d'eau : anneau plus foncé, intérieur à peine teinté
+    cx <- stats::runif(1, 0.6, 0.85); cy <- stats::runif(1, 0.15, 0.4)
+    r <- stats::runif(1, 0.07, 0.11)
+    dist <- sqrt(((xx - cx) * nc / d)^2 + ((yy - cy) * nr / d)^2) *
+      (1 + 0.12 * bruit_lisse(nr, nc, 6) + 0.04 * bruit_lisse(nr, nc, 25))
+    bris <- pmax(0, pmin(1, 0.6 + 0.6 * bruit_lisse(nr, nc, 12)))  # anneau incomplet
+    jaune <- jaune + 0.09 * bris * exp(-((dist - r) / 0.005)^2) +
+      0.03 * stats::plogis((r - dist) / 0.01)
+    # pliures (en option) : carte pliée en 3 dans la largeur et en 2 dans la hauteur
+    delave <- 0.22 * pmax(0, bruit_lisse(nr, nc, 7) - 0.5)    # encre délavée par plaques
+    if (pliures) {
+      ep <- 1.6 / d
+      sombre <- 0; clair <- 0
+      for (pl in list(list(xx, 1/3), list(xx, 2/3), list(yy, 1/2))) {
+        u <- pl[[1]] - pl[[2]]
+        sombre <- sombre + exp(-(u / ep)^2)
+        clair <- clair + exp(-((u - 2.2 * ep) / (1.6 * ep))^2)
+      }
+      usure <- pmax(0.2, 0.75 + 0.25 * bruit_lisse(nr, nc, 30))
+      jaune <- jaune + 0.22 * sombre * usure
+      # arête blanchie, plus usée aux croisements
+      delave <- delave + 0.35 * clair * usure +
+        0.25 * exp(-((xx - 1/3)^2 + (yy - 0.5)^2) / 0.0006) +
+        0.25 * exp(-((xx - 2/3)^2 + (yy - 0.5)^2) / 0.0006)
+    }
+    # grain fin du papier
+    grain <- stats::rnorm(nr * nc)
+    jaune <- jaune + 0.035 * pmax(0, grain)
+    delave <- delave + 0.03 * pmax(0, -grain)
+    a_j <- pmax(0, pmin(0.65, force * jaune))
+    a_d <- pmax(0, pmin(0.6, force * delave))
+    brun <- grDevices::col2rgb("#6B4A1E") / 255
+    pap <- grDevices::col2rgb(papier) / 255
+    list(jaune = matrix(grDevices::rgb(brun[1], brun[2], brun[3], a_j), nr, nc),
+         delave = matrix(grDevices::rgb(pap[1], pap[2], pap[3], a_d), nr, nc))
+  })
+}
