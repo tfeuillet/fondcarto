@@ -464,7 +464,7 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   toute la carte (relief, couches, textes et légende) : jaunissement
 #'   irrégulier, taches de rousseur, auréole, encre délavée par endroits,
 #'   et coins usés. `0` = aucun, `1` = fort (réglage du style
-#'   `"cassini"`), jusqu'à 2. Par défaut (`NULL`), celui du style : 1 pour
+#'   `"cassini"`), 2 = très usé, 3 = au maximum. Par défaut (`NULL`), celui du style : 1 pour
 #'   `"cassini"`, 0,6 pour `"ecole"` et `"panorama"`, 0 pour les autres.
 #'   Texture calculée (aucune image externe) ; même rendu à chaque appel.
 #' @param pliures Ajouter les traces d'une carte pliée en 3 dans la largeur et
@@ -504,8 +504,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   v_style <- st$vieillissement %||% 0
   if (!is.null(vieillissement)) {
     if (!is.numeric(vieillissement) || length(vieillissement) != 1 ||
-        is.na(vieillissement) || vieillissement < 0)
-      stop("vieillissement doit \u00eatre un nombre positif (0 = aucun, 1 = fort).",
+        is.na(vieillissement) || vieillissement < 0 || vieillissement > 3)
+      stop("vieillissement doit \u00eatre un nombre entre 0 et 3 (0 = aucun, 1 = cassini).",
            call. = FALSE)
     st$grain <- if (v_style > 0) st$grain * vieillissement / v_style else
       0.05 * vieillissement
@@ -853,7 +853,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
         data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
         size = taille, colour = couleur, bg.colour = st$papier, bg.r = 0.15,
         family = st$police,
-        seed = 1, box.padding = 0.3, point.size = 1.6, min.segment.length = 0.3,
+        seed = 1, box.padding = 0.3, point.size = 1.6,
+        # pas de trait de rappel sur les cartes anciennes
+        min.segment.length = if (isTRUE(st$ancien)) Inf else 0.3,
         segment.colour = "grey40", segment.size = 0.25, max.overlaps = Inf,
         lineheight = 0.85, inherit.aes = FALSE)
     } else {
@@ -1040,6 +1042,37 @@ remonter_habillage <- function(p) {
   class(e1) <- setdiff(class(e1), "fondcarto_gg")
   remonter_habillage(e1 + e2)
 }
+
+# Windows : si la police d'un style n'est pas connue du périphérique
+# graphique (panneau Plots hors AGG, RGui), Windows la remplace sans rien
+# dire de grave ; on retire ces avertissements en rafale.
+#' @export
+print.fondcarto_gg <- function(x, ...) {
+  if (.Platform$OS.type != "windows") return(NextMethod())
+  manque <- FALSE
+  res <- withCallingHandlers(NextMethod(), warning = function(w)
+    if (grepl("police introuvable|font family not found|font family .* not found",
+              conditionMessage(w))) {
+      manque <<- TRUE
+      invokeRestart("muffleWarning")
+    })
+  if (manque && is.null(.memo$conseil_police_win)) {
+    .memo$conseil_police_win <- TRUE
+    message(
+      "Police du style non affich\u00e9e ici : le p\u00e9riph\u00e9rique graphique de ",
+      "Windows (panneau Plots de RStudio, ou RGui) ne voit pas les polices ",
+      "t\u00e9l\u00e9charg\u00e9es par fondcarto, et met \u00e0 la place sa police par ",
+      "d\u00e9faut. La carte est juste, seule la police change.\n",
+      "Pour la voir : dans RStudio, Tools > Global Options > General > Graphics > ",
+      "Backend : AGG, puis Session > Restart R.\n",
+      "Les fichiers export\u00e9s (exporter_carte(), exporter = \"png\", ggsave()) ",
+      "ont d\u00e9j\u00e0 la bonne police.")
+  }
+  invisible(res)
+}
+
+#' @export
+plot.fondcarto_gg <- print.fondcarto_gg
 
 choose_ops_fondcarto <- function(x, y, mx, my, cl, reverse) inherits(x, "fondcarto_gg")
 

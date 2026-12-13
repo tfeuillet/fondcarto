@@ -47,8 +47,11 @@
 #'
 #' Il faut les packages systemfonts et ragg. Les exports de
 #' [exporter_carte()] utilisent alors la police ; dans RStudio, choisissez
-#' aussi Tools > Global Options > General > Graphics > Backend : AGG.
-#' Sans eux, une police à empattements ordinaire est utilisée.
+#' aussi Tools > Global Options > General > Graphics > Backend : AGG
+#' (indispensable sous Windows pour le panneau Plots). Les polices sont aussi
+#' copiées dans le dossier de polices de l'utilisateur (Linux, macOS,
+#' Windows), pour les autres périphériques graphiques.
+#' Sans systemfonts, une police à empattements ordinaire est utilisée.
 #'
 #' @param forcer Retélécharger même si les fichiers sont déjà là.
 #' @return Invisiblement, `TRUE` si les polices sont utilisables.
@@ -112,34 +115,77 @@ police_style <- function(nom, ancien = FALSE) {
        nom %in% systemfonts::system_fonts()$family ||
        installer_police(nom))
   if (!ok)
-    message("Police \u00ab ", nom, " \u00bb indisponible : police par d\u00e9faut de R ",
-            "(voir ?installer_polices).")
+    message("Police \u00ab ", nom, " \u00bb indisponible",
+            if (!requireNamespace("systemfonts", quietly = TRUE))
+              " : il manque le package systemfonts (install.packages(c(\"systemfonts\", \"ragg\")))"
+            else " : t\u00e9l\u00e9chargement impossible (pas d'acc\u00e8s \u00e0 Internet ?)",
+            ". La carte utilise la police par d\u00e9faut de R ; le reste est inchang\u00e9. ",
+            "Pour r\u00e9essayer : installer_polices().")
   res <- if (ok) nom else repli
+  if (ok) declarer_police_windows(nom)
   .memo[[cle]] <- res
   res
 }
 
-# Copie dans le dossier de polices de l'utilisateur (Linux, macOS) : les
+# Windows : le périphérique graphique de Windows (panneau Plots de RStudio
+# par défaut, windows(), png() hors ragg) ne connaît que les familles
+# déclarées dans windowsFonts(), sinon il avertit « famille de police
+# introuvable ». On déclare donc la famille, et on conseille une fois le
+# moteur AGG de RStudio, qui voit les polices téléchargées sans réglage.
+declarer_police_windows <- function(nom) {
+  if (.Platform$OS.type != "windows") return(invisible(FALSE))
+  try({
+    wf <- getExportedValue("grDevices", "windowsFonts")
+    wfont <- getExportedValue("grDevices", "windowsFont")
+    if (is.null(wf()[[nom]]))
+      do.call(wf, stats::setNames(list(wfont(nom)), nom))
+  }, silent = TRUE)
+  if (is.null(.memo$conseil_agg) && identical(Sys.getenv("RSTUDIO"), "1") &&
+      !identical(getOption("RStudioGD.backend"), "ragg")) {
+    .memo$conseil_agg <- TRUE
+    message("Polices des styles : sous Windows, le panneau Plots de RStudio ne les ",
+            "affiche qu'avec le moteur AGG. R\u00e9glage, une fois pour toutes : ",
+            "Tools > Global Options > General > Graphics > Backend : AGG, puis ",
+            "Session > Restart R. Les exports (exporter_carte(), ggsave()) ont ",
+            "d\u00e9j\u00e0 la bonne police.")
+  }
+  invisible(TRUE)
+}
+
+# Copie dans le dossier de polices de l'utilisateur (Linux, macOS, Windows) : les
 # périphériques graphiques ordinaires (cairo, quartz : panneau Plots de
 # RStudio, png()) trouvent alors aussi la police, après un redémarrage de R.
 copier_polices_utilisateur <- function(fichiers) {
   sys <- Sys.info()[["sysname"]]
   dest <- switch(sys, Linux = file.path(Sys.getenv("HOME"), ".local", "share", "fonts"),
-                 Darwin = file.path(Sys.getenv("HOME"), "Library", "Fonts"), NULL)
-  if (is.null(dest) || !nzchar(Sys.getenv("HOME"))) return(invisible(FALSE))
+                 Darwin = file.path(Sys.getenv("HOME"), "Library", "Fonts"),
+                 Windows = if (nzchar(Sys.getenv("LOCALAPPDATA")))
+                   file.path(Sys.getenv("LOCALAPPDATA"), "Microsoft", "Windows", "Fonts"),
+                 NULL)
+  if (is.null(dest) || (sys != "Windows" && !nzchar(Sys.getenv("HOME"))))
+    return(invisible(FALSE))
   cibles <- file.path(dest, basename(fichiers))
   if (all(file.exists(cibles))) return(invisible(TRUE))
   ok <- tryCatch({
     dir.create(dest, showWarnings = FALSE, recursive = TRUE)
     all(file.copy(fichiers, cibles, overwrite = TRUE))
   }, error = function(e) FALSE)
+  # Windows 10/11 : police installée pour l'utilisateur seul (sans droits
+  # d'administrateur), déclarée dans le registre ; visible après reconnexion
+  if (ok && sys == "Windows")
+    for (ci in cibles)
+      try(system2("reg", c("add", shQuote("HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts", type = "cmd"),
+                           "/v", shQuote(paste0(tools::file_path_sans_ext(basename(ci)), " (TrueType)"), type = "cmd"),
+                           "/t", "REG_SZ", "/d", shQuote(normalizePath(ci, mustWork = FALSE), type = "cmd"), "/f"),
+                  stdout = FALSE, stderr = FALSE), silent = TRUE)
   if (ok && sys == "Linux" && nzchar(Sys.which("fc-cache")))
     try(system2("fc-cache", c("-f", shQuote(dest)), stdout = FALSE, stderr = FALSE),
         silent = TRUE)
   if (ok && is.null(.memo$polices_copiees)) {
     .memo$polices_copiees <- TRUE
-    message("Polices copi\u00e9es dans ", dest, " : red\u00e9marrez R une fois pour ",
-            "les voir aussi dans le panneau Plots.")
+    message("Polices copi\u00e9es dans ", dest, " : ",
+            if (sys == "Windows") "fermez puis rouvrez votre session Windows" else
+              "red\u00e9marrez R une fois", " pour les voir aussi dans le panneau Plots.")
   }
   invisible(ok)
 }

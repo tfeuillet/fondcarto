@@ -317,6 +317,8 @@ test_that("vieillissement : texture sur toute la carte, pliures en option", {
     expect_equal(n_raster(plot_fond(fond, style = "couleur", vieillissement = 0.5)),
                  n_raster(plot_fond(fond, style = "couleur")) + 2)
     expect_error(plot_fond(fond, vieillissement = -1), "vieillissement")
+    expect_error(plot_fond(fond, vieillissement = 4), "vieillissement")
+    expect_s3_class(plot_fond(fond, style = "cassini", vieillissement = 3, pliures = TRUE), "fondcarto_gg")
     set.seed(3); a <- stats::runif(1); set.seed(3)
     t1 <- fondcarto:::texture_vieillissement(0.7, 1, "#EDE1C4", pliures = TRUE, px = 200)
     expect_equal(stats::runif(1), a)
@@ -325,4 +327,15 @@ test_that("vieillissement : texture sur toute la carte, pliures en option", {
     expect_false(identical(t1$jaune, t2$jaune))
     expect_silent(ggplot2::ggplot_build(g1))
   })
+})
+
+test_that("messages explicites en cas de panne IGN", {
+  f <- tempfile()
+  testthat::local_mocked_bindings(download.file = function(...) stop("Timeout of 45 seconds was reached"),
+                                  .package = "utils")
+  expect_error(
+    expect_message(fondcarto:::telecharger(
+      "https://data.geopf.fr/wfs/ows?TYPENAMES=BDTOPO_V3:zone_d_habitation&COUNT=5", f,
+      essais = 2, attente = 0, delais = c(45, 90)), "zones bâties.*rien à faire"),
+    "relancez la même commande")
 })

@@ -2,7 +2,9 @@
 
 S3method("$",fondcarto)
 S3method("+",fondcarto_gg)
+S3method(plot,fondcarto_gg)
 S3method(print,fondcarto)
+S3method(print,fondcarto_gg)
 export(bbox)
 export(carte_rapide)
 export(commune)

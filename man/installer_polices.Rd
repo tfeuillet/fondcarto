@@ -25,6 +25,9 @@ toutes d'un coup. Pour garder les polices par défaut de R :
 \details{
 Il faut les packages systemfonts et ragg. Les exports de
 \code{\link[=exporter_carte]{exporter_carte()}} utilisent alors la police ; dans RStudio, choisissez
-aussi Tools > Global Options > General > Graphics > Backend : AGG.
-Sans eux, une police à empattements ordinaire est utilisée.
+aussi Tools > Global Options > General > Graphics > Backend : AGG
+(indispensable sous Windows pour le panneau Plots). Les polices sont aussi
+copiées dans le dossier de polices de l'utilisateur (Linux, macOS,
+Windows), pour les autres périphériques graphiques.
+Sans systemfonts, une police à empattements ordinaire est utilisée.
 }

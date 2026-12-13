@@ -4,12 +4,32 @@
 url_wfs <- "https://data.geopf.fr/wfs/ows"
 url_wmsr <- "https://data.geopf.fr/wms-r"
 
+# Nom lisible de ce qu'une URL IGN télécharge, pour les messages
+.noms_couches <- c(
+  troncon_hydrographique = "cours d'eau", surface_hydrographique = "plans d'eau",
+  zone_d_habitation = "zones b\u00e2ties", troncon_de_route = "routes",
+  zone_de_vegetation = "for\u00eats", detail_orographique = "sommets",
+  commune = "communes", departement = "d\u00e9partements", region = "r\u00e9gions",
+  chef_lieu_de_commune = "chefs-lieux", contours_iris = "IRIS",
+  pnr = "parcs naturels r\u00e9gionaux", parc_national = "parcs nationaux",
+  ELEVATIONGRIDCOVERAGE = "relief (MNT)", SRTM3 = "relief (SRTM)")
+quoi_url <- function(url) {
+  c <- regmatches(url, regexpr("(TYPENAMES|LAYERS)=[^&]+", url))
+  if (!length(c)) return("donn\u00e9es IGN")
+  c <- utils::URLdecode(sub("^[A-Z]+=", "", c))
+  for (k in names(.noms_couches)) if (grepl(k, c, fixed = TRUE))
+    return(paste0(.noms_couches[[k]], " (", c, ")"))
+  c
+}
+
 # Téléchargement d'une URL vers un fichier, avec plusieurs essais
 telecharger <- function(url, fichier, essais = 3, attente = 5, delais = NULL) {
   # delais : durée maximale de chaque essai (s). Une page WFS arrive d'habitude
   # en quelques secondes ; quand le serveur IGN « s'endort » sur une requête
   # (2 minutes et plus), mieux vaut l'abandonner et la relancer tout de suite.
   # Le dernier essai garde le délai long (connexions lentes).
+  quoi <- NULL
+  derniere <- ""
   for (i in seq_len(essais)) {
     d <- if (is.null(delais)) NA else delais[min(i, length(delais))]
     if (!is.na(d)) {
@@ -21,13 +41,18 @@ telecharger <- function(url, fichier, essais = 3, attente = 5, delais = NULL) {
                                             quiet = TRUE))
       file.exists(fichier) && file.size(fichier) > 0
     }, error = function(e) {
+      derniere <<- conditionMessage(e)
+      quoi <<- quoi %||% quoi_url(url)
       if (i < essais) {
-        if (!is.na(d) && grepl("[Tt]imeout", conditionMessage(e)))
-          message("    le serveur IGN tarde (plus de ", d, " s) : nouvel essai (",
-                  i + 1, "/", essais, ")...")
+        if (!is.na(d) && grepl("[Tt]imeout|d\u00e9lai", derniere))
+          message("    Le serveur IGN (data.geopf.fr) met plus de ", d, " s \u00e0 envoyer ",
+                  quoi, " : requ\u00eate relanc\u00e9e (essai ", i + 1, "/", essais, ").\n",
+                  "    C'est une lenteur du serveur, pas une erreur de votre part : ",
+                  "rien \u00e0 faire, le calcul continue.")
         else
-          message("    le serveur IGN n'a pas r\u00e9pondu (essai ", i, "/",
-                  essais, "), nouvel essai dans ", attente * i, " s...")
+          message("    Pas de r\u00e9ponse du serveur IGN (data.geopf.fr) pour ", quoi,
+                  " (essai ", i, "/", essais, ") : nouvel essai dans ", attente * i,
+                  " s. Rien \u00e0 faire, le calcul continue.")
       }
       FALSE
     })
@@ -35,8 +60,15 @@ telecharger <- function(url, fichier, essais = 3, attente = 5, delais = NULL) {
     if (ok) return(invisible(TRUE))
     if (i < essais) Sys.sleep(attente * i)
   }
-  stop("T\u00e9l\u00e9chargement impossible apr\u00e8s ", essais, " essais :\n  ",
-       url, "\nV\u00e9rifiez votre connexion (ou un proxy) et r\u00e9essayez.",
+  stop("T\u00e9l\u00e9chargement impossible apr\u00e8s ", essais, " essais : ",
+       quoi %||% quoi_url(url), ".\n",
+       "Causes probables :\n",
+       "  - le serveur IGN (data.geopf.fr) est surcharg\u00e9 ou en maintenance ",
+       "(fr\u00e9quent, quelques minutes) ;\n",
+       "  - pas d'acc\u00e8s \u00e0 Internet depuis R (connexion, proxy, pare-feu).\n",
+       "\u00c0 faire : relancez la m\u00eame commande dans quelques minutes ; ",
+       "ce qui est d\u00e9j\u00e0 t\u00e9l\u00e9charg\u00e9 est gard\u00e9 en cache.\n",
+       "D\u00e9tail technique : ", substr(derniere, 1, 200), "\n  ", url,
        call. = FALSE)
 }
 
@@ -130,8 +162,12 @@ wfs_ign <- function(couche, bbox_l93 = NULL, cql = NULL, page = 5000,
       next
     }
     if (inherits(x, "erreur_wfs"))
-      stop("Le serveur IGN a refus\u00e9 la requ\u00eate pour ", couche, " : ",
-           substr(attr(x, "msg"), 1, 300), call. = FALSE)
+      stop("Le serveur IGN (data.geopf.fr) a refus\u00e9 la demande de ",
+           quoi_url(paste0("TYPENAMES=", couche)), ".\n",
+           "Souvent passager (serveur en maintenance) : relancez dans quelques ",
+           "minutes. Si cela dure, la couche a peut-\u00eatre chang\u00e9 de nom ",
+           "\u00e0 l'IGN : signalez-le sur https://github.com/tfeuillet/fondcarto/issues.\n",
+           "R\u00e9ponse du serveur : ", substr(attr(x, "msg"), 1, 300), call. = FALSE)
     if (nrow(x) > 0) morceaux[[length(morceaux) + 1]] <- x
     if (verbeux) message("  IGN ", couche, " : ", debut + nrow(x), " objets (",
                          round(as.numeric(difftime(Sys.time(), t0, units = "secs"))), " s)")

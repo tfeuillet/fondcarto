@@ -342,9 +342,10 @@ Les trois styles anciens sont vieillis sur toute la carte, textes et
 légende compris : jaunissement irrégulier, taches de rousseur, auréole,
 encre délavée par endroits, coins usés. La texture est calculée (aucune image
 externe) et reste la même d'un appel à l'autre. L'argument `vieillissement`
-en règle l'intensité (0 = aucune, 1 = celle de `"cassini"`, 0,6 pour
-`"ecole"` et `"panorama"`), y compris sur un style moderne ; `pliures = TRUE`
-ajoute les traces d'une carte pliée.
+en règle l'intensité, de 0 (aucune) à 3 (très usée) : 1 pour `"cassini"`,
+0,6 pour `"ecole"` et `"panorama"`, et 0 pour les styles modernes (où on peut
+aussi l'ajouter) ; `pliures = TRUE` ajoute les traces, irrégulières, d'une
+carte pliée.
 
 ```{r}
 #| eval: false

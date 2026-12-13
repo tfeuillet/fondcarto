@@ -205,7 +205,7 @@ texture_vieillissement <- function(ratio, force, papier, pliures = FALSE, px = 1
     bord <- pmax(abs(2 * xx - 1), abs(2 * yy - 1))
     jaune <- jaune + 0.16 * bord^8 + 0.05 * bord^3
     # rousseurs (petites taches d'oxydation)
-    n_t <- round(30 * force)
+    n_t <- round(30 * min(force, 1.5))
     if (n_t > 0) for (k in seq_len(n_t)) {
       cx <- stats::runif(1); cy <- stats::runif(1)
       r <- stats::runif(1, 0.002, 0.012) * (1 + 2 * stats::rbeta(1, 1, 6))
@@ -223,26 +223,39 @@ texture_vieillissement <- function(ratio, force, papier, pliures = FALSE, px = 1
     # pliures (en option) : carte pliée en 3 dans la largeur et en 2 dans la hauteur
     delave <- 0.22 * pmax(0, bruit_lisse(nr, nc, 7) - 0.5)    # encre délavée par plaques
     if (pliures) {
-      ep <- 1.6 / d
-      sombre <- 0; clair <- 0
-      for (pl in list(list(xx, 1/3), list(xx, 2/3), list(yy, 1/2))) {
-        u <- pl[[1]] - pl[[2]]
+      # pliures de papier réel : tracé qui ondule et dévie un peu, marque
+      # tantôt nette tantôt presque effacée, pans de part et d'autre
+      # légèrement inégaux, usure en tache irrégulière aux croisements
+      plis <- list(list(xx, yy, 1/3 + stats::runif(1, -0.012, 0.012)),
+                   list(xx, yy, 2/3 + stats::runif(1, -0.012, 0.012)),
+                   list(yy, xx, 1/2 + stats::runif(1, -0.012, 0.012)))
+      ondule <- bruit_lisse(nr, nc, 5); ondule_fin <- bruit_lisse(nr, nc, 22)
+      marque <- pmax(0, pmin(1, 0.55 + 0.5 * bruit_lisse(nr, nc, 9)))
+      ep <- (1.3 + 0.9 * pmax(0, bruit_lisse(nr, nc, 16))) / d
+      sombre <- 0; clair <- 0; pan <- 0
+      for (pl in plis) {
+        pente <- stats::runif(1, -0.008, 0.008)
+        u <- pl[[1]] - pl[[3]] - pente * (pl[[2]] - 0.5) -
+          0.0035 * ondule - 0.0008 * ondule_fin
         sombre <- sombre + exp(-(u / ep)^2)
-        clair <- clair + exp(-((u - 2.2 * ep) / (1.6 * ep))^2)
+        clair <- clair + exp(-((u - 2 * ep) / (2.2 * ep))^2)
+        pan <- pan + exp(-abs(u) / 0.035) * (u > 0)        # un pan un peu plus terne
       }
-      usure <- pmax(0.2, 0.75 + 0.25 * bruit_lisse(nr, nc, 30))
-      jaune <- jaune + 0.22 * sombre * usure
-      # arête blanchie, plus usée aux croisements
-      delave <- delave + 0.35 * clair * usure +
-        0.25 * exp(-((xx - 1/3)^2 + (yy - 0.5)^2) / 0.0006) +
-        0.25 * exp(-((xx - 2/3)^2 + (yy - 0.5)^2) / 0.0006)
+      jaune <- jaune + 0.17 * sombre * marque + 0.025 * pan
+      delave <- delave + 0.22 * clair * marque
+      # croisements : papier fatigué, en tache irrégulière
+      for (cx in c(plis[[1]][[3]], plis[[2]][[3]])) {
+        r2 <- ((xx - cx) * nc / d)^2 + ((yy - plis[[3]][[3]]) * nr / d)^2
+        delave <- delave + 0.18 * exp(-r2 / 0.0005) *
+          pmax(0, 0.7 + 0.6 * bruit_lisse(nr, nc, 40))
+      }
     }
     # grain fin du papier
     grain <- stats::rnorm(nr * nc)
     jaune <- jaune + 0.035 * pmax(0, grain)
     delave <- delave + 0.03 * pmax(0, -grain)
-    a_j <- pmax(0, pmin(0.65, force * jaune))
-    a_d <- pmax(0, pmin(0.6, force * delave))
+    a_j <- pmax(0, pmin(0.8, force * jaune))
+    a_d <- pmax(0, pmin(0.7, force * delave))
     brun <- grDevices::col2rgb("#6B4A1E") / 255
     pap <- grDevices::col2rgb(papier) / 255
     list(jaune = matrix(grDevices::rgb(brun[1], brun[2], brun[3], a_j), nr, nc),

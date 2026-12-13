@@ -126,7 +126,7 @@ ou un texte de votre choix. Voir \code{\link[=sources_ign]{sources_ign()}}.}
 toute la carte (relief, couches, textes et légende) : jaunissement
 irrégulier, taches de rousseur, auréole, encre délavée par endroits,
 et coins usés. \code{0} = aucun, \code{1} = fort (réglage du style
-\code{"cassini"}), jusqu'à 2. Par défaut (\code{NULL}), celui du style : 1 pour
+\code{"cassini"}), 2 = très usé, 3 = au maximum. Par défaut (\code{NULL}), celui du style : 1 pour
 \code{"cassini"}, 0,6 pour \code{"ecole"} et \code{"panorama"}, 0 pour les autres.
 Texture calculée (aucune image externe) ; même rendu à chaque appel.}
 

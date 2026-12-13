@@ -48,7 +48,8 @@ browseURL("fondcarto.html")
 # vider_cache()             # tout retélécharger (seulement si une carte semble fausse)
 # devtools::load_all()      # si vous modifiez vous-même les fichiers de R/
 
-remotes::install_github("tfeuillet/fondcarto")
+library(remotes)
+remotes::install_github("tfeuillet/fondcarto", force = T)
 library(fondcarto)
 
 vanoise <- get_carto(parc_national("vanoise"), sommets = 10, villes = 3)
@@ -175,10 +176,15 @@ plot_fond(caen, style = "cassini")
 
 
 library(fondcarto)
-reunion <- get_carto("La Réunion", 
-                     sommets = 3, 
-                     villes = 3, vegetation = T, urbain = T)
-plot_fond(reunion,style = "cassini", taille_villes = 5)
+reunion <- get_carto("Chartreuse", 
+                     sommets = 0, 
+                     villes = F, vegetation = F, urbain = F)
+plot_fond(reunion,style = "cassini", taille_villes = 5, legende = F)
+
+reunion <- get_carto("calvados", 
+                     sommets = 1, 
+                     villes = 15, vegetation = F, urbain = F,eau = F)
+plot_fond(reunion,style = "cassini", taille_villes = 4, legende = F)
 
 u <- paste0("https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature",
             "&TYPENAMES=BDTOPO_V3:cours_d_eau&OUTPUTFORMAT=application/json&SRSNAME=EPSG:5490",
