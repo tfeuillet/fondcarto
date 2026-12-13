@@ -104,6 +104,9 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
   if (a_des(fond$urbain))
     carte <- carte + tmap::tm_shape(fond$urbain, name = "Zones d'habitation") +
       tmap::tm_fill(fill = st$urbain, fill_alpha = 0.6 * (1 - tr / 2))
+  if (a_des(fond$iris))
+    carte <- carte + tmap::tm_shape(fond$iris, name = "IRIS") +
+      tmap::tm_borders(col = st$commune, lwd = 0.3, col_alpha = 0.5, lty = "dashed")
   if (a_des(fond$communes))
     carte <- carte + tmap::tm_shape(fond$communes, name = "Communes") +
       tmap::tm_borders(col = st$commune, lwd = 0.4, col_alpha = 0.6)

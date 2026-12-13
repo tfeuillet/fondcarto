@@ -11,6 +11,11 @@
 #'   `"Normandie"`, `"Bayeux"`, `"Valence (26)"`, `"Chartreuse"`… Le type
 #'   de territoire est reconnu tout seul (voir [territoire()]).
 #' @param communes Limites des communes (ADMIN EXPRESS).
+#' @param iris Limites des IRIS (Contours IRIS, INSEE et IGN) : les
+#'   quartiers d'environ 2 000 habitants des communes de plus de 5 000
+#'   habitants (une petite commune forme un seul IRIS). Attributs `code_iris`,
+#'   `nom_iris`, `type_iris` (H habitat, A activité, D divers, Z commune non
+#'   découpée), `code_insee`, `nom_commune` : de quoi joindre vos données.
 #' @param mnt Relief (MNT RGE ALTI, résolution adaptée à la taille de la zone).
 #' @param eau Cours d'eau et plans d'eau (BD TOPO). Sur un grand territoire
 #'   (plus de 2500 km² d'emprise), seuls les cours d'eau nommés sont gardés.
@@ -71,13 +76,15 @@ get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
                       urbain = FALSE, routes = FALSE, villes = FALSE,
                       sommets = FALSE, courbes = FALSE, vegetation = FALSE,
                       ajouter_villes = NULL, marge_km = NULL,
-                      res_mnt = "auto", detail = c("auto", "fin", "grossier")) {
+                      res_mnt = "auto", detail = c("auto", "fin", "grossier"),
+                      iris = FALSE) {
   # sf avertit (min/max sans valeur) quand une couche est vide après
   # découpage : sans conséquence, on masque ces avertissements-là seulement
   withCallingHandlers(
     get_carto_calcul(zone, communes, mnt, eau, urbain, routes, villes, sommets,
                      marge_km, res_mnt, match.arg(detail), courbes = courbes,
-                     vegetation = vegetation, ajouter_villes = ajouter_villes),
+                     vegetation = vegetation, ajouter_villes = ajouter_villes,
+                     iris = iris),
     warning = function(w) {
       if (any(grepl("bb\\[", deparse(conditionCall(w)))))
         invokeRestart("muffleWarning")
@@ -86,7 +93,8 @@ get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
 
 get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
                              sommets, marge_km, res_mnt, detail, courbes = FALSE,
-                             vegetation = FALSE, ajouter_villes = NULL) {
+                             vegetation = FALSE, ajouter_villes = NULL,
+                             iris = FALSE) {
   old <- options(timeout = max(900, getOption("timeout")))
   on.exit(options(old), add = TRUE)
   t_debut <- Sys.time()
@@ -120,8 +128,17 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   if (isTRUE(mnt)) {
     r <- if (identical(res_mnt, "auto")) res_auto(bb) else as.numeric(res_mnt)
     message("- relief (RGE ALTI, ", r, " m)")
-    res$mnt <- en_cache(fichier_cache("mnt", bb, "tif", paste0(r, "m_v2")),
-                        function() mnt_ign(bb, res = r))
+    f_mnt <- fichier_cache("mnt", bb, "tif", paste0(r, "m_v2"))
+    res$mnt <- en_cache(f_mnt, function() mnt_ign(bb, res = r))
+    # valeurs aberrantes (codes « sans donnée » du service, -990 m…) : aucune
+    # altitude française n'est sous -100 m ; le fichier en cache est corrigé
+    if (!is.null(res$mnt) && isTRUE(terra::minmax(res$mnt)[1] < -100)) {
+      propre <- terra::ifel(res$mnt < -100, NA, res$mnt)
+      tmp <- paste0(f_mnt, ".tmp.tif")
+      terra::writeRaster(propre, tmp, overwrite = TRUE)
+      file.rename(tmp, f_mnt)
+      res$mnt <- terra::rast(f_mnt)
+    }
     res$infos$res_mnt <- r
   }
 
@@ -156,6 +173,10 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   if (isTRUE(communes)) {
     message("- communes (ADMIN EXPRESS)")
     res$communes <- communes_emprise(bb)
+  }
+  if (isTRUE(iris)) {
+    message("- IRIS (Contours IRIS)")
+    res$iris <- iris_emprise(bb)
   }
 
   # --- Sommets ---------------------------------------------------------------
@@ -243,7 +264,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   }
 
   # découpe finale à l'emprise
-  for (n in c("communes", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
+  for (n in c("communes", "iris", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
               "villes", "sommets", "courbes", "vegetation"))
     if (!is.null(res[[n]])) res[[n]] <- decouper(res[[n]], bb)
   if (!is.null(res$courbes)) attr(res$courbes, "equidistance") <- eq_courbes
@@ -347,13 +368,15 @@ telecharger_routes <- function(bb, imp) {
 print.fondcarto <- function(x, ...) {
   b <- x$emprise
   cat("<fondcarto> ", x$zone$nom[1], "\n", sep = "")
-  cat(sprintf("  emprise : %.0f x %.0f km (Lambert-93)\n",
-              (b$xmax - b$xmin) / 1000, (b$ymax - b$ymin) / 1000))
+  epsg <- sf::st_crs(x$zone)$epsg
+  cat(sprintf("  emprise : %.0f x %.0f km (%s)\n",
+              (b$xmax - b$xmin) / 1000, (b$ymax - b$ymin) / 1000,
+              if (isTRUE(epsg == 2154)) "Lambert-93" else paste0("EPSG:", epsg)))
   if (!is.null(x$mnt))
     cat(sprintf("  mnt          : %d x %d px, %g m, altitude %s m\n",
                 terra::ncol(x$mnt), terra::nrow(x$mnt), terra::res(x$mnt)[1],
                 paste(round(terra::minmax(x$mnt)), collapse = " \u00e0 ")))
-  for (n in c("communes", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
+  for (n in c("communes", "iris", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
               "villes", "sommets", "courbes", "vegetation"))
     if (!is.null(x[[n]])) cat(sprintf("  %-12s : %d objets\n", n, nrow(x[[n]])))
   invisible(x)
@@ -383,6 +406,20 @@ telecharger_surfaces_eau <- function(bb, seuil_m2 = NULL) {
                                  "cpx_toponyme_de_cours_d_eau", "toponyme")),
             nature = col_texte(x, "nature"),
             geometry = sf::st_geometry(x))
+}
+
+# IRIS d'une emprise (attributs utiles seulement, plus léger)
+iris_emprise <- function(bb) {
+  bb <- arrondir_km(bb)
+  en_cache(fichier_cache("iris", bb), garder_vide = FALSE, calcul = function() {
+    x <- wfs_ign("STATISTICALUNITS.IRIS:contours_iris", bb, verbeux = TRUE,
+                 proprietes = c("code_iris", "nom_iris", "type_iris", "code_insee",
+                                "nom_commune", "geometrie"))
+    if (is.null(x)) stop("IRIS indisponibles sur le WFS IGN.", call. = FALSE)
+    sf::st_sf(code_iris = col_texte(x, "code_iris"), nom_iris = col_texte(x, "nom_iris"),
+              type_iris = col_texte(x, "type_iris"), code_insee = col_texte(x, "code_insee"),
+              nom_commune = col_texte(x, "nom_commune"), geometry = sf::st_geometry(x))
+  })
 }
 
 # Villes à étiqueter : les communes les plus peuplées de la zone (à défaut de

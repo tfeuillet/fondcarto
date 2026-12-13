@@ -208,7 +208,7 @@ mnt_wmsr <- function(bb, res, max_px, couche, terre_seule = FALSE) {
     if (stats::median(abs(v), na.rm = TRUE) > 1e5)
       v <- readBin(f, "numeric", size = 4, n = w * h, endian = "big")
     unlink(f)
-    v[v < -1000] <- NA                      # valeurs « sans donnée » (mer…)
+    v[v < -100] <- NA                       # « sans donnée » (mer, -99999, -990…)
     if (terre_seule) v[v <= 0] <- NA        # SRTM : la mer vaut 0
     r <- terra::rast(nrows = h, ncols = w, xmin = x0, xmax = x1, ymin = y0,
                      ymax = y1, crs = paste0("EPSG:", crs_travail()))

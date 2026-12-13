@@ -18,7 +18,8 @@ get_carto(
   ajouter_villes = NULL,
   marge_km = NULL,
   res_mnt = "auto",
-  detail = c("auto", "fin", "grossier")
+  detail = c("auto", "fin", "grossier"),
+  iris = FALSE
 )
 }
 \arguments{
@@ -86,6 +87,12 @@ département).}
 plans d'eau de plus de quelques hectares, grandes zones d'habitation,
 routes principales. \code{"fin"} force tout le détail (long sur un grand
 territoire).}
+
+\item{iris}{Limites des IRIS (Contours IRIS, INSEE et IGN) : les
+quartiers d'environ 2 000 habitants des communes de plus de 5 000
+habitants (une petite commune forme un seul IRIS). Attributs \code{code_iris},
+\code{nom_iris}, \code{type_iris} (H habitat, A activité, D divers, Z commune non
+découpée), \code{code_insee}, \code{nom_commune} : de quoi joindre vos données.}
 }
 \value{
 Un objet \code{fondcarto} : une liste avec \code{zone} (sf), \code{emprise}

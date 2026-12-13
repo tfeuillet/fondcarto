@@ -116,3 +116,34 @@ pointille <- function(ub, bb, max_n = 15000) {
                y = xy[, 2] + stats::runif(nrow(xy), -0.25, 0.25) * ecart)
   })
 }
+
+# Grandes villes (style Cassini) : préfectures, sous-préfectures et les trois
+# plus peuplées de la carte
+grande_ville <- function(v) {
+  cv <- categorie_ville(v$statut, nrow(v))
+  cv != "autre" | (!is.null(v$rang) & v$rang <= 3)
+}
+
+# Petite église (clocher à flèche et croix, nef) entourée de deux maisons,
+# comme les paroisses des cartes de Cassini. x, y : pied de l'église ; s :
+# hauteur de l'icône (unités de la carte). Renvoie des polygones et des traits.
+icones_eglise <- function(x, y, s) {
+  formes <- list(
+    clocher = cbind(c(-0.30, -0.12, -0.12, -0.30), c(0, 0, 0.55, 0.55)),
+    fleche  = cbind(c(-0.33, -0.09, -0.21), c(0.55, 0.55, 0.85)),
+    nef     = cbind(c(-0.12, 0.25, 0.25, -0.12), c(0, 0, 0.30, 0.30)),
+    toit    = cbind(c(-0.12, 0.25, 0.20, -0.12), c(0.30, 0.30, 0.42, 0.42)),
+    maison1 = cbind(c(0.33, 0.58, 0.58, 0.455, 0.33), c(0, 0, 0.20, 0.33, 0.20)),
+    maison2 = cbind(c(-0.62, -0.40, -0.40, -0.51, -0.62), c(0, 0, 0.17, 0.28, 0.17)))
+  n <- length(x)
+  poly <- do.call(rbind, lapply(seq_len(n), function(i) do.call(rbind, lapply(
+    seq_along(formes), function(j) data.frame(
+      x = x[i] + formes[[j]][, 1] * s, y = y[i] + formes[[j]][, 2] * s,
+      id = paste(i, j))))))
+  croix <- data.frame(x0 = c(-0.21, -0.26), y0 = c(0.85, 0.95), x1 = c(-0.21, -0.16),
+                      y1 = c(1.05, 0.95))
+  traits <- do.call(rbind, lapply(seq_len(n), function(i) data.frame(
+    x0 = x[i] + croix$x0 * s, y0 = y[i] + croix$y0 * s,
+    x1 = x[i] + croix$x1 * s, y1 = y[i] + croix$y1 * s)))
+  list(poly = poly, traits = traits)
+}

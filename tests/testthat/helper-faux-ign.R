@@ -84,6 +84,16 @@ faux_telecharger <- function(url, fichier, ...) {
                            rep("Commune simple", length(grille) - 2)),
                 geometry = grille)
     },
+    contours_iris = {
+      grille <- sf::st_make_grid(sf::st_as_sfc(bb), n = c(12, 12))
+      sf::st_sf(code_iris = sprintf("38%03d%04d", rep(1:36, each = 4)[seq_along(grille)],
+                                    seq_along(grille)),
+                nom_iris = paste("Iris", seq_along(grille)),
+                type_iris = rep(c("H", "A", "D", "Z"), length.out = length(grille)),
+                code_insee = sprintf("38%03d", rep(1:36, each = 4)[seq_along(grille)]),
+                nom_commune = paste("Commune", rep(1:36, each = 4)[seq_along(grille)]),
+                geometry = grille)
+    },
     troncon_hydrographique = {
       set.seed(4)
       l <- lapply(1:25, function(i) {

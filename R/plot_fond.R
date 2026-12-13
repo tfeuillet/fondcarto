@@ -82,7 +82,7 @@ styles_fond <- function() names(.styles)
     foret = "#6F7F45", courbe = "#7A5A3A", papier = "#EDE1C4", encre = "#3B2A1A",
     ville = "#3B2A1A", police = "IM FELL English", grain = 0.06, paliers = 0,
     hachures = TRUE, lignes_eau = TRUE, arbres = TRUE, pointille = TRUE,
-    cours_eau = "rivieres"),
+    cours_eau = "rivieres", ville_rouge = "#B04A3C"),
   # vue panoramique des cartes en relief américaines du début du XXe siècle :
   # vallées vertes, versants ocre et rouille, ombres rouge sombre, lacs turquoise
   panorama = list(
@@ -335,7 +335,8 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
     xs <- pt(c(10, 32))
     g <- switch(it$type,
       ligne = grid::segmentsGrob(xs[1], y, xs[2], y,
-                                 gp = grid::gpar(col = it$col, lwd = lw(it$lw), lineend = "round")),
+                                 gp = grid::gpar(col = it$col, lwd = lw(it$lw), lineend = "round",
+                                                 lty = it$lty %||% "solid")),
       surface = grid::rectGrob(pt(21), y, pt(20),
                                grid::unit(0.8 * taille, "points"),
                                gp = grid::gpar(fill = it$fill, col = it$col %||% NA, lwd = 0.5 * f)),
@@ -345,6 +346,18 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
                                gp = grid::gpar(col = papier, fill = ville, lwd = 0.6 * f)),
       rond_plein = grid::pointsGrob(pt(21), y, pch = 21, size = pt(5.5),
                                     gp = grid::gpar(col = papier, fill = ville, lwd = 0.6 * f)),
+      carre_rouge = grid::pointsGrob(pt(21), y, pch = 22, size = pt(6),
+                                     gp = grid::gpar(col = encre, fill = it$fill, lwd = 0.5 * f)),
+      eglise = {
+        ic <- icones_eglise(0, 0, 1)
+        gx <- function(v) pt(21 + v * 9); gy <- function(v) y + pt((v - 0.45) * 9)
+        grid::gTree(children = do.call(grid::gList, c(
+          lapply(split(ic$poly, ic$poly$id), function(d)
+            grid::polygonGrob(gx(d$x), gy(d$y), gp = grid::gpar(fill = papier, col = encre,
+                                                                lwd = 0.5 * f))),
+          list(grid::segmentsGrob(gx(ic$traits$x0), gy(ic$traits$y0), gx(ic$traits$x1),
+                                  gy(ic$traits$y1), gp = grid::gpar(col = encre, lwd = 0.6 * f))))))
+      },
       triangle = grid::pointsGrob(pt(21), y, pch = 24, size = pt(5),
                                   gp = grid::gpar(col = papier, fill = encre, lwd = 0.6 * f)))
     enf <- c(enf, list(g, grid::textGrob(it$label, pt(38), y, just = "left",
@@ -610,20 +623,37 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     # à la Cassini : îlot cerné d'encre, léger lavis rose et pointillé, le
     # relief reste visible dessous
     ub <- dans(fond$urbain)
+    cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+    grande <- as.numeric(sf::st_area(ub)) > max(3e5, cote^2 * 2e-4)
+    if (any(grande)) {
+      # villes : îlot rouge-brun plein, cerné d'encre (Lyon, Rennes… chez Cassini)
+      p <- p + ggplot2::geom_sf(data = ub[grande, ], fill = st$ville_rouge,
+                                colour = st$encre, alpha = 0.9, linewidth = 0.2 * k)
+      items$villes_rouges <- list(type = "surface", label = "Villes",
+                                  fill = st$ville_rouge, col = st$encre)
+    }
+    ub <- ub[!grande, ]
     p <- p + ggplot2::geom_sf(data = ub, fill = st$urbain, colour = st$encre,
                               alpha = 0.3, linewidth = 0.18 * k)
-    pt <- pointille(ub, bb)
+    pt <- if (nrow(ub)) pointille(ub, bb)
     if (!is.null(pt))
       p <- p + ggplot2::geom_point(data = pt, ggplot2::aes(x, y), shape = 16,
                                    colour = st$encre, size = 0.12, alpha = 0.7,
                                    inherit.aes = FALSE)
-    items$urbain <- list(type = "surface", label = "Zones d'habitation",
-                         fill = grDevices::adjustcolor(st$urbain, 0.5), col = st$encre)
+    if (nrow(ub))
+      items$urbain <- list(type = "surface", label = "Hameaux et faubourgs",
+                           fill = grDevices::adjustcolor(st$urbain, 0.5), col = st$encre)
   } else if (a_des(fond$urbain)) {
     p <- p + ggplot2::geom_sf(data = dans(fond$urbain), fill = st$urbain, colour = NA,
                               alpha = 1 - tr / 3)
     items$urbain <- list(type = "surface", label = "Zones d'habitation",
                          fill = grDevices::adjustcolor(st$urbain, 1 - tr / 3))
+  }
+  if (a_des(fond$iris)) {
+    p <- p + ggplot2::geom_sf(data = fusion(dans(fond$iris)), fill = NA,
+                              colour = st$commune, linewidth = 0.1 * k, linetype = "22")
+    items$iris <- list(type = "ligne", label = "Limites des IRIS",
+                       col = st$commune, lw = 0.18, lty = "22")
   }
   if (a_des(fond$communes)) {
     p <- p + ggplot2::geom_sf(data = fusion(dans(fond$communes)), fill = NA,
@@ -701,7 +731,12 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       ggplot2::geom_sf(data = zone, fill = NA, colour = st$contour, linewidth = 0.6 * k)
     items$zone <- list(type = "ligne", label = zone$nom[1], col = st$contour, lw = 0.6)
   }
-  if (villes && a_des(fond$villes)) {
+  if (villes && a_des(fond$villes) && isTRUE(st$pointille)) {
+    gr <- grande_ville(fond$villes)
+    if (any(gr) && !a_des(fond$urbain))
+      items$prefectures <- list(type = "carre_rouge", label = "Ville", fill = st$ville_rouge)
+    if (any(!gr)) items$villes <- list(type = "eglise", label = "Bourg, paroisse")
+  } else if (villes && a_des(fond$villes)) {
     cat_v <- categorie_ville(fond$villes$statut, nrow(fond$villes))
     if (any(cat_v == "pref"))
       items$prefectures <- list(type = "carre", label = "Pr\u00e9fecture")
@@ -715,9 +750,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     items$sommets <- list(type = "triangle", label = "Sommets (altitude en m)")
   zone_legende <- NULL
   if (legende && (length(items) > 0 || !is.null(alt))) {
-    its <- items[intersect(c("zone", "prefectures", "sous_prefectures", "villes", "sommets",
+    its <- items[intersect(c("zone", "villes_rouges", "prefectures", "sous_prefectures", "villes", "sommets",
                              "riv_p", "riv", "surfaces", "glaciers", "vegetation",
-                             "urbain", "routes", "courbes", "communes"), names(items))]
+                             "urbain", "routes", "courbes", "communes", "iris"), names(items))]
     lg <- legende_grob(its, alt, pos = "bas-droite", f = taille_legende * 1.15,
                        police = st$police, papier = st$papier, encre = st$encre,
                        ville = st$ville)
@@ -823,7 +858,29 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     # toutes les villes sont dessinées : si l'une passe sous la légende, c'est
     # la taille réelle de l'image qui le dira (choisir alors pos_legende)
     v <- dans(fond$villes)
-    if (nrow(v) > 0) {
+    if (nrow(v) > 0 && isTRUE(st$pointille)) {
+      # Cassini : grandes villes en capitales (leur îlot rouge les marque),
+      # bourgs et villages en petite église entourée de maisons
+      xy <- sf::st_coordinates(v)
+      gr <- grande_ville(v)
+      vd <- data.frame(nom = ifelse(gr, toupper(v$nom), v$nom), X = xy[, 1], Y = xy[, 2],
+                       gras = ifelse(gr, "bold", "plain"))
+      if (any(gr) && !a_des(fond$urbain))
+        p <- p + ggplot2::geom_point(data = vd[gr, ], ggplot2::aes(X, Y), shape = 22,
+                                     fill = st$ville_rouge, colour = st$encre,
+                                     size = 2.6, stroke = 0.3, inherit.aes = FALSE)
+      if (any(!gr)) {
+        cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+        ic <- icones_eglise(vd$X[!gr], vd$Y[!gr], cote / 50 * taille_villes / 4)
+        p <- p +
+          ggplot2::geom_polygon(data = ic$poly, ggplot2::aes(x, y, group = id),
+                                fill = st$papier, colour = st$encre, linewidth = 0.18,
+                                inherit.aes = FALSE) +
+          ggplot2::geom_segment(data = ic$traits, ggplot2::aes(x = x0, y = y0, xend = x1, yend = y1),
+                                colour = st$encre, linewidth = 0.2, inherit.aes = FALSE)
+      }
+      p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
+    } else if (nrow(v) > 0) {
       xy <- sf::st_coordinates(v)
       cat_v <- categorie_ville(v$statut, nrow(v))
       vd <- data.frame(nom = v$nom, X = xy[, 1], Y = xy[, 2],
@@ -1045,7 +1102,7 @@ exporter_gpkg <- function(fond, fichier = NULL, style = "couleur", exag = "auto"
   if (!grepl("\\.gpkg$", fichier, ignore.case = TRUE)) fichier <- paste0(fichier, ".gpkg")
   dir.create(dirname(fichier), recursive = TRUE, showWarnings = FALSE)
   if (file.exists(fichier)) unlink(fichier)
-  couches <- c("zone", "communes", "eau_lignes", "eau_surfaces", "glaciers", "urbain",
+  couches <- c("zone", "communes", "iris", "eau_lignes", "eau_surfaces", "glaciers", "urbain",
                "routes", "villes", "sommets")
   ecrites <- character(0)
   emprise <- sf::st_sf(nom = "emprise", geometry = sf::st_as_sfc(fond$emprise))
@@ -1115,6 +1172,7 @@ sources_ign <- function(fond) {
   ign <- c(if (a("mnt") || a("courbes")) "RGE ALTI",
            if (any(vapply(c("eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
                             "sommets", "vegetation"), a, logical(1)))) "BD TOPO",
+           if (a("iris")) "Contours IRIS",
            if (a("communes") || a("villes") ||
                isTRUE(fond$zone$type[1] %in% c("departement", "region", "commune")))
              "ADMIN EXPRESS")

@@ -187,13 +187,11 @@ plus hauts sommets et ses routes :
 reunion <- get_carto("La Réunion", villes = 7, sommets = 3, routes = TRUE)
 plot_fond(reunion, pos_legende = "haut-droite", taille_villes = 4)
 ```
+:::
 
-
-## Homonymes
 Pour une commune, `dep =` lève l'ambiguïté (il y a plusieurs Saint-Martin…)
 et rend la recherche tolérante aux fautes : en cas d'erreur, `fondcarto`
 propose les noms les plus proches.
-:::
 
 # Choisir les couches
 
@@ -211,6 +209,7 @@ plot_fond(fond_ch, titre = TRUE)
 | `mnt = TRUE` | relief ombré | RGE ALTI |
 | `eau = TRUE` | cours d'eau et plans d'eau | BD TOPO |
 | `communes` | limites communales | ADMIN EXPRESS |
+| `iris` | limites des IRIS (quartiers INSEE), avec `code_iris`, `nom_iris`, `code_insee` pour joindre vos données | Contours IRIS |
 | `urbain` | zones d'habitation | BD TOPO |
 | `routes` | routes : `TRUE` (selon la taille du territoire), un niveau d'importance maximal (`routes = 3`) ou des niveaux précis (`routes = c(1, 3)`) | BD TOPO |
 | `villes` | villes les plus peuplées, étiquetées (`TRUE`, un nombre, des noms, ou `"prefectures"` pour la préfecture et les sous-préfectures) ; préfectures et sous-préfectures ont leur symbole | ADMIN EXPRESS |
@@ -304,9 +303,10 @@ plot_fond(fond, style = "ecole", titre = TRUE)
 
 `"cassini"` s'inspire de la carte de Cassini (XVIII^e^ siècle) : relief en
 hachures à l'encre, dans le sens de la pente, sur un papier vieilli ; forêts
-dessinées en petits arbres (d'où `vegetation`) ; villes cernées d'encre et
-pointillées, comme le symbole « Ville » de sa légende, et bourgs en ronds
-pointés.
+dessinées en petits arbres (d'où `vegetation`) ; grandes villes en îlots
+rouge-brun et en capitales, hameaux et faubourgs pointillés, bourgs et
+villages en petite église entourée de maisons, comme sur la carte d'origine ;
+seules les rivières sont tracées, sans les ruisseaux.
 
 ```{r}
 #| label: style-cassini
@@ -489,8 +489,10 @@ en dessous, préférez `legende = FALSE`.
 
 # Faire son propre rendu
 
-`get_carto()` renvoie une liste d'objets ordinaires, tous en
-Lambert-93 (EPSG:2154) :
+`get_carto()` renvoie une liste d'objets ordinaires, tous dans la même
+projection : Lambert-93 (EPSG:2154) en métropole, UTM locale outre-mer
+(EPSG:5490 Antilles, 2972 Guyane, 2975 La Réunion, 4471 Mayotte ; voir
+`sf::st_crs(fond$zone)`) :
 
 | Élément | Type | Contenu |
 |---|---|---|

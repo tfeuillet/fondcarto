@@ -262,3 +262,33 @@ test_that("cassini : rivières seulement par défaut", {
     expect_gte(n_lignes(plot_fond(fond, style = "cassini", cours_eau = "tous")), 0)
   })
 })
+
+test_that("IRIS en option", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"), iris = TRUE, communes = TRUE)
+    expect_s3_class(fond$iris, "sf")
+    expect_true(all(c("code_iris", "nom_iris", "type_iris", "code_insee") %in% names(fond$iris)))
+    g <- plot_fond(fond)
+    expect_silent(ggplot2::ggplot_build(g))
+    expect_match(sources_ign(fond), "IRIS")
+    expect_null(get_carto(pnr("Chartreuse"))$iris)
+  })
+})
+
+test_that("cassini : villes rouges et églises", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"), villes = 8, urbain = TRUE)
+    g <- plot_fond(fond, style = "cassini")
+    expect_true(any(vapply(g$layers, function(l) inherits(l$geom, "GeomPolygon"), logical(1))))
+    expect_silent(ggplot2::ggplot_build(g))
+    ic <- fondcarto:::icones_eglise(c(0, 10), c(0, 0), 1)
+    expect_equal(length(unique(ic$poly$id)), 12)
+  })
+})
+
+test_that("MNT : valeurs aberrantes retirées", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"))
+    expect_gt(terra::minmax(fond$mnt)[1], -100)
+  })
+})
