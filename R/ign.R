@@ -22,6 +22,23 @@ quoi_url <- function(url) {
   c
 }
 
+quoi_court <- function(couche) {
+  for (k in names(.noms_couches)) if (grepl(k, couche, fixed = TRUE))
+    return(.noms_couches[[k]])
+  couche
+}
+
+# Nombre d'objets annoncé à la fin d'une réponse GeoJSON (GeoServer)
+nombre_annonce <- function(f) {
+  n <- file.size(f)
+  con <- file(f, "rb"); on.exit(close(con))
+  seek(con, max(0, n - 600))
+  fin <- rawToChar(readBin(con, "raw", 600))
+  m <- regmatches(fin, regexpr('"(numberMatched|totalFeatures)"\\s*:\\s*[0-9]+', fin))
+  if (!length(m)) return(NA_real_)
+  as.numeric(sub(".*:\\s*", "", m))
+}
+
 # Téléchargement d'une URL vers un fichier, avec plusieurs essais
 telecharger <- function(url, fichier, essais = 3, attente = 5, delais = NULL) {
   # delais : durée maximale de chaque essai (s). Une page WFS arrive d'habitude
@@ -144,6 +161,7 @@ wfs_ign <- function(couche, bbox_l93 = NULL, cql = NULL, page = 5000,
                     proprietes = NULL) {
   morceaux <- list(); debut <- 0
   t0 <- Sys.time()
+  pb <- NULL
   # attributs demandés inconnus du serveur (versions IGN) : on retombe une
   # fois sur la couche complète
   if (!is.null(proprietes) && isTRUE(.memo[[paste0("sans_prop_", couche)]]))
@@ -169,9 +187,19 @@ wfs_ign <- function(couche, bbox_l93 = NULL, cql = NULL, page = 5000,
            "\u00e0 l'IGN : signalez-le sur https://github.com/tfeuillet/fondcarto/issues.\n",
            "R\u00e9ponse du serveur : ", substr(attr(x, "msg"), 1, 300), call. = FALSE)
     if (nrow(x) > 0) morceaux[[length(morceaux) + 1]] <- x
-    if (verbeux) message("  IGN ", couche, " : ", debut + nrow(x), " objets (",
-                         round(as.numeric(difftime(Sys.time(), t0, units = "secs"))), " s)")
-    if (nrow(x) < page || debut + nrow(x) >= max_objets) break
+    fin <- nrow(x) < page || debut + nrow(x) >= max_objets
+    # nombre total d'objets annoncé par le serveur : barre en pages
+    if (debut == 0 && !fin && verbeux) {
+      tot <- nombre_annonce(f)
+      pb <- barre(paste0("  ", quoi_court(couche)),
+                  if (is.na(tot)) NA else ceiling(min(tot, max_objets) / page))
+    }
+    avancer(pb)
+    if (fin) {
+      if (verbeux) message("  IGN ", couche, " : ", debut + nrow(x), " objets (",
+                           round(as.numeric(difftime(Sys.time(), t0, units = "secs"))), " s)")
+      break
+    }
     debut <- debut + page
   }
   if (length(morceaux) == 0) return(NULL)
@@ -251,8 +279,11 @@ mnt_wmsr <- function(bb, res, max_px, couche, terre_seule = FALSE) {
       "&BBOX=", paste(sprintf("%.1f", c(x0, y0, x1, y1)), collapse = ","),
       "&WIDTH=", w, "&HEIGHT=", h)
     f <- tempfile(fileext = ".bil")
-    message("  MNT IGN : dalle ", length(dalles) + 1, "/", n_tot,
-            " (", w, " x ", h, " px, ", res, " m)")
+    if (length(dalles) == 0) {
+      message("  MNT IGN : ", n_tot, if (n_tot > 1) " dalles" else " dalle",
+              " (", res, " m)")
+      pb <- barre("  relief, dalles", n_tot)
+    }
     telecharger(url, f)
     if (file.size(f) != 4 * w * h)
       stop("R\u00e9ponse inattendue du WMS IGN (pas un MNT de ", w, " x ", h,
@@ -268,6 +299,7 @@ mnt_wmsr <- function(bb, res, max_px, couche, terre_seule = FALSE) {
                      ymax = y1, crs = paste0("EPSG:", crs_travail()))
     terra::values(r) <- v                   # lignes du nord vers le sud
     dalles[[length(dalles) + 1]] <- r
+    avancer(pb)
   }
   if (length(dalles) == 1) dalles[[1]] else do.call(terra::merge, unname(dalles))
 }

@@ -116,6 +116,14 @@ Les données sont dans `dossier_cache()`. `vider_cache()` efface tout,
 exemple dans un projet sur Huma-Num) :
 `options(fondcarto.cache = "~/cache_fondcarto")`.
 
+## Progression
+
+`get_carto()` numérote ses étapes (`[3/6] cours d'eau…`) ; les
+téléchargements longs (couches de plusieurs pages, dalles du relief), la
+préparation de la carte, son dessin et son export affichent une barre de
+progression avec le temps restant estimé, dès qu'ils durent plus de 2 s. Pour
+les couper : `options(fondcarto.progression = FALSE)`.
+
 ## Sources
 
 - Relief : RGE ALTI, WMS-R `ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES`

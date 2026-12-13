@@ -120,6 +120,20 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   message("fondcarto : ", zone$nom[1], " (emprise ",
           round((bb$xmax - bb$xmin) / 1000), " x ", round((bb$ymax - bb$ymin) / 1000),
           " km)")
+  # étapes numérotées : « [2/6] villes (ADMIN EXPRESS) »
+  n_etapes <- sum(isTRUE(mnt), !isFALSE(courbes) && isTRUE(mnt), !isFALSE(vegetation),
+                  isTRUE(communes), isTRUE(iris), !isFALSE(sommets),
+                  !isFALSE(villes) || length(ajouter_villes) > 0,
+                  2 * isTRUE(eau), isTRUE(urbain), !isFALSE(routes))
+  k_etape <- 0
+  message <- function(...) {
+    txt <- paste0(...)
+    if (startsWith(txt, "- ")) {
+      k_etape <<- k_etape + 1
+      txt <- paste0("[", k_etape, "/", max(n_etapes, k_etape), "] ", substring(txt, 3))
+    }
+    base::message(txt)
+  }
   res <- list(zone = zone, emprise = bb, mnt = NULL, communes = NULL,
               eau_lignes = NULL, eau_surfaces = NULL, glaciers = NULL, urbain = NULL, routes = NULL,
               villes = NULL, sommets = NULL)

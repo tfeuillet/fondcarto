@@ -521,6 +521,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   }
   items <- list(); alt <- NULL
   a_des <- function(x) !is.null(x) && nrow(x) > 0
+  pb <- barre("Pr\u00e9paration de la carte", 6)
   tr <- if (is.null(transparence)) st$transparence else transparence
   bb <- fond$emprise
   zone <- fond$zone
@@ -566,6 +567,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                  signif(sum(terra::values(m, mat = FALSE), na.rm = TRUE), 12))
     img <- if (identical(.memo$relief_cle, cle)) .memo$relief_img else {
       im <- image_relief(m, st, tr, exag)
+      avancer(pb)
       .memo$relief_cle <- cle; .memo$relief_img <- im
       im
     }
@@ -596,6 +598,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                                         ymin = e[3], ymax = e[4])
     if (isTRUE(st$hachures)) {
       ha <- hachures_relief(m)
+      avancer(pb)
       if (!is.null(ha))
         for (cl in 1:4) {
           d <- ha[ha$classe == cl, ]
@@ -607,6 +610,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     }
     if (isTRUE(st$lignes_eau) && masque != "blanc") {
       le <- lignes_eau(fond$mnt, bb)
+      avancer(pb)
       if (!is.null(le))
         p <- p + ggplot2::geom_sf(data = le, colour = st$riv,
                                   linewidth = 0.34 * k, alpha = le$alpha)
@@ -618,6 +622,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     vg <- dans(fond$vegetation)
     p <- p + ggplot2::geom_sf(data = vg, fill = st$foret, colour = NA, alpha = 0.22)
     ar <- petits_arbres(vg, bb)
+    avancer(pb)
     if (!is.null(ar))
       p <- p + ggplot2::geom_point(data = ar, ggplot2::aes(x, y), shape = 21,
                                    fill = st$foret, colour = st$encre, size = 0.55 * k,
@@ -950,6 +955,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     }
   }
 
+  avancer(pb)
   # vieillissement de toute la carte, par-dessus tout le reste
   if ((st$vieillissement %||% 0) > 0) {
     tx <- texture_vieillissement(as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
@@ -1048,6 +1054,8 @@ remonter_habillage <- function(p) {
 # dire de grave ; on retire ces avertissements en rafale.
 #' @export
 print.fondcarto_gg <- function(x, ...) {
+  # le dessin d'une grande carte peut prendre quelques secondes
+  if (interactive()) etape("Dessin de la carte")
   if (.Platform$OS.type != "windows") return(NextMethod())
   manque <- FALSE
   res <- withCallingHandlers(NextMethod(), warning = function(w)
@@ -1126,8 +1134,11 @@ exporter_carte <- function(carte, fichier = "png", largeur_cm = 16, hauteur_cm =
       largeur_cm <- largeur_cm + 3   # place pour la légende à droite
   }
   dir.create(dirname(fichier), recursive = TRUE, showWarnings = FALSE)
+  id <- etape(paste0("Enregistrement de ", basename(fichier), " (", round(largeur_cm, 1),
+                     " cm, ", dpi, " dpi)"))
   ggplot2::ggsave(fichier, carte, width = largeur_cm, height = hauteur_cm, units = "cm",
                   dpi = dpi, bg = "white", limitsize = FALSE)
+  if (!is.null(id)) cli::cli_progress_done(id)
   message("Carte enregistr\u00e9e : ", normalizePath(fichier))
   invisible(fichier)
 }
