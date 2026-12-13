@@ -105,6 +105,9 @@ test_that("chaîne complète hors ligne (données fictives)", {
                            villes = c("Commune 7", "Commune 9"))$villes$nom, c("Commune 7", "Commune 9"))
     fp <- get_carto("Is\u00e8re", mnt = FALSE, eau = FALSE, villes = "prefectures")
     expect_true(all(fondcarto:::categorie_ville(fp$villes$statut) != "autre"))
+    fi <- tempfile(); f4 <- f3; save(f4, file = fi); rm(f4); load(fi)
+    expect_s4_class(f4$mnt, "SpatRaster")
+    expect_equal(terra::ncol(f4$mnt), terra::ncol(f3$mnt))
     g3 <- plot_fond(f3, titre = TRUE, couleurs = list(urbain = "red", route = "black"),
                     cours_eau = "principaux", px_max = 300)
     expect_error(plot_fond(f3, couleurs = list(bati = "red")), "inconnus")
@@ -188,5 +191,74 @@ test_that("chaîne complète hors ligne (données fictives)", {
       expect_s3_class(tm_fond(fond), "tmap")
     else expect_error(tm_fond(fond), "tmap")
     expect_s3_class(plot_fond(f3) + ggplot2::geom_sf(data = pts), "ggplot")
+  })
+})
+
+test_that("titre = FALSE n'affiche pas « FALSE »", {
+  avec_faux_ign({
+    fond <- get_carto(dep("38"), mnt = FALSE, eau = FALSE)
+    expect_null(plot_fond(fond, titre = FALSE)$labels$title)
+    expect_null(plot_fond(fond, titre = "")$labels$title)
+    expect_equal(plot_fond(fond, titre = TRUE)$labels$title, "Is\u00e8re")
+  })
+})
+
+test_that("styles anciens cassini et panorama", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"), villes = 3, sommets = 2, vegetation = TRUE)
+    for (s in c("suisse", "ecole", "cassini", "panorama")) {
+      g <- plot_fond(fond, style = s, titre = TRUE)
+      expect_s3_class(g, "ggplot")
+      expect_silent(ggplot2::ggplot_build(g))
+    }
+    expect_true(any(vapply(plot_fond(fond, style = "cassini")$layers,
+                           function(l) inherits(l$geom, "GeomSegment"), logical(1))))
+    expect_true(all(c("papier", "encre", "ville") %in% names(couleurs_style("panorama"))))
+    expect_false("grain" %in% names(couleurs_style("cassini")))
+    x <- stats::runif(1); set.seed(1); a <- stats::runif(1)
+    set.seed(1); invisible(plot_fond(fond, style = "cassini")); b <- stats::runif(1)
+    expect_equal(a, b)          # le hasard de l'utilisateur n'est pas touché
+  })
+})
+
+test_that("une panne passagère n'est pas gardée comme « commune introuvable »", {
+  cache <- file.path(tempdir(), paste0("cache_panne_", sample.int(1e6, 1)))
+  old <- options(fondcarto.cache = cache)
+  on.exit({ options(old); unlink(cache, recursive = TRUE) })
+  panne <- TRUE
+  testthat::local_mocked_bindings(
+    telecharger = function(url, ...) {
+      if (panne && grepl("nom_officiel%3D", url)) stop("HTTP 503")
+      faux_telecharger(url, ...)
+    }, .package = "fondcarto")
+  expect_error(territoire("Commune 6"), "pas r\u00e9pondu")
+  panne <- FALSE
+  expect_equal(territoire("Commune 6")$nom, "Commune 6")
+})
+
+test_that("« Réunion » sans article donne le département, pas le parc national", {
+  avec_faux_ign({
+    z <- territoire("Réunion")
+    expect_match(z$nom[1], "union")
+    expect_false(grepl("parc", z$nom[1], ignore.case = TRUE))
+  })
+})
+
+test_that("polices des styles", {
+  expect_true(all(vapply(styles_fond(), function(s)
+    fondcarto:::.styles[[s]]$police %in% names(fondcarto:::.polices), logical(1))))
+  old <- options(fondcarto.polices = FALSE); on.exit(options(old))
+  expect_equal(fondcarto:::police_style("Fira Sans"), "")
+  expect_equal(fondcarto:::police_style("IM FELL English", ancien = TRUE), "serif")
+})
+
+test_that("cassini : rivières seulement par défaut", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"))
+    n_lignes <- function(g) sum(vapply(g$layers, function(l)
+      inherits(l$geom, "GeomSf") && is.data.frame(l$data) && "classe" %in% names(l$data) &&
+        nrow(l$data) > 0 && all(l$data$classe == "ruisseau"), logical(1)))
+    expect_equal(n_lignes(plot_fond(fond, style = "cassini")), 0)
+    expect_gte(n_lignes(plot_fond(fond, style = "cassini", cours_eau = "tous")), 0)
   })
 })

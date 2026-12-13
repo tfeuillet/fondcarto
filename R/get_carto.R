@@ -247,6 +247,9 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
               "villes", "sommets", "courbes", "vegetation"))
     if (!is.null(res[[n]])) res[[n]] <- decouper(res[[n]], bb)
   if (!is.null(res$courbes)) attr(res$courbes, "equidistance") <- eq_courbes
+  # fichier du MNT gardé : un fond sauvegardé (save, saveRDS, cache knitr)
+  # retrouve son relief au rechargement (voir `$.fondcarto`)
+  if (!is.null(res$mnt)) res$infos$mnt_fichier <- terra::sources(res$mnt)[1]
   if (!is.null(res$mnt)) res$mnt <- terra::crop(res$mnt, terra::ext(
     bb[["xmin"]], bb[["xmax"]], bb[["ymin"]], bb[["ymax"]]))
 
@@ -639,4 +642,28 @@ telecharger_vegetation <- function(bb, seuil_m2) {
   g <- sf::st_simplify(sf::st_union(g), dTolerance = tol)
   g <- sf::st_cast(g, "POLYGON")
   sf::st_sf(geometry = g)
+}
+
+# Un SpatRaster (terra) ne survit pas à save() / saveRDS() : au rechargement
+# d'un fond, le MNT est relu dans son fichier du cache et redécoupé
+#' @export
+`$.fondcarto` <- function(x, name) {
+  v <- .subset2(x, name)
+  if (identical(name, "mnt") && !is.null(v) && !raster_valide(v)) {
+    f <- .subset2(x, "infos")$mnt_fichier
+    b <- .subset2(x, "emprise")
+    if (!is.null(f) && nzchar(f) && file.exists(f)) {
+      v <- terra::crop(terra::rast(f), terra::ext(b[["xmin"]], b[["xmax"]],
+                                                  b[["ymin"]], b[["ymax"]]))
+    } else {
+      warning("Relief introuvable (fond recharg\u00e9 sans son fichier de cache) : ",
+              "relancez get_carto().", call. = FALSE)
+      v <- NULL
+    }
+  }
+  v
+}
+
+raster_valide <- function(r) {
+  isTRUE(tryCatch({ terra::ncol(r); TRUE }, error = function(e) FALSE))
 }

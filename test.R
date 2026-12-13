@@ -170,16 +170,15 @@ plot_fond(cha, style = "couleur", pos_legende = "haut-droite", exag = 5, titre =
 plot_fond(get_carto(commune("oudon")))
 
 
-caen <- get_carto(c("caen","ifs (14)","louvigny (14)"))
-plot_fond(caen)
+caen <- get_carto(commune("caen"), vegetation = T, urbain = T, ville = 3)
+plot_fond(caen, style = "cassini")
 
 
 library(fondcarto)
-reunion <- get_carto("Réunion", 
+reunion <- get_carto("La Réunion", 
                      sommets = 3, 
-                     villes = 3, 
-                     routes = T)
-plot_fond(reunion)
+                     villes = 3, vegetation = T, urbain = T)
+plot_fond(reunion,style = "cassini", taille_villes = 5)
 
 u <- paste0("https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature",
             "&TYPENAMES=BDTOPO_V3:cours_d_eau&OUTPUTFORMAT=application/json&SRSNAME=EPSG:5490",
@@ -204,10 +203,10 @@ system.time(x <- sf::st_read(f, quiet = TRUE)); nrow(x)
 system.time(fondcarto:::lire_geojson(f))          # lecture telle que la fait le package
 Sys.setenv(OGR_GEOJSON_MAX_OBJ_SIZE = "0"); system.time(sf::st_read(f, quiet = TRUE))
 
-vider_cache("hydro")
+library(fondcarto)
 reunion <- get_carto("La Réunion", 
                      villes = 3, 
-                     sommets = 2, 
+                     sommets = 3, 
                      routes = TRUE)
 plot_fond(reunion, 
           taille_villes = 5, 
@@ -229,3 +228,5 @@ plot_fond(calvados,
           taille_villes = 5, 
           titre = TRUE, 
           legende = FALSE)
+
+plot_fond(reunion, taille_villes = 5, legende = FALSE, titre = FALSE, source = FALSE, exporter = "reunion.png", largeur_cm = 20, dpi = 300)

@@ -18,7 +18,7 @@ plot_fond(
   taille_legende = 1,
   pos_legende = "auto",
   villes = TRUE,
-  taille_villes = 3,
+  taille_villes = 4,
   sommets = TRUE,
   titre = NULL,
   exag = "auto",
@@ -35,7 +35,13 @@ plot_fond(
 \item{fond}{Un objet renvoyé par \code{\link[=get_carto]{get_carto()}}.}
 
 \item{style}{Un des \code{\link[=styles_fond]{styles_fond()}} : \code{"couleur"}, \code{"publi"}, \code{"sobre"},
-\code{"relief"}.}
+\code{"relief"}, \code{"suisse"} (relief à la manière d'Imhof : lumières chaudes,
+ombres bleutées), \code{"ecole"} (carte murale d'école des années 1950 :
+teintes en paliers, lignes d'eau le long des côtes), \code{"cassini"} (relief en hachures,
+papier vieilli, forêts en petits arbres, villes pointillées ; plus beau
+avec \code{vegetation = TRUE} et \code{urbain = TRUE} dans \code{\link[=get_carto]{get_carto()}}) et
+\code{"panorama"} (cartes en relief du début du XXe siècle : vallées vertes,
+versants ocre et rouille, ombres rouge sombre).}
 
 \item{transparence}{Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
 très pâle). Par défaut, celle du style.}
@@ -78,7 +84,7 @@ ou \code{"haut-gauche"}.}
 \item{sommets}{Étiqueter les sommets choisis par
 \code{get_carto(sommets = ...)} (triangle, nom et altitude).}
 
-\item{titre}{Titre de la carte (\code{NULL} = aucun, \code{TRUE} = nom de la zone).}
+\item{titre}{Titre de la carte (\code{NULL} ou \code{FALSE} = aucun, \code{TRUE} = nom de la zone).}
 
 \item{exag}{Exagération verticale de l'ombrage : \code{"auto"} (plus forte
 pour les reliefs doux) ou un nombre (1 = aucune).}
@@ -101,7 +107,9 @@ remplacent celles du style, par exemple \code{list(urbain = "#E8A87C", route = "
 des altitudes, plusieurs couleurs). Voir \code{\link[=couleurs_style]{couleurs_style()}}.}
 
 \item{cours_eau}{Cours d'eau dessinés : \code{"tous"} (par défaut),
-\code{"rivieres"} (sans les ruisseaux) ou \code{"principaux"}.}
+\code{"rivieres"} (sans les ruisseaux) ou \code{"principaux"}. Le style
+\code{"cassini"} ne garde par défaut que les rivières, comme la carte
+d'origine.}
 
 \item{px_max}{Taille maximale de l'image du relief, en pixels sur le plus
 grand côté (1500 par défaut : net à l'écran et à l'impression, et

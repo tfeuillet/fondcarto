@@ -36,10 +36,12 @@ knitr:
     dev.args:
       quality: 85
     out-width: "100%"
+    cache: true               # résultats gardés : un nouveau rendu ne refait que les blocs modifiés
 ---
 
 ```{r}
 #| include: false
+#| cache: false
 # Les exemples téléchargent les données de l'IGN : la vignette se construit
 # avec une connexion internet. Trois territoires seulement (le Calvados,
 # le PNR de Chartreuse et La Réunion) : quelques minutes la première fois, puis tout vient
@@ -51,9 +53,19 @@ en_ligne <- !identical(Sys.getenv("FONDCARTO_HORS_LIGNE"), "true")
 knitr::opts_chunk$set(eval = en_ligne, collapse = TRUE, comment = "#>",
                       message = FALSE, warning = FALSE, error = TRUE,
                       dpi = 96, dev = "jpeg", dev.args = list(quality = 85),
-                      out.width = "100%")
+                      out.width = "100%", cache = TRUE)
 a_tmap  <- requireNamespace("tmap", quietly = TRUE)
 a_mapsf <- requireNamespace("mapsf", quietly = TRUE)
+# durée de chaque bloc affichée dans la console pendant le rendu (pas dans
+# la vignette) : pour repérer ce qui est lent
+knitr::knit_hooks$set(chrono = function(before, options) {
+  if (before) assign(".t0_chrono", Sys.time(), envir = globalenv()) else
+    message(sprintf("  [%s] %.0f s", options$label,
+                    as.numeric(difftime(Sys.time(), get(".t0_chrono", envir = globalenv()),
+                                        units = "secs"))))
+  NULL
+})
+knitr::opts_chunk$set(chrono = TRUE)
 ```
 
 <img id="logo-fondcarto" src="logo.png" alt="logo de fondcarto" width="140" style="float:right; margin: 0 0 0.5em 1.5em;">
@@ -102,12 +114,14 @@ pour ajouter ses propres couches aux cartes :
 
 ```{r}
 #| label: setup
+#| cache: false
 library(fondcarto)
 library(ggplot2)
 ```
 
 ```{r}
 #| include: false
+#| cache: false
 options(scipen = 999)   # nombres en clair dans les légendes (pas de 1e+05)
 ```
 
@@ -249,9 +263,12 @@ département.
 
 # Les styles
 
-Quatre styles : `"couleur"` (teintes d'altitude), `"publi"` (style atlas,
-crème et sépia, discret sous vos données), `"sobre"` (gris neutre) et
-`"relief"` (ombrage seul, contrasté).
+Huit styles : cinq modernes, `"couleur"` (teintes d'altitude), `"publi"`
+(style atlas, crème et sépia, discret sous vos données), `"sobre"` (gris
+neutre), `"relief"` (ombrage seul, contrasté) et `"suisse"` (relief à la
+manière du cartographe suisse Eduard Imhof : lumières chaudes, ombres
+bleutées), et trois anciens, `"ecole"`, `"cassini"` et `"panorama"`
+(détaillés plus bas).
 
 ```{r}
 #| label: styles
@@ -263,8 +280,62 @@ crème et sépia, discret sous vos données), `"sobre"` (gris neutre) et
 #|   - "style = \"publi\""
 #|   - "style = \"sobre\""
 #|   - "style = \"relief\""
+#|   - "style = \"suisse\""
+#|   - "style = \"ecole\""
+#|   - "style = \"cassini\""
+#|   - "style = \"panorama\""
 for (s in styles_fond())
   print(plot_fond(fond_ch, style = s, legende = FALSE))
+```
+
+## Styles anciens
+
+`"ecole"` rappelle les cartes murales des écoles des années 1950 : teintes
+d'altitude en aplats sur une échelle fixe en mètres (une plaine reste verte,
+le blanc est réservé aux sommets de plus de 3 000 m), mer bleue soulignée de
+lignes d'eau, villes en rouge.
+
+```{r}
+#| label: style-ecole
+#| fig-width: 8
+#| fig-height: 5.8
+plot_fond(fond, style = "ecole", titre = TRUE)
+```
+
+`"cassini"` s'inspire de la carte de Cassini (XVIII^e^ siècle) : relief en
+hachures à l'encre, dans le sens de la pente, sur un papier vieilli ; forêts
+dessinées en petits arbres (d'où `vegetation`) ; villes cernées d'encre et
+pointillées, comme le symbole « Ville » de sa légende, et bourgs en ronds
+pointés.
+
+```{r}
+#| label: style-cassini
+#| fig-width: 7
+#| fig-height: 8
+fond_cassini <- get_carto("Chartreuse", vegetation = 5, urbain = TRUE,
+                          villes = 4, sommets = 3)
+plot_fond(fond_cassini, style = "cassini", titre = TRUE)
+```
+
+Chaque style a sa police, libre (licence OFL, Google Fonts) : Fira Sans
+(`"couleur"`, `"relief"`), Alegreya Sans (`"publi"`), PT Sans (`"sobre"`),
+Fira Sans Condensed (`"suisse"`), Old Standard TT, didone des cartes murales
+(`"ecole"`), IM FELL English, copie des caractères gravés du XVII^e^ siècle
+(`"cassini"`) et Crimson Text (`"panorama"`). Elles sont téléchargées toutes
+seules la première fois (voir `?installer_polices`), avec les packages
+systemfonts et ragg ; sous Linux et macOS, redémarrez R une fois pour les voir
+aussi dans le panneau Plots. Pour garder les polices de R :
+`options(fondcarto.polices = FALSE)`.
+
+`"panorama"` reprend les cartes en relief du début du XX^e^ siècle : vallées
+vert-de-gris, versants ocre puis rouille, ombres teintées de rouge sombre,
+lacs turquoise. Il est fait pour la montagne.
+
+```{r}
+#| label: style-panorama
+#| fig-width: 7
+#| fig-height: 8
+plot_fond(fond_cassini, style = "panorama", titre = TRUE)
 ```
 
 # Les options de dessin
@@ -353,6 +424,7 @@ objets). Le relief y est une image RGB, que `relief_rgb()` fournit aussi pour
 d'autres outils.
 
 ```{r}
+#| cache: false
 #| label: tm-fond
 #| eval: !expr en_ligne && a_tmap
 #| fig-width: 7
@@ -445,6 +517,7 @@ au-dessus des altitudes) et `palette_altitude()` (les teintes d'altitude).
 ### tmap
 
 ```{r}
+#| cache: false
 #| eval: !expr en_ligne && a_tmap
 #| fig-width: 7
 #| fig-height: 8
@@ -478,6 +551,7 @@ tm_shape(fond_ch$mnt) +
 ### mapsf
 
 ```{r}
+#| cache: false
 #| eval: !expr en_ligne && a_mapsf
 #| fig-width: 7
 #| fig-height: 8

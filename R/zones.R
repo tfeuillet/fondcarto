@@ -369,6 +369,14 @@ territoire_un <- function(v) {
   n <- normaliser(v)
   if (n %in% normaliser(departements$nom)) return(dit("d\u00e9partement", dep(v)))
   if (n %in% normaliser(regions$nom)) return(dit("r\u00e9gion", region(v)))
+  # sans l'article : « Réunion » = « La Réunion », « Vosges » = « Les Vosges »…
+  # (avant les parcs : le parc national s'appelle lui aussi « Réunion »)
+  sans_art <- function(x) normaliser(sub("^\\s*(les|la|le)\\s+|^\\s*l['\u2019]\\s*", "", x,
+                                         ignore.case = TRUE))
+  i <- match(sans_art(v), sans_art(departements$nom))
+  if (!is.na(i)) return(dit("d\u00e9partement", dep(departements$code[i])))
+  i <- match(sans_art(v), sans_art(regions$nom))
+  if (!is.na(i)) return(dit("r\u00e9gion", region(regions$nom[i])))
   # préfixes explicites
   if (grepl("^(pnr|parcnaturelregional)", n))
     return(dit("PNR", pnr(sub("^\\s*(PNR|parc naturel r\u00e9gional)\\s*(du|des|de la|de l'|de|d')?\\s*",
@@ -383,7 +391,9 @@ territoire_un <- function(v) {
   if (!is.null(z)) return(dit("parc national", z))
   # commune portant exactement ce nom : une seule requête légère
   message("(recherche d'une commune \u00ab ", v, " \u00bb...)")
-  com <- tryCatch(commune_par_nom_simple(v), error = function(e) NULL)
+  erreur_ign <- NULL
+  com <- tryCatch(commune_par_nom_simple(v), error = function(e) {
+    erreur_ign <<- conditionMessage(e); NULL })
   if (!is.null(com) && nrow(com) == 1) return(dit("commune", commune(v, dep = if (!is.na(com$dep[1])) com$dep[1])))
   if (!is.null(com) && nrow(com) > 1)
     stop("Plusieurs communes \u00ab ", v, " \u00bb",
@@ -396,6 +406,10 @@ territoire_un <- function(v) {
   if (!is.null(z)) return(dit("d\u00e9partement", z))
   z <- tryCatch(region(v), error = function(e) NULL)
   if (!is.null(z)) return(dit("r\u00e9gion", z))
+  if (!is.null(erreur_ign))
+    stop("Le serveur IGN n'a pas r\u00e9pondu \u00e0 la recherche de la commune \u00ab ", v,
+         " \u00bb (", substr(erreur_ign, 1, 200), "). R\u00e9essayez dans un moment.",
+         call. = FALSE)
   stop("Territoire introuvable : \u00ab ", v, " \u00bb (ni d\u00e9partement, ni r\u00e9gion, ",
        "ni commune, ni parc). Essayez commune(), pnr() ou bbox().", call. = FALSE)
 }
@@ -403,12 +417,15 @@ territoire_un <- function(v) {
 # Recherche rapide d'une commune par son nom exact (ADMIN EXPRESS, attributs
 # seuls, une requête), résultat négatif gardé en cache
 commune_par_nom_simple <- function(n) {
-  f <- fichier_cache(paste("commune_nom_simple", normaliser(n), sep = "_"))
+  # v2 : les versions précédentes gardaient aussi en cache les échecs dus à
+  # une panne passagère du serveur (« introuvable » ensuite pour toujours)
+  f <- fichier_cache(paste("commune_nom_simple_v2", normaliser(n), sep = "_"))
   en_cache(f, garder_vide = TRUE, calcul = function() {
-    x <- tryCatch(wfs_ign(couches_admin("commune")[1], cql = cql_egal("nom_officiel", n),
-                          essais = 2, verbeux = FALSE,
-                          proprietes = c("nom_officiel", "code_insee_du_departement")),
-                  error = function(e) NULL)
+    # une erreur du serveur remonte (rien n'est mis en cache) ; seul un vrai
+    # « aucune commune de ce nom » est retenu
+    x <- wfs_ign(couches_admin("commune")[1], cql = cql_egal("nom_officiel", n),
+                 essais = 3, verbeux = FALSE,
+                 proprietes = c("nom_officiel", "code_insee_du_departement"))
     if (is.null(x) || nrow(x) == 0) return(NULL)
     nm <- col_texte(x, "nom_officiel")
     x <- x[!is.na(nm) & normaliser(nm) == normaliser(n), ]

@@ -30,26 +30,116 @@ styles_fond <- function() names(.styles)
     lum = c(0.45, 0.55), transparence = 0, na = "#E3EEF6",
     riv = "#4A90C8", riv_principal = "#3A78B5", eau = "#A9CDEB",
     urbain = "#8C817D", route = "#C4664A", commune = "grey45", contour = "grey15",
-    foret = "#6FA05E", courbe = "#8A6A4B"),
+    foret = "#6FA05E", courbe = "#8A6A4B", police = "Fira Sans"),
   publi = list(
     pal = c("#F4EFE6", "#EEE6D7", "#E7DCC8", "#E2D5C0"),
     lum = c(0.62, 0.38), transparence = 0.1, na = "#E8EFF3",
     riv = "#7FA3BF", riv_principal = "#5F87A8", eau = "#C9DCE8",
     urbain = "#B9ADA3", route = "#C99A82", commune = "grey65", contour = "grey25",
-    foret = "#B7C49C", courbe = "#A68C74"),
+    foret = "#B7C49C", courbe = "#A68C74", police = "Alegreya Sans"),
   sobre = list(
     pal = c("#ECECEC", "#F3F3F3", "#FAFAFA"),
     lum = c(0.62, 0.38), transparence = 0, na = "#E6ECF0",
     riv = "#A9BCCB", riv_principal = "#5E8DB8", eau = "#D3DEE7",
     urbain = "#A9A4A0", route = "#9A8F88", commune = "grey60", contour = "grey25",
-    foret = "#C3CCBC", courbe = "#9A9A9A"),
+    foret = "#C3CCBC", courbe = "#9A9A9A", police = "PT Sans"),
   relief = list(
     pal = c("#FFFFFF", "#FFFFFF"),
     lum = c(0.25, 0.75), transparence = 0, na = "#DDE6EC",
     riv = "#6F9CC0", riv_principal = "#3F73A3", eau = "#BFD4E4",
     urbain = "#7A7370", route = "#8C5A46", commune = "grey50", contour = "black",
-    foret = "#8FAE86", courbe = "#6B5544")
+    foret = "#8FAE86", courbe = "#6B5544", police = "Fira Sans"),
+  # relief « à la suisse » (Eduard Imhof) : lumières chaudes et jaunâtres,
+  # ombres bleu-violet, teintes d'altitude très douces
+  suisse = list(
+    pal = c("#A9BC98", "#C3CCA4", "#DCD9B4", "#ECE6CA", "#F6F2E6"),
+    lum = c(0.62, 0.48), transparence = 0, na = "#DCE7EE",
+    riv = "#5C8FBF", riv_principal = "#3F77AD", eau = "#A7C7E2",
+    urbain = "#A39A95", route = "#B0705A", commune = "grey55", contour = "grey15",
+    foret = "#7FA070", courbe = "#8A7A66", teinte_ombre = "#2F3D66",
+    police = "Fira Sans Condensed"),
+  # carte murale d'école des années 1950 : teintes hypsométriques en paliers,
+  # mer bleue soulignée de lignes d'eau, caractères à empattements
+  ecole = list(
+    # échelle d'altitude fixe, en mètres, comme sur les cartes murales : une
+    # plaine reste verte, le blanc est réservé aux très hauts sommets
+    bornes = c(0, 100, 200, 400, 700, 1000, 1500, 2000, 3000),
+    pal = c("#7FB46F", "#A5C97F", "#CFDB8E", "#EDD98A", "#EBBF72", "#DD9C5C",
+            "#C27A48", "#A35E3C", "#E4D8CC"),
+    lum = c(0.62, 0.42), transparence = 0, na = "#A9CFE3",
+    riv = "#2C6FAE", riv_principal = "#1D5A99", eau = "#8DBFDD",
+    urbain = "#C0685A", route = "#B0302A", commune = "#6E5A4A", contour = "#2B2118",
+    foret = "#5E8F4E", courbe = "#7A5A3A", papier = "#F2E8CF", encre = "#2B2118",
+    ville = "#A3242B", police = "Old Standard TT", grain = 0.05, paliers = 0,
+    hachures = FALSE, lignes_eau = TRUE, arbres = FALSE, pointille = FALSE),
+  # carte de Cassini (XVIIIe siècle) : relief en hachures à l'encre sur un
+  # papier vieilli, forêts en petits arbres, villes en rose
+  cassini = list(
+    pal = c("#EFE4C8", "#EADDBE"),
+    lum = c(0.66, 0.38), transparence = 0, na = "#DCDCC4",
+    riv = "#3F6A86", riv_principal = "#2F5874", eau = "#B4C6BC",
+    urbain = "#C98C7A", route = "#7A5636", commune = "#8B7355", contour = "#3B2A1A",
+    foret = "#6F7F45", courbe = "#7A5A3A", papier = "#EDE1C4", encre = "#3B2A1A",
+    ville = "#3B2A1A", police = "IM FELL English", grain = 0.06, paliers = 0,
+    hachures = TRUE, lignes_eau = TRUE, arbres = TRUE, pointille = TRUE,
+    cours_eau = "rivieres"),
+  # vue panoramique des cartes en relief américaines du début du XXe siècle :
+  # vallées vertes, versants ocre et rouille, ombres rouge sombre, lacs turquoise
+  panorama = list(
+    pal = c("#8A9B74", "#A3A479", "#BE9C70", "#C4825E", "#B5694C", "#A3563F", "#D2BFAC"),
+    lum = c(0.46, 0.62), transparence = 0, na = "#6FAAB0",
+    riv = "#4E96A2", riv_principal = "#3F8794", eau = "#62A9B2",
+    urbain = "#9C7B6B", route = "#7A4A35", commune = "#7D6A58", contour = "#3B2A1A",
+    foret = "#5F8456", courbe = "#7A4A35", papier = "#E8DCC0", encre = "#3B2A1A",
+    ville = "#3B2A1A", teinte_ombre = "#4A1E22", police = "Crimson Text", grain = 0.035,
+    paliers = 0, hachures = FALSE, lignes_eau = FALSE, arbres = FALSE, pointille = FALSE)
 )
+
+# réglages qui ne sont pas des couleurs, et valeurs par défaut des styles
+# « modernes »
+.non_couleurs <- c("lum", "transparence", "police", "grain", "paliers", "hachures",
+                   "lignes_eau", "arbres", "pointille", "ancien", "bornes", "cours_eau")
+style_complet <- function(st) {
+  defaut <- list(papier = "white", encre = "grey10", ville = st$encre %||% "grey10",
+                 police = "", grain = 0, paliers = 0, hachures = FALSE,
+                 lignes_eau = FALSE, arbres = FALSE, pointille = FALSE,
+                 ancien = !is.null(st$papier))
+  for (n in names(defaut)) if (is.null(st[[n]])) st[[n]] <- defaut[[n]]
+  st
+}
+
+# indice de couleur (1..200) ramené à des paliers (teintes en aplats)
+en_paliers <- function(i, paliers) {
+  if (!paliers) return(i)
+  b <- floor((i - 1) / 200 * paliers)
+  round(b / max(1, paliers - 1) * 199) + 1
+}
+
+# grain du papier : fines taches + marbrures + bords assombris (vieillissement)
+grain_papier <- function(nr, nc, force) {
+  if (!exists(".Random.seed", envir = globalenv())) stats::runif(1)
+  graine <- get(".Random.seed", envir = globalenv())
+  on.exit(assign(".Random.seed", graine, envir = globalenv()))
+  set.seed(1789)
+  fin <- stats::rnorm(nr * nc)
+  # marbrures : bruit grossier agrandi
+  g <- 24
+  gr <- matrix(stats::rnorm((g + 1)^2), g + 1)
+  ii <- (seq_len(nr) - 1) / max(1, nr - 1) * g + 1
+  jj <- (seq_len(nc) - 1) / max(1, nc - 1) * g + 1
+  i0 <- pmin(floor(ii), g); j0 <- pmin(floor(jj), g)
+  fi <- ii - i0; fj <- jj - j0
+  marb <- outer(seq_len(nr), seq_len(nc), function(a, b)
+    gr[cbind(i0[a], j0[b])] * (1 - fi[a]) * (1 - fj[b]) +
+      gr[cbind(i0[a] + 1, j0[b])] * fi[a] * (1 - fj[b]) +
+      gr[cbind(i0[a], j0[b] + 1)] * (1 - fi[a]) * fj[b] +
+      gr[cbind(i0[a] + 1, j0[b] + 1)] * fi[a] * fj[b])
+  # bords : jusqu'à force x 2 plus sombres dans les coins
+  dy <- abs(seq(-1, 1, length.out = nr)); dx <- abs(seq(-1, 1, length.out = nc))
+  bord <- outer(dy, dx, function(a, b) pmax(a, b)^6)
+  m <- 1 + force * (0.35 * fin + 0.9 * marb) - force * 2 * bord
+  as.vector(t(m))                      # ordre des pixels du raster (par lignes)
+}
 
 #' Ombrage du relief
 #'
@@ -103,12 +193,30 @@ image_relief <- function(mnt, st, transparence, exag = "auto") {
   i_col <- round((v_alt - alt_lim[1]) / diff(alt_lim) * 199) + 1
   i_col[i_col < 1] <- 1; i_col[i_col > 200] <- 200
   i_col[is.na(i_col)] <- 1L
+  i_col <- en_paliers(i_col, st$paliers %||% 0)
+  if (!is.null(st$bornes)) {           # teinte selon l'altitude en mètres
+    pal <- grDevices::col2rgb(st$pal) / 255
+    i_col <- pmax(1L, findInterval(v_alt, st$bornes))
+    i_col[is.na(i_col)] <- 1L
+  }
   lum <- st$lum[1] + st$lum[2] * v_omb^0.8
   manque <- is.na(v_alt) | is.na(lum)
   lum[manque] <- 1
   na_rgb <- grDevices::col2rgb(st$na) / 255
   r <- pal[1, i_col] * lum; g <- pal[2, i_col] * lum; b <- pal[3, i_col] * lum
+  if (!is.null(st$teinte_ombre)) {
+    # ombres teintées (rouge sombre des cartes panoramiques) plutôt que grises
+    to <- grDevices::col2rgb(st$teinte_ombre) / 255
+    a <- pmax(0, 0.6 - v_omb) / 0.6 * 0.55
+    a[is.na(a)] <- 0
+    r <- r * (1 - a) + to[1] * a; g <- g * (1 - a) + to[2] * a; b <- b * (1 - a) + to[3] * a
+  }
   r[manque] <- na_rgb[1]; g[manque] <- na_rgb[2]; b[manque] <- na_rgb[3]
+  if ((st$grain %||% 0) > 0) {
+    gp <- grain_papier(terra::nrow(mnt), terra::ncol(mnt), st$grain)
+    r <- r * gp; g <- g * gp; b <- b * gp
+    r[r < 0] <- 0; g[g < 0] <- 0; b[b < 0] <- 0
+  }
   r[r > 1] <- 1; g[g > 1] <- 1; b[b > 1] <- 1
   col_px <- if (transparence > 0)
     grDevices::rgb(r, g, b, alpha = 1 - transparence) else grDevices::rgb(r, g, b)
@@ -126,7 +234,8 @@ longueur_echelle <- function(largeur_m, taille = 1) {
 }
 
 echelle_nord <- function(bb, long_km, echelle = TRUE, nord = TRUE,
-                         fond_echelle = TRUE, taille = 1, nord_gauche = FALSE) {
+                         fond_echelle = TRUE, taille = 1, nord_gauche = FALSE,
+                         police = "", papier = "white", encre = "black") {
   dx <- bb[["xmax"]] - bb[["xmin"]]; dy <- bb[["ymax"]] - bb[["ymin"]]
   d  <- min(dx, dy)
   out <- list()
@@ -138,14 +247,15 @@ echelle_nord <- function(bb, long_km, echelle = TRUE, nord = TRUE,
       out <- c(out, list(ggplot2::annotate(
         "rect", xmin = x0 - 0.025 * d * taille, xmax = x0 + L + 0.10 * d * taille,
         ymin = y0 - 0.025 * d * taille, ymax = y0 + 4.6 * h,
-        fill = "white", alpha = 0.85, colour = "grey60", linewidth = 0.2)))
+        fill = papier, alpha = 0.85, colour = "grey60", linewidth = 0.2)))
     out <- c(out, list(
       ggplot2::annotate("rect", xmin = x0 + c(0, L / 2), xmax = x0 + c(L / 2, L),
-                        ymin = y0, ymax = y0 + h, fill = c("black", "white"),
-                        colour = "black", linewidth = 0.3),
+                        ymin = y0, ymax = y0 + h, fill = c(encre, papier),
+                        colour = encre, linewidth = 0.3),
       ggplot2::annotate("text", x = x0 + c(0, L), y = y0 + 2.9 * h,
                         label = c("0", paste(format(long_km), "km")),
-                        size = 3.2 * taille, fontface = "bold", hjust = c(0.5, 0.35))))
+                        size = 3.2 * taille, fontface = "bold", hjust = c(0.5, 0.35),
+                        family = police, colour = encre)))
   }
   if (nord) {
     # flèche du nord en haut à droite
@@ -154,10 +264,10 @@ echelle_nord <- function(bb, long_km, echelle = TRUE, nord = TRUE,
     fy <- bb[["ymax"]] - 0.05 * dy - 1.4 * fl
     out <- c(out, list(
       ggplot2::annotate("polygon", x = fx + c(-0.35, 0, 0.35, 0) * fl * 0.6,
-                        y = fy + c(0, fl, 0, 0.3 * fl), fill = "black",
-                        colour = "white", linewidth = 0.3),
+                        y = fy + c(0, fl, 0, 0.3 * fl), fill = encre,
+                        colour = papier, linewidth = 0.3),
       ggplot2::annotate("text", x = fx, y = fy + fl * 1.3, label = "N",
-                        fontface = "bold", size = 3.4)))
+                        fontface = "bold", size = 3.4, family = police, colour = encre)))
   }
   out
 }
@@ -193,7 +303,9 @@ hors_mer <- function(x, mnt) {
 
 # Légende dessinée avec grid (indépendante des échelles ggplot : vous pouvez
 # utiliser fill / colour pour vos propres données sans conflit)
-legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 1) {
+legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 1,
+                         police = "", papier = "white", encre = "grey10",
+                         ville = "grey10") {
   # f agrandit ou réduit toute la légende (texte, symboles, marges) en
   # gardant ses proportions
   taille <- taille * f
@@ -203,7 +315,8 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
   n <- length(items)
   larg_txt <- max(vapply(c(vapply(items, `[[`, "", "label"), "Altitude (m)"),
                          function(t) grid::convertWidth(grid::grobWidth(
-                           grid::textGrob(t, gp = grid::gpar(fontsize = taille))),
+                           grid::textGrob(t, gp = grid::gpar(fontsize = taille,
+                                                             fontfamily = police))),
                            "points", valueOnly = TRUE), numeric(1)))
   W <- (10 + 22 + 6 + 8) * f + larg_txt               # points
   H_alt <- if (!is.null(alt)) 3.2 * taille + 6 * f else 0
@@ -214,7 +327,7 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
                        y = grid::unit(just[2], "npc") + pt(if (just[2] == 1) -6 else 6),
                        width = grid::unit(W, "points"), height = grid::unit(H, "points"),
                        just = just)
-  enf <- list(grid::rectGrob(gp = grid::gpar(fill = grDevices::adjustcolor("white", 0.88),
+  enf <- list(grid::rectGrob(gp = grid::gpar(fill = grDevices::adjustcolor(papier, 0.88),
                                              col = "grey60", lwd = 0.5 * f)))
   for (k in seq_len(n)) {
     it <- items[[k]]
@@ -227,31 +340,33 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
                                grid::unit(0.8 * taille, "points"),
                                gp = grid::gpar(fill = it$fill, col = it$col %||% NA, lwd = 0.5 * f)),
       point = grid::pointsGrob(pt(21), y, pch = 21, size = pt(5),
-                               gp = grid::gpar(col = "grey10", fill = "white", lwd = f)),
+                               gp = grid::gpar(col = ville, fill = papier, lwd = f)),
       carre = grid::pointsGrob(pt(21), y, pch = 22, size = pt(6),
-                               gp = grid::gpar(col = "white", fill = "grey10", lwd = 0.6 * f)),
+                               gp = grid::gpar(col = papier, fill = ville, lwd = 0.6 * f)),
       rond_plein = grid::pointsGrob(pt(21), y, pch = 21, size = pt(5.5),
-                                    gp = grid::gpar(col = "white", fill = "grey10", lwd = 0.6 * f)),
+                                    gp = grid::gpar(col = papier, fill = ville, lwd = 0.6 * f)),
       triangle = grid::pointsGrob(pt(21), y, pch = 24, size = pt(5),
-                                  gp = grid::gpar(col = "white", fill = "grey15", lwd = 0.6 * f)))
+                                  gp = grid::gpar(col = papier, fill = encre, lwd = 0.6 * f)))
     enf <- c(enf, list(g, grid::textGrob(it$label, pt(38), y, just = "left",
-                                         gp = grid::gpar(fontsize = taille, col = "grey10"))))
+                                         gp = grid::gpar(fontsize = taille, col = encre,
+                                                         fontfamily = police))))
   }
   if (!is.null(alt)) {
     y0 <- 6 * f + 0.9 * taille
     enf <- c(enf, list(
       grid::textGrob("Altitude (m)", pt(10), grid::unit(y0 + 2.1 * taille, "points"),
-                     just = "left", gp = grid::gpar(fontsize = taille, fontface = "bold")),
+                     just = "left", gp = grid::gpar(fontsize = taille, fontface = "bold",
+                                                    fontfamily = police, col = encre)),
       grid::rasterGrob(matrix(alt$cols, nrow = 1), x = pt(10),
                        y = grid::unit(y0 + 0.9 * taille, "points"),
                        width = grid::unit(W - 20 * f, "points"), height = grid::unit(0.7 * taille, "points"),
                        just = c(0, 0.5), interpolate = TRUE),
       grid::textGrob(round(alt$lim[1]), pt(10),
                      grid::unit(y0 - 0.1 * taille, "points"), just = "left",
-                     gp = grid::gpar(fontsize = taille * 0.9)),
+                     gp = grid::gpar(fontsize = taille * 0.9, fontfamily = police, col = encre)),
       grid::textGrob(round(alt$lim[2]), grid::unit(W - 10 * f, "points"),
                      grid::unit(y0 - 0.1 * taille, "points"), just = "right",
-                     gp = grid::gpar(fontsize = taille * 0.9))))
+                     gp = grid::gpar(fontsize = taille * 0.9, fontfamily = police, col = encre))))
   }
   # annotation_custom() remplace le viewport du grob qu'on lui donne : on
   # emboîte donc le nôtre dans un gTree de plus
@@ -267,7 +382,13 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'
 #' @param fond Un objet renvoyé par [get_carto()].
 #' @param style Un des [styles_fond()] : `"couleur"`, `"publi"`, `"sobre"`,
-#'   `"relief"`.
+#'   `"relief"`, `"suisse"` (relief à la manière d'Imhof : lumières chaudes,
+#'   ombres bleutées), `"ecole"` (carte murale d'école des années 1950 :
+#'   teintes en paliers, lignes d'eau le long des côtes), `"cassini"` (relief en hachures,
+#'   papier vieilli, forêts en petits arbres, villes pointillées ; plus beau
+#'   avec `vegetation = TRUE` et `urbain = TRUE` dans [get_carto()]) et
+#'   `"panorama"` (cartes en relief du début du XXe siècle : vallées vertes,
+#'   versants ocre et rouille, ombres rouge sombre).
 #' @param transparence Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
 #'   très pâle). Par défaut, celle du style.
 #' @param masque Hors de la zone : `"voile"` (légèrement blanchi),
@@ -305,7 +426,7 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   utilisez [exporter_carte()].
 #' @param largeur_cm,dpi Largeur et résolution de l'export ; la hauteur suit
 #'   les proportions de la carte.
-#' @param titre Titre de la carte (`NULL` = aucun, `TRUE` = nom de la zone).
+#' @param titre Titre de la carte (`NULL` ou `FALSE` = aucun, `TRUE` = nom de la zone).
 #' @param exag Exagération verticale de l'ombrage : `"auto"` (plus forte
 #'   pour les reliefs doux) ou un nombre (1 = aucune).
 #' @param couleurs Pour modifier le style choisi : une liste de couleurs qui
@@ -315,7 +436,9 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   `contour` (limite de la zone), `na` (mer et hors MNT), `pal` (palette
 #'   des altitudes, plusieurs couleurs). Voir [couleurs_style()].
 #' @param cours_eau Cours d'eau dessinés : `"tous"` (par défaut),
-#'   `"rivieres"` (sans les ruisseaux) ou `"principaux"`.
+#'   `"rivieres"` (sans les ruisseaux) ou `"principaux"`. Le style
+#'   `"cassini"` ne garde par défaut que les rivières, comme la carte
+#'   d'origine.
 #' @param source Écrire sous la carte la mention des sources (IGN : RGE
 #'   ALTI, BD TOPO, ADMIN EXPRESS… selon les couches présentes, avec
 #'   l'année), demandée par la licence ouverte Etalab. `TRUE` par défaut ;
@@ -337,7 +460,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                       masque = c("voile", "blanc", "aucun"), contour = TRUE,
                       echelle = TRUE, taille_echelle = 1, nord = TRUE, fond_echelle = TRUE,
                       legende = TRUE, taille_legende = 1, pos_legende = "auto", villes = TRUE,
-                      taille_villes = 3, sommets = TRUE, titre = NULL, exag = "auto",
+                      taille_villes = 4, sommets = TRUE, titre = NULL, exag = "auto",
                       exporter = NULL, largeur_cm = 16, dpi = 300,
                       couleurs = NULL, cours_eau = c("tous", "rivieres", "principaux"),
                       px_max = 1500, source = TRUE) {
@@ -345,15 +468,18 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     stop("fond doit venir de get_carto().", call. = FALSE)
   style <- match.arg(style, names(.styles))
   masque <- match.arg(masque)
+  cours_eau_defaut <- missing(cours_eau)
   cours_eau <- match.arg(cours_eau)
   pos_legende <- match.arg(pos_legende, c("auto", "bas-droite", "bas-gauche",
                                           "haut-droite", "haut-gauche"))
-  st <- .styles[[style]]
+  st <- style_complet(.styles[[style]])
+  if (cours_eau_defaut && !is.null(st$cours_eau)) cours_eau <- st$cours_eau
+  st$police <- police_style(st$police, ancien = st$ancien)
   if (length(couleurs)) {
-    inconnus <- setdiff(names(couleurs), setdiff(names(st), c("lum", "transparence")))
+    inconnus <- setdiff(names(couleurs), setdiff(names(st), .non_couleurs))
     if (length(inconnus) || is.null(names(couleurs)))
       stop("couleurs : \u00e9l\u00e9ments inconnus (", paste(inconnus, collapse = ", "),
-           "). Possibles : ", paste(setdiff(names(st), c("lum", "transparence")),
+           "). Possibles : ", paste(setdiff(names(st), .non_couleurs),
                                     collapse = ", "), call. = FALSE)
     st[names(couleurs)] <- couleurs
   }
@@ -412,7 +538,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                           byrow = TRUE)
       img[hors_zone] <- "#FFFFFF00"
     }
-    if (!style %in% c("relief", "sobre")) {
+    if (!style %in% c("relief", "sobre", "cassini", "panorama")) {
       # les couleurs sont étirées sur 1 % - 99 % des altitudes (contraste),
       # mais la légende va du vrai minimum au vrai maximum : les extrêmes
       # gardent la couleur de la borne, comme sur la carte
@@ -421,7 +547,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       if (!all(is.finite(reel)) || diff(reel) < 1) reel <- lim
       pal <- grDevices::colorRampPalette(st$pal)(200)
       v <- seq(reel[1], reel[2], length.out = 100)
-      cols <- pal[pmin(pmax(round((v - lim[1]) / diff(lim) * 199) + 1, 1), 200)]
+      cols <- if (!is.null(st$bornes)) st$pal[pmax(1L, findInterval(v, st$bornes))] else
+        pal[en_paliers(pmin(pmax(round((v - lim[1]) / diff(lim) * 199) + 1, 1), 200),
+                       st$paliers)]
       lim <- reel
       rgbc <- grDevices::col2rgb(cols) / 255 * (st$lum[1] + st$lum[2] * 0.75)
       cols <- grDevices::rgb(pmin(rgbc[1, ], 1), pmin(rgbc[2, ], 1), pmin(rgbc[3, ], 1))
@@ -430,10 +558,37 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     e <- as.vector(terra::ext(m))
     p <- p + ggplot2::annotation_raster(img, xmin = e[1], xmax = e[2],
                                         ymin = e[3], ymax = e[4])
+    if (isTRUE(st$hachures)) {
+      ha <- hachures_relief(m)
+      if (!is.null(ha))
+        for (cl in 1:4) {
+          d <- ha[ha$classe == cl, ]
+          if (nrow(d)) p <- p + ggplot2::geom_segment(
+            data = d, ggplot2::aes(x = x0, y = y0, xend = x1, yend = y1),
+            colour = st$encre, linewidth = c(0.08, 0.13, 0.2, 0.28)[cl] * k,
+            alpha = c(0.35, 0.55, 0.75, 0.9)[cl], lineend = "round", inherit.aes = FALSE)
+        }
+    }
+    if (isTRUE(st$lignes_eau) && masque != "blanc") {
+      le <- lignes_eau(fond$mnt, bb)
+      if (!is.null(le))
+        p <- p + ggplot2::geom_sf(data = le, colour = st$riv,
+                                  linewidth = 0.34 * k, alpha = le$alpha)
+    }
   }
 
 
-  if (a_des(fond$vegetation)) {
+  if (a_des(fond$vegetation) && isTRUE(st$arbres)) {
+    vg <- dans(fond$vegetation)
+    p <- p + ggplot2::geom_sf(data = vg, fill = st$foret, colour = NA, alpha = 0.22)
+    ar <- petits_arbres(vg, bb)
+    if (!is.null(ar))
+      p <- p + ggplot2::geom_point(data = ar, ggplot2::aes(x, y), shape = 21,
+                                   fill = st$foret, colour = st$encre, size = 0.55 * k,
+                                   stroke = 0.12, inherit.aes = FALSE)
+    items$vegetation <- list(type = "surface", label = "For\u00eats et bois",
+                             fill = st$foret, col = st$encre)
+  } else if (a_des(fond$vegetation)) {
     p <- p + ggplot2::geom_sf(data = dans(fond$vegetation), fill = st$foret, colour = NA,
                               alpha = 0.45 * (1 - tr / 2))
     items$vegetation <- list(type = "surface", label = "For\u00eats et bois",
@@ -451,7 +606,20 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       paste0("Courbes de niveau (", eq, " m)") else "Courbes de niveau",
       col = grDevices::adjustcolor(st$courbe, 0.75), lw = 0.3)
   }
-  if (a_des(fond$urbain)) {
+  if (a_des(fond$urbain) && isTRUE(st$pointille)) {
+    # à la Cassini : îlot cerné d'encre, léger lavis rose et pointillé, le
+    # relief reste visible dessous
+    ub <- dans(fond$urbain)
+    p <- p + ggplot2::geom_sf(data = ub, fill = st$urbain, colour = st$encre,
+                              alpha = 0.3, linewidth = 0.18 * k)
+    pt <- pointille(ub, bb)
+    if (!is.null(pt))
+      p <- p + ggplot2::geom_point(data = pt, ggplot2::aes(x, y), shape = 16,
+                                   colour = st$encre, size = 0.12, alpha = 0.7,
+                                   inherit.aes = FALSE)
+    items$urbain <- list(type = "surface", label = "Zones d'habitation",
+                         fill = grDevices::adjustcolor(st$urbain, 0.5), col = st$encre)
+  } else if (a_des(fond$urbain)) {
     p <- p + ggplot2::geom_sf(data = dans(fond$urbain), fill = st$urbain, colour = NA,
                               alpha = 1 - tr / 3)
     items$urbain <- list(type = "surface", label = "Zones d'habitation",
@@ -525,11 +693,11 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   if (masque == "voile") {
     hors <- sf::st_difference(sf::st_as_sfc(bb), sf::st_union(sf::st_geometry(zone)))
     if (length(hors) > 0)
-      p <- p + ggplot2::geom_sf(data = hors, fill = "white", colour = NA, alpha = 0.45)
+      p <- p + ggplot2::geom_sf(data = hors, fill = st$papier, colour = NA, alpha = 0.45)
   }
   if (contour) {
     p <- p +
-      ggplot2::geom_sf(data = zone, fill = NA, colour = "white", linewidth = 1.4 * k) +
+      ggplot2::geom_sf(data = zone, fill = NA, colour = st$papier, linewidth = 1.4 * k) +
       ggplot2::geom_sf(data = zone, fill = NA, colour = st$contour, linewidth = 0.6 * k)
     items$zone <- list(type = "ligne", label = zone$nom[1], col = st$contour, lw = 0.6)
   }
@@ -550,7 +718,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     its <- items[intersect(c("zone", "prefectures", "sous_prefectures", "villes", "sommets",
                              "riv_p", "riv", "surfaces", "glaciers", "vegetation",
                              "urbain", "routes", "courbes", "communes"), names(items))]
-    lg <- legende_grob(its, alt, pos = "bas-droite", f = taille_legende * 1.15)
+    lg <- legende_grob(its, alt, pos = "bas-droite", f = taille_legende * 1.15,
+                       police = st$police, papier = st$papier, encre = st$encre,
+                       ville = st$ville)
     # emprise approximative de la légende en coordonnées carte, pour une carte
     # de 16 cm de large (largeur d'export par défaut)
     u <- (bb[["xmax"]] - bb[["xmin"]]) / 453
@@ -581,7 +751,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       pos_legende <- coins[which.min(n_caches)]
     }
     if (pos_legende != "bas-droite")
-      lg <- legende_grob(its, alt, pos = pos_legende, f = taille_legende * 1.15)
+      lg <- legende_grob(its, alt, pos = pos_legende, f = taille_legende * 1.15,
+                         police = st$police, papier = st$papier, encre = st$encre,
+                         ville = st$ville)
     p <- p + habillage(list(ggplot2::annotation_custom(
       lg, xmin = bb[["xmin"]], xmax = bb[["xmax"]], ymin = bb[["ymin"]], ymax = bb[["ymax"]])))
     zone_legende <- boite(pos_legende)
@@ -595,7 +767,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                                     fond_echelle = fond_echelle,
                                     taille = taille_echelle * 0.8,   # 1 = taille par défaut
                                     # légende en haut à droite : le nord passe à gauche
-                                    nord_gauche = legende && pos_legende == "haut-droite"))
+                                    nord_gauche = legende && pos_legende == "haut-droite",
+                                    police = st$police, papier = st$papier,
+                                    encre = if (isTRUE(st$ancien)) st$encre else "black"))
 
   # points hors des cartouches (échelle, légende), pour que leurs étiquettes
   # restent lisibles
@@ -618,14 +792,16 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     if (requireNamespace("ggrepel", quietly = TRUE)) {
       p + ggrepel::geom_text_repel(
         data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
-        size = taille, colour = couleur, bg.colour = "white", bg.r = 0.15,
+        size = taille, colour = couleur, bg.colour = st$papier, bg.r = 0.15,
+        family = st$police,
         seed = 1, box.padding = 0.3, point.size = 1.6, min.segment.length = 0.3,
         segment.colour = "grey40", segment.size = 0.25, max.overlaps = Inf,
         lineheight = 0.85, inherit.aes = FALSE)
     } else {
       p + ggplot2::geom_label(
         data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
-        size = taille, colour = couleur, fill = grDevices::adjustcolor("white", 0.75),
+        size = taille, colour = couleur, fill = grDevices::adjustcolor(st$papier, 0.75),
+        family = st$police,
         label.size = 0, label.padding = ggplot2::unit(0.08, "lines"),
         vjust = decalage, lineheight = 0.85, inherit.aes = FALSE)
     }
@@ -638,9 +814,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       sd <- data.frame(nom = paste0(v$nom, "\n", alt, " m"), X = xy[, 1], Y = xy[, 2],
                        gras = "italic")
       p <- p + ggplot2::geom_point(data = sd, ggplot2::aes(X, Y), shape = 24,
-                                   fill = "grey15", colour = "white", size = 2, stroke = 0.4,
+                                   fill = st$encre, colour = st$papier, size = 2, stroke = 0.4,
                                    inherit.aes = FALSE)
-      p <- etiquettes(p, sd, "italic", taille_villes * 0.85, "grey15", -0.3)
+      p <- etiquettes(p, sd, "italic", taille_villes * 0.85, st$encre, -0.3)
     }
   }
   if (villes && a_des(fond$villes)) {
@@ -656,21 +832,25 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       a <- cat_v == "autre"
       if (any(a))
         p <- p + ggplot2::geom_point(data = vd[a, ], ggplot2::aes(X, Y), shape = 21,
-                                     fill = "white", colour = "grey10", size = 1.6,
+                                     fill = st$papier, colour = st$ville, size = 1.6,
                                      stroke = 0.6, inherit.aes = FALSE)
+      if (any(a) && isTRUE(st$pointille))     # « bourg » des cartes de Cassini
+        p <- p + ggplot2::geom_point(data = vd[a, ], ggplot2::aes(X, Y), shape = 16,
+                                     colour = st$ville, size = 0.45, inherit.aes = FALSE)
       if (any(cat_v == "spref"))
         p <- p + ggplot2::geom_point(data = vd[cat_v == "spref", ], ggplot2::aes(X, Y),
-                                     shape = 21, fill = "grey10", colour = "white",
+                                     shape = 21, fill = st$ville, colour = st$papier,
                                      size = 1.9, stroke = 0.4, inherit.aes = FALSE)
       if (any(cat_v == "pref"))
         p <- p + ggplot2::geom_point(data = vd[cat_v == "pref", ], ggplot2::aes(X, Y),
-                                     shape = 22, fill = "grey10", colour = "white",
+                                     shape = 22, fill = st$ville, colour = st$papier,
                                      size = 2.4, stroke = 0.4, inherit.aes = FALSE)
-      p <- etiquettes(p, vd, "plain", taille_villes, "grey10", -0.45)
+      p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
     }
   }
 
   if (isTRUE(titre)) titre <- zone$nom[1]
+  if (isFALSE(titre) || (is.character(titre) && !nzchar(titre[1]))) titre <- NULL
   # Limites aussi posées sur les échelles : si l'utilisateur ajoute ensuite
   # un geom_sf(), ggplot2 remplace notre coord_sf() par celui par défaut, et
   # ce sont alors ces échelles qui gardent exactement la même emprise.
@@ -686,7 +866,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     ggplot2::labs(title = titre,
                   caption = if (isTRUE(source)) sources_ign(fond) else
                     if (is.character(source)) source else NULL) +
-    ggplot2::theme_void(base_size = 10) +
+    ggplot2::theme_void(base_size = 10, base_family = st$police) +
     ggplot2::theme(panel.border = ggplot2::element_rect(fill = NA, colour = "grey30",
                                                         linewidth = 0.5),
                    plot.title = ggplot2::element_text(face = "bold", hjust = 0.5,
@@ -694,6 +874,17 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                    plot.caption = ggplot2::element_text(size = 6.5, colour = "grey35",
                                                         hjust = 1,
                                                         margin = ggplot2::margin(t = 3)))
+  if (isTRUE(st$ancien))
+    # styles anciens : papier jusqu'au bord, double filet d'encre
+    p <- p + ggplot2::theme(
+      plot.background = ggplot2::element_rect(fill = st$papier, colour = st$encre,
+                                              linewidth = 0.4),
+      plot.margin = ggplot2::margin(7, 7, 5, 7),
+      panel.border = ggplot2::element_rect(fill = NA, colour = st$encre, linewidth = 1.1),
+      plot.title = ggplot2::element_text(face = "bold", hjust = 0.5, size = 14,
+                                         colour = st$encre, margin = ggplot2::margin(b = 5)),
+      plot.caption = ggplot2::element_text(size = 6.5, colour = st$encre, face = "italic",
+                                           hjust = 1, margin = ggplot2::margin(t = 3)))
   # proportions et nom de la zone, gardés pour exporter_carte()
   p$fondcarto <- list(ratio = as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
                                            (bb[["xmax"]] - bb[["xmin"]])),
@@ -901,7 +1092,8 @@ categorie_ville <- function(statut, n_obj = length(statut)) {
 #' @export
 couleurs_style <- function(style = "couleur") {
   style <- match.arg(style, names(.styles))
-  .styles[[style]][setdiff(names(.styles[[style]]), c("lum", "transparence"))]
+  st <- style_complet(.styles[[style]])
+  st[setdiff(names(st), .non_couleurs)]
 }
 
 #' Mention des sources d'un fond de carte

@@ -127,3 +127,4 @@ faux_telecharger <- function(url, fichier, ...) {
   faux_geojson(x, fichier)
   invisible(TRUE)
 }
+options(fondcarto.polices = FALSE)   # pas de téléchargement de polices dans les tests
