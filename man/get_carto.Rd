@@ -21,7 +21,9 @@ get_carto(
   detail = c("auto", "fin", "grossier"),
   iris = FALSE,
   voisinage = 0,
-  agglo = FALSE
+  agglo = FALSE,
+  voies_ferrees = FALSE,
+  departements = "auto"
 )
 }
 \arguments{
@@ -106,11 +108,19 @@ Se combine avec \code{agglo} (voisines de l'intercommunalité).}
 communauté urbaine, d'agglomération ou de communes, d'après ADMIN
 EXPRESS), par exemple \code{get_carto("Caen", agglo = TRUE)} pour Caen la Mer.
 Les limites communales sont alors dessinées (sauf \code{communes = FALSE}).}
+
+\item{voies_ferrees}{Voies ferrées en service (BD TOPO : voies
+principales et lignes à grande vitesse), \code{FALSE} par défaut.}
+
+\item{departements}{Limites départementales (ADMIN EXPRESS). \code{"auto"}
+(défaut) : dessinées quand le territoire est une région ; \code{TRUE} ou
+\code{FALSE} pour choisir.}
 }
 \value{
 Un objet \code{fondcarto} : une liste avec \code{zone} (sf), \code{emprise}
 (bbox Lambert-93), \code{mnt} (SpatRaster terra), \code{communes}, \code{eau_lignes},
-\code{eau_surfaces}, \code{glaciers}, \code{urbain}, \code{routes}, \code{villes} (sf ou \code{NULL}). Tout est en
+\code{eau_surfaces}, \code{glaciers}, \code{urbain}, \code{routes}, \code{voies_ferrees},
+\code{departements}, \code{villes} (sf ou \code{NULL}). Tout est en
 Lambert-93 (EPSG:2154) en métropole, en UTM local outre-mer
 (EPSG:2975 La Réunion, 5490 Antilles, 2972 Guyane, 4471 Mayotte). À dessiner avec \code{\link[=plot_fond]{plot_fond()}}.
 }

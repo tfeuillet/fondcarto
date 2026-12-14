@@ -449,3 +449,60 @@ test_that("MNT : pics impossibles et plaques de mer à 0 m retirés", {
   expect_equal(sum(is.na(terra::values(x))), 10 + 121)
   expect_null(fondcarto:::nettoyer_mnt(terra::ifel(r > 4000 | r == 0, 5, r)))
 })
+
+test_that("style vidal, voies ferrées et départements", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"), villes = 4, sommets = 2, voies_ferrees = TRUE,
+                      departements = TRUE)
+    expect_gt(nrow(fond$voies_ferrees), 0)
+    expect_false("Voie de service" %in% fond$voies_ferrees$nature)
+    expect_true(any(fond$voies_ferrees$tunnel))
+    expect_true("vidal" %in% styles_fond())
+    for (s in c("vidal", "couleur", "cassini", "panorama")) {
+      g <- plot_fond(fond, style = s)
+      expect_silent(ggplot2::ggplot_build(g))
+    }
+    g <- plot_fond(fond, style = "vidal")
+    expect_true(any(vapply(g$layers, function(l) inherits(l$geom, "GeomText") &&
+                             !inherits(l$geom, "GeomTextRepel"), logical(1))))
+    tv <- fondcarto:::traverses(fond$voies_ferrees[!fond$voies_ferrees$tunnel, ], 1000, 300)
+    expect_gt(nrow(tv), 5)
+    nf <- fondcarto:::noms_fleuves(fond$eau_lignes, 3, 70000)
+    expect_true(is.null(nf) || all(abs(nf$angle) <= 90))
+  })
+})
+
+test_that("cadre gradué, graticule, échelle et nord selon le style", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"), villes = 3)
+    expect_gt(length(fondcarto:::cadre_gradue(fond$emprise)), 0)
+    expect_gt(nrow(fondcarto:::graticule_lignes(fond$emprise)), 0)
+    for (s in c("vidal", "ecole", "cassini", "panorama", "couleur")) {
+      g <- plot_fond(fond, style = s, cadre = TRUE, graticule = TRUE)
+      expect_silent(ggplot2::ggplot_build(g))
+      expect_null(g$scales$get_scales("fill"))     # aucune échelle de remplissage ajoutée
+    }
+  })
+})
+
+test_that("noms des mers seulement en mer", {
+  bb <- sf::st_bbox(c(xmin = 300000, ymin = 6820000, xmax = 620000, ymax = 7020000), crs = 2154)
+  r <- terra::rast(xmin = 300000, xmax = 620000, ymin = 6820000, ymax = 7020000, res = 2000,
+                   crs = "EPSG:2154")
+  terra::values(r) <- ifelse(terra::yFromCell(r, seq_len(terra::ncell(r))) > 6940000, NA, 100)
+  nm <- fondcarto:::noms_mers(bb, r)
+  expect_true(any(grepl("M A N C H E", nm$nom)))
+  terra::values(r) <- 100
+  expect_null(fondcarto:::noms_mers(bb, r))
+})
+
+test_that("vidal : bornes adaptées au territoire", {
+  r <- terra::rast(nrows = 50, ncols = 50, xmin = 0, xmax = 5e4, ymin = 0, ymax = 5e4,
+                   crs = "EPSG:2154")
+  terra::values(r) <- seq(1, 300, length.out = 2500)
+  b <- fondcarto:::bornes_territoire(r)
+  expect_equal(length(b), 3)
+  expect_true(b[2] < b[3] && b[3] < 500)
+  terra::values(r) <- seq(1, 3000, length.out = 2500)
+  expect_equal(fondcarto:::bornes_territoire(r), c(0, 200, 500))
+})

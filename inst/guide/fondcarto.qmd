@@ -326,7 +326,7 @@ Chaque style a sa police, libre (licence OFL, Google Fonts) : Fira Sans
 (`"couleur"`, `"relief"`), Alegreya Sans (`"publi"`), PT Sans (`"sobre"`),
 Fira Sans Condensed (`"suisse"`), Old Standard TT, didone des cartes murales
 (`"ecole"`), IM FELL English, copie des caractères gravés du XVII^e^ siècle
-(`"cassini"`) et Crimson Text (`"panorama"`). Elles sont téléchargées toutes
+(`"cassini"`), Crimson Text (`"panorama"`) et PT Sans Narrow (`"vidal"`). Elles sont téléchargées toutes
 seules la première fois (voir `?installer_polices`), avec les packages
 systemfonts et ragg ; sous Linux et macOS, redémarrez R une fois pour les voir
 aussi dans le panneau Plots. Pour garder les polices de R :
@@ -343,7 +343,48 @@ lacs turquoise. Il est fait pour la montagne.
 plot_fond(fond_cassini, style = "panorama", titre = TRUE)
 ```
 
-Les trois styles anciens sont vieillis sur toute la carte, textes et
+`"vidal"` reprend les cartes murales de Paul Vidal de La Blache (Armand
+Colin) : trois aplats francs (vert sous 200 m, bistre clair jusqu'à 500 m,
+bistre foncé au-dessus, bornes abaissées à des valeurs rondes sur un
+territoire plus bas), mer bleu pâle unie, fleuves bleus épais et noms
+des plus longs en grandes capitales légèrement courbés le long du cours, villes en points
+noirs, lettres bâton sans halo (PT Sans Narrow).
+
+```{r}
+#| label: style-vidal
+#| fig-width: 7
+#| fig-height: 8
+plot_fond(fond_cassini, style = "vidal", titre = TRUE)
+```
+
+`"etat_major"` reprend la carte d'état-major coloriée du XIX^e^ siècle
+(relief en hachures noires, bois verts, routes rouges, bâti rose) et
+`"nuit"` donne une carte sombre aux routes lumineuses et aux eaux cyan, plus
+belle avec `routes = TRUE` et `urbain = TRUE`.
+
+```{r}
+#| eval: false
+plot_fond(fond_cassini, style = "etat_major", titre = TRUE)
+plot_fond(fond_cassini, style = "nuit", titre = TRUE)
+```
+
+Chaque style ancien a aussi son habillage : cadre gradué noir et blanc
+(`cadre`), échelle en blocs ou en ligne graduée, flèche fine ou rose des
+vents, légende à filet d'encre ou à double filet. `"vidal"` ajoute les
+parallèles et méridiens en bleu fin (`graticule`).
+
+Deux couches s'ajoutent dans `get_carto()` : les voies ferrées en service
+(`voies_ferrees = TRUE`, trait barré de traverses sur les styles anciens) et
+les limites départementales (`departements = TRUE`, dessinées d'office sur
+une région).
+
+```{r}
+#| eval: false
+fond_nor <- get_carto("Normandie", villes = "prefectures", voies_ferrees = TRUE)
+plot_fond(fond_nor, style = "vidal", titre = TRUE)
+```
+
+Les styles anciens sont vieillis sur toute la carte, textes et
 légende compris : jaunissement irrégulier, taches de rousseur, auréole,
 encre délavée par endroits, coins usés. La texture est calculée (aucune image
 externe) et reste la même d'un appel à l'autre. L'argument `vieillissement`

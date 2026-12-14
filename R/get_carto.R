@@ -27,6 +27,11 @@
 #'   (`routes = c(1, 3)`). Importance BD TOPO : 1 = grands axes (autoroutes,
 #'   nationales), 2 = liaisons entre grandes villes, 3 = liaisons entre
 #'   villes moyennes, 4 = desserte locale, 5 = petites routes et chemins.
+#' @param voies_ferrees Voies ferrées en service (BD TOPO : voies
+#'   principales et lignes à grande vitesse), `FALSE` par défaut.
+#' @param departements Limites départementales (ADMIN EXPRESS). `"auto"`
+#'   (défaut) : dessinées quand le territoire est une région ; `TRUE` ou
+#'   `FALSE` pour choisir.
 #' @param villes Villes à étiqueter : `TRUE` (les 8 plus peuplées de la zone,
 #'   12 sur un grand territoire), un nombre, `FALSE`, ou des noms de
 #'   communes (`villes = c("Bayeux", "Honfleur")` : exactement celles-là),
@@ -72,7 +77,8 @@
 #'   Se combine avec `agglo` (voisines de l'intercommunalité).
 #' @return Un objet `fondcarto` : une liste avec `zone` (sf), `emprise`
 #'   (bbox Lambert-93), `mnt` (SpatRaster terra), `communes`, `eau_lignes`,
-#'   `eau_surfaces`, `glaciers`, `urbain`, `routes`, `villes` (sf ou `NULL`). Tout est en
+#'   `eau_surfaces`, `glaciers`, `urbain`, `routes`, `voies_ferrees`,
+#'   `departements`, `villes` (sf ou `NULL`). Tout est en
 #'   Lambert-93 (EPSG:2154) en métropole, en UTM local outre-mer
 #'   (EPSG:2975 La Réunion, 5490 Antilles, 2972 Guyane, 4471 Mayotte). À dessiner avec [plot_fond()].
 #' @examples
@@ -86,7 +92,8 @@ get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
                       sommets = FALSE, courbes = FALSE, vegetation = FALSE,
                       ajouter_villes = NULL, marge_km = NULL,
                       res_mnt = "auto", detail = c("auto", "fin", "grossier"),
-                      iris = FALSE, voisinage = 0, agglo = FALSE) {
+                      iris = FALSE, voisinage = 0, agglo = FALSE,
+                      voies_ferrees = FALSE, departements = "auto") {
   # une agglomération ou un voisinage se lit mieux avec ses limites communales
   if (missing(communes) && (isTRUE(agglo) || (is.numeric(voisinage) && any(voisinage > 0))))
     communes <- TRUE
@@ -96,7 +103,8 @@ get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
     get_carto_calcul(zone, communes, mnt, eau, urbain, routes, villes, sommets,
                      marge_km, res_mnt, match.arg(detail), courbes = courbes,
                      vegetation = vegetation, ajouter_villes = ajouter_villes,
-                     iris = iris, voisinage = voisinage, agglo = agglo),
+                     iris = iris, voisinage = voisinage, agglo = agglo,
+                     voies_ferrees = voies_ferrees, departements = departements),
     warning = function(w) {
       if (any(grepl("bb\\[", deparse(conditionCall(w)))))
         invokeRestart("muffleWarning")
@@ -115,7 +123,8 @@ get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
 get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
                              sommets, marge_km, res_mnt, detail, courbes = FALSE,
                              vegetation = FALSE, ajouter_villes = NULL,
-                             iris = FALSE, voisinage = 0, agglo = FALSE) {
+                             iris = FALSE, voisinage = 0, agglo = FALSE,
+                             voies_ferrees = FALSE, departements = "auto") {
   old <- options(timeout = max(900, getOption("timeout")))
   on.exit(options(old), add = TRUE)
   t_debut <- Sys.time()
@@ -125,6 +134,8 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   # choix des villes et sommets.
   verifier_voisinage(voisinage)
   zone <- etendre_zone(en_zone(zone), 0, agglo)
+  if (identical(departements, "auto"))
+    departements <- isTRUE(zone$type[1] == "region")
   v_attr <- attr(zone, "fondcarto_voisinage")
   etendue <- if (voisinage > 0) zone_voisinage(zone, voisinage) else
     if (!is.null(v_attr)) v_attr else zone
@@ -154,7 +165,8 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   n_etapes <- sum(isTRUE(mnt), !isFALSE(courbes) && isTRUE(mnt), !isFALSE(vegetation),
                   isTRUE(communes), isTRUE(iris), !isFALSE(sommets),
                   !isFALSE(villes) || length(ajouter_villes) > 0,
-                  2 * isTRUE(eau), isTRUE(urbain), !isFALSE(routes))
+                  2 * isTRUE(eau), isTRUE(urbain), !isFALSE(routes),
+                  isTRUE(voies_ferrees), isTRUE(departements))
   k_etape <- 0
   message <- function(...) {
     txt <- paste0(...)
@@ -217,6 +229,10 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   if (isTRUE(communes)) {
     message("- communes (ADMIN EXPRESS)")
     res$communes <- communes_emprise(bb)
+  }
+  if (isTRUE(departements)) {
+    message("- d\u00e9partements (ADMIN EXPRESS)")
+    res$departements <- departements_emprise(bb)
   }
   if (isTRUE(iris)) {
     message("- IRIS (Contours IRIS)")
@@ -319,8 +335,16 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
       function() telecharger_routes(bb, imp))
   }
 
+  # --- Voies ferrées -----------------------------------------------------------
+  if (isTRUE(voies_ferrees)) {
+    message("- voies ferr\u00e9es (BD TOPO)")
+    res$voies_ferrees <- en_cache(fichier_cache("voies_ferrees", bb),
+                                  function() telecharger_voies_ferrees(bb))
+  }
+
   # découpe finale à l'emprise
-  for (n in c("communes", "iris", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
+  for (n in c("communes", "departements", "iris", "eau_lignes", "eau_surfaces", "glaciers",
+              "urbain", "routes", "voies_ferrees",
               "villes", "sommets", "courbes", "vegetation"))
     if (!is.null(res[[n]])) res[[n]] <- decouper(res[[n]], bb)
   if (!is.null(res$courbes)) attr(res$courbes, "equidistance") <- eq_courbes
@@ -420,6 +444,53 @@ telecharger_routes <- function(bb, imp) {
             geometry = sf::st_geometry(x))
 }
 
+# Voies ferrées en service : voies principales et LGV (pas les voies de
+# service, tramways, métros ni funiculaires). Filtre côté serveur si possible.
+props_fer <- c("cleabs", "nature", "etat_de_l_objet", "position_par_rapport_au_sol",
+               "geometrie")
+telecharger_voies_ferrees <- function(bb) {
+  cql <- sprintf(paste0("nature IN ('Voie ferr\u00e9e principale','LGV') AND ",
+                        "BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')"),
+                 bb[["xmin"]], bb[["ymin"]], bb[["xmax"]], bb[["ymax"]], crs_travail())
+  x <- tryCatch(wfs_ign("BDTOPO_V3:troncon_de_voie_ferree", cql = cql, proprietes = props_fer),
+                error = function(e) {
+                  if (grepl("T\u00e9l\u00e9chargement impossible", conditionMessage(e)))
+                    stop(e)
+                  message("  (filtre serveur refus\u00e9 : t\u00e9l\u00e9chargement complet)")
+                  NULL
+                })
+  if (is.null(x) || nrow(x) == 0) {
+    x <- wfs_ign("BDTOPO_V3:troncon_de_voie_ferree", bb, proprietes = props_fer)
+    if (is.null(x)) return(NULL)
+  }
+  x <- x[sf::st_dimension(x) == 1, ]
+  nat <- normaliser(col_texte(x, "nature"))
+  etat <- normaliser(col_texte(x, "etat_de_l_objet"))
+  garde <- grepl("principale|lgv", nat) & (is.na(etat) | grepl("service", etat))
+  if (!any(garde)) garde <- !grepl("service|tram|metro|funic|transport urbain", nat)
+  x <- x[garde, ]
+  if (nrow(x) == 0) return(NULL)
+  pos <- suppressWarnings(as.numeric(as.character(x$position_par_rapport_au_sol %||% 0)))
+  sf::st_sf(nature = ifelse(grepl("lgv", nat[garde]), "LGV", "Voie principale"),
+            tunnel = !is.na(pos) & pos < 0,
+            geometry = sf::st_geometry(x))
+}
+
+# Départements de l'emprise (limites seulement)
+departements_emprise <- function(bb) {
+  bb <- arrondir_km(bb)
+  en_cache(fichier_cache("departements", bb), garder_vide = FALSE, calcul = function() {
+    essais <- c(list(list(couche = couches_admin("departement")[1], bbox = bb,
+                          proprietes = c("nom_officiel", "code_insee", "geometrie"))),
+                lapply(couches_admin("departement"), function(cn) list(couche = cn, bbox = bb)))
+    x <- wfs_premier(essais, cle = "d\u00e9partements bbox", verbeux = TRUE)
+    if (is.null(x)) return(NULL)
+    sf::st_sf(nom = col_texte(x, c("nom_officiel", "nom", "nom_m")),
+              code = col_texte(x, c("code_insee", "insee_dep")),
+              geometry = sf::st_geometry(x))
+  })
+}
+
 #' @export
 print.fondcarto <- function(x, ...) {
   b <- x$emprise
@@ -432,8 +503,8 @@ print.fondcarto <- function(x, ...) {
     cat(sprintf("  mnt          : %d x %d px, %g m, altitude %s m\n",
                 terra::ncol(x$mnt), terra::nrow(x$mnt), terra::res(x$mnt)[1],
                 paste(round(terra::minmax(x$mnt)), collapse = " \u00e0 ")))
-  for (n in c("communes", "iris", "eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
-              "villes", "sommets", "courbes", "vegetation"))
+  for (n in c("communes", "departements", "iris", "eau_lignes", "eau_surfaces", "glaciers",
+              "urbain", "routes", "voies_ferrees", "villes", "sommets", "courbes", "vegetation"))
     if (!is.null(x[[n]])) cat(sprintf("  %-12s : %d objets\n", n, nrow(x[[n]])))
   invisible(x)
 }

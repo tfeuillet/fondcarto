@@ -122,6 +122,12 @@ faux_telecharger <- function(url, fichier, ...) {
     troncon_de_route = sf::st_sf(cleabs = paste0("R", 1:3), importance = c("1", "2", "3"),
       geometry = sf::st_sfc(lapply(1:3, function(i) sf::st_linestring(
         cbind(c(x0, x0 + dx), c(y0 + dy * i / 4, y0 + dy * (4 - i) / 4)))), crs = crs)),
+    troncon_de_voie_ferree = sf::st_sf(cleabs = paste0("F", 1:3),
+      nature = c("Voie ferr\u00e9e principale", "LGV", "Voie de service"),
+      etat_de_l_objet = "En service", position_par_rapport_au_sol = c("0", "-1", "0"),
+      geometry = sf::st_sfc(lapply(1:3, function(i) sf::st_linestring(
+        cbind(c(x0 + dx * i / 4, x0 + dx * (i / 4 + 0.1), x0 + dx * i / 5),
+              c(y0, y0 + dy / 2, y0 + dy)))), crs = crs)),
     zone_de_vegetation = sf::st_sf(cleabs = paste0("V", 1:4),
       nature = c("For\u00eat ferm\u00e9e de feuillus", "Bois", "Haie", "For\u00eat ouverte"),
       geometry = sf::st_sfc(lapply(1:4, function(i) blob(x0 + dx * i / 5, y0 + dy * (0.8 - 0.15 * i),

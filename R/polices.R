@@ -20,6 +20,11 @@
   "PT Sans" = list(dossier = "ptsans", plain = "PT_Sans-Web-Regular.ttf",
                    italic = "PT_Sans-Web-Italic.ttf", bold = "PT_Sans-Web-Bold.ttf",
                    bolditalic = "PT_Sans-Web-BoldItalic.ttf"),
+  # vidal : lettres bâton étroites, comme les « antiques » des cartes murales
+  "PT Sans Narrow" = list(dossier = "ptsansnarrow", plain = "PT_Sans-Narrow-Web-Regular.ttf",
+                          italic = "PT_Sans-Narrow-Web-Regular.ttf",
+                          bold = "PT_Sans-Narrow-Web-Bold.ttf",
+                          bolditalic = "PT_Sans-Narrow-Web-Bold.ttf"),
   # école : didone du XIXe siècle, celle des cartes murales et des manuels
   "Old Standard TT" = list(dossier = "oldstandardtt", plain = "OldStandard-Regular.ttf",
                            italic = "OldStandard-Italic.ttf", bold = "OldStandard-Bold.ttf",
@@ -40,7 +45,8 @@
 #' Google Fonts) des styles de [plot_fond()] et les déclare pour la session :
 #' Fira Sans (`"couleur"`, `"relief"`), Alegreya Sans (`"publi"`), PT Sans
 #' (`"sobre"`), Fira Sans Condensed (`"suisse"`), Old Standard TT (`"ecole"`),
-#' Crimson Text (`"panorama"`) et IM FELL English (`"cassini"`). C'est fait
+#' Crimson Text (`"panorama"`), PT Sans Narrow (`"vidal"`) et IM FELL English
+#' (`"cassini"`). C'est fait
 #' tout seul au premier dessin de chaque style ; cette fonction les installe
 #' toutes d'un coup. Pour garder les polices par défaut de R :
 #' `options(fondcarto.polices = FALSE)`.

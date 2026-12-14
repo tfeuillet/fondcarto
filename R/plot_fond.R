@@ -19,6 +19,9 @@ palette_altitude <- function(n = 100, style = "couleur") {
 #'   teintes vertes : un fond discret qui fait ressortir vos propres données.
 #' - `"sobre"` : fond gris neutre légèrement ombré, eau gris-bleu.
 #' - `"relief"` : ombrage seul, en niveaux de gris, bien contrasté.
+#' - `"suisse"`, `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"`,
+#'   `"etat_major"` : styles inspirés de cartes anciennes ; `"nuit"` : carte
+#'   sombre aux routes lumineuses (voir [plot_fond()]).
 #'
 #' @return Les noms des styles.
 #' @export
@@ -68,10 +71,12 @@ styles_fond <- function() names(.styles)
             "#C27A48", "#A35E3C", "#E4D8CC"),
     lum = c(0.62, 0.42), transparence = 0, na = "#A9CFE3",
     riv = "#2C6FAE", riv_principal = "#1D5A99", eau = "#8DBFDD",
-    urbain = "#C0685A", route = "#B0302A", commune = "#6E5A4A", contour = "#2B2118",
+    urbain = "#C0685A", route = "#9A3B2C", commune = "#6E5A4A", contour = "#2B2118",
     foret = "#5E8F4E", courbe = "#7A5A3A", papier = "#F2E8CF", encre = "#2B2118",
     ville = "#A3242B", police = "Old Standard TT", grain = 0.025, paliers = 0, vieillissement = 0.3,
-    hachures = FALSE, lignes_eau = TRUE, arbres = FALSE, pointille = FALSE),
+    hachures = FALSE, lignes_eau = TRUE, arbres = FALSE, pointille = FALSE, ep_routes = 0.6,
+    cadre = TRUE, type_echelle = "blocs", type_nord = "fine", cadre_legende = "encre",
+    halo = 0, noms_mers = TRUE, couleur_mers = "#1D5A99"),
   # carte de Cassini (XVIIIe siècle) : relief en hachures à l'encre sur un
   # papier vieilli, forêts en petits arbres, villes en rose
   cassini = list(
@@ -82,7 +87,8 @@ styles_fond <- function() names(.styles)
     foret = "#6F7F45", courbe = "#7A5A3A", papier = "#EDE1C4", encre = "#3B2A1A",
     ville = "#3B2A1A", police = "IM FELL English", grain = 0.06, paliers = 0, vieillissement = 1,
     hachures = TRUE, lignes_eau = TRUE, arbres = TRUE, pointille = TRUE,
-    cours_eau = "rivieres", ville_rouge = "#B04A3C"),
+    cours_eau = "rivieres", ville_rouge = "#B04A3C", ep_routes = 0.7,
+    type_echelle = "ligne", type_nord = "rose", cadre_legende = "double"),
   # vue panoramique des cartes en relief américaines du début du XXe siècle :
   # vallées vertes, versants ocre et rouille, ombres rouge sombre, lacs turquoise
   panorama = list(
@@ -92,20 +98,72 @@ styles_fond <- function() names(.styles)
     urbain = "#9C7B6B", route = "#7A4A35", commune = "#7D6A58", contour = "#3B2A1A",
     foret = "#5F8456", courbe = "#7A4A35", papier = "#E8DCC0", encre = "#3B2A1A",
     ville = "#3B2A1A", teinte_ombre = "#4A1E22", police = "Crimson Text", grain = 0.018, vieillissement = 0.3,
-    paliers = 0, hachures = FALSE, lignes_eau = FALSE, arbres = FALSE, pointille = FALSE)
+    paliers = 0, hachures = FALSE, lignes_eau = FALSE, arbres = FALSE, pointille = FALSE,
+    # dernière teinte (claire) réservée aux montagnes de plus de 1500 m : pas
+    # de blanc « neige » sur les collines de Normandie
+    cime = 1500, ep_routes = 0.6, cadre = TRUE, type_echelle = "ligne", type_nord = "rose",
+    cadre_legende = "double", halo = 0),
+  # carte murale de Paul Vidal de La Blache (Armand Colin, 1890-1960) : trois
+  # aplats francs (vert < 200 m, bistre clair, bistre foncé > 500 m), mer
+  # bleu pâle unie, fleuves bleus épais et leurs noms en grandes capitales noires,
+  # villes en points noirs, lettres bâton sans halo
+  vidal = list(
+    bornes = c(0, 200, 500),
+    pal = c("#45A85E", "#F3DFCB", "#E9967A"),
+    lum = c(0.86, 0.18), transparence = 0, na = "#D3E8F3",
+    riv = "#2E6DB4", riv_principal = "#1F5DA8", eau = "#9CC8E6",
+    urbain = "#8C8C8C", route = "#8E3B2C", commune = "#555555", contour = "#111111",
+    foret = "#2F7D45", courbe = "#7A5A3A", papier = "#F6F3EA", encre = "#111111",
+    ville = "#111111", rail = "#111111", police = "PT Sans Narrow", grain = 0.01,
+    paliers = 0, vieillissement = 0.15,
+    hachures = FALSE, lignes_eau = FALSE, arbres = FALSE, pointille = FALSE,
+    cours_eau = "rivieres", ep_riv = 1.7, ep_routes = 0.5, halo = 0,
+    noms_fleuves = TRUE, villes_points = TRUE, lty_contour = "6323",
+    legende_classes = TRUE, bornes_auto = TRUE, lissage = 0.012, cadre = TRUE, type_echelle = "blocs", type_nord = "fine",
+    cadre_legende = "encre", titre_legende = "L\u00e9gende", graticule = TRUE,
+    couleur_graticule = "#3D7CC0", noms_mers = TRUE),
+  # carte d'état-major (XIXe siècle, version coloriée) : relief en hachures
+  # noires sur papier clair, bois verts, routes rouges, bâti rose, eaux bleues
+  etat_major = list(
+    pal = c("#F3EEDF", "#EFE8D6"),
+    lum = c(0.8, 0.22), transparence = 0, na = "#DCE6E4",
+    riv = "#3E7FB8", riv_principal = "#2C6BA6", eau = "#A9C9DE",
+    urbain = "#E4A6A0", route = "#C0392B", commune = "#7A6A5A", contour = "#1E1E1E",
+    foret = "#9DBF7A", courbe = "#6B5A48", papier = "#F3EEDF", encre = "#1E1E1E",
+    ville = "#1E1E1E", rail = "#1E1E1E", police = "Old Standard TT", grain = 0.02,
+    paliers = 0, vieillissement = 0.35,
+    hachures = TRUE, lignes_eau = FALSE, arbres = FALSE, pointille = FALSE,
+    cours_eau = "rivieres", ep_routes = 0.8, halo = 0.03,
+    type_echelle = "ligne", type_nord = "fine", cadre_legende = "double"),
+  # carte de nuit : terres bleu nuit à peine ombrées, routes lumineuses
+  # ambrées, eaux cyan, villes éclairées
+  nuit = list(
+    pal = c("#13233A", "#1A2E4A", "#22395A", "#2C456B"),
+    lum = c(0.55, 0.6), transparence = 0, na = "#070F1C",
+    riv = "#2FB8CC", riv_principal = "#5FE6F0", eau = "#1F8FA6",
+    urbain = "#E8B04B", route = "#FFC857", commune = "#3A4E6B", contour = "#D9E4F2",
+    foret = "#1C3A34", courbe = "#3A5577", papier = "#0B1626", encre = "#E6EEF7",
+    ville = "#FFD98A", rail = "#9FB3C8", police = "Fira Sans", ancien = FALSE, sombre = TRUE,
+    lueur = TRUE, halo = 0.1, couleur_graticule = "#2A4366")
 )
 
 # réglages qui ne sont pas des couleurs, et valeurs par défaut des styles
 # « modernes »
 .non_couleurs <- c("lum", "transparence", "police", "grain", "paliers", "hachures",
                    "lignes_eau", "arbres", "pointille", "ancien", "bornes", "cours_eau",
-                   "vieillissement")
+                   "vieillissement", "cime", "ep_riv", "ep_routes", "halo", "noms_fleuves",
+                   "villes_points", "lty_contour", "legende_classes", "lissage", "cadre", "cadre_legende", "titre_legende", "graticule", "noms_mers", "bornes_auto", "sombre", "lueur",
+                   "type_echelle", "type_nord")
 style_complet <- function(st) {
   defaut <- list(papier = "white", encre = "grey10", ville = st$encre %||% "grey10",
                  police = "", grain = 0, paliers = 0, hachures = FALSE,
                  lignes_eau = FALSE, arbres = FALSE, pointille = FALSE,
-                 vieillissement = 0, ancien = !is.null(st$papier))
+                 vieillissement = 0, ancien = !is.null(st$papier),
+                 ep_riv = 1, ep_routes = 1, lty_contour = "solid", cadre = FALSE,
+                 type_echelle = "barre", type_nord = "fleche", cadre_legende = "gris")
   for (n in names(defaut)) if (is.null(st[[n]])) st[[n]] <- defaut[[n]]
+  if (is.null(st$rail)) st$rail <- if (isTRUE(st$ancien)) st$encre else "#3A3A3A"
+  if (is.null(st$departement)) st$departement <- st$contour
   st
 }
 
@@ -186,6 +244,15 @@ ombrage <- function(mnt, exag = "auto", alt_lim = NULL) {
 # Image du relief : teinte hypsométrique x ombrage multidirectionnel
 image_relief <- function(mnt, st, transparence, exag = "auto") {
   mnt[mnt < -50] <- NA
+  if ((st$lissage %||% 0) > 0) {
+    # relief généralisé (cartes murales) : moyenne sur une maille plus
+    # grossière puis retour à la grille d'origine, mer et trous inchangés
+    fa <- max(2, round(max(terra::ncol(mnt), terra::nrow(mnt)) * st$lissage))
+    gros <- terra::aggregate(mnt, fact = fa, fun = "mean", na.rm = TRUE)
+    lisse <- terra::resample(gros, mnt, method = "cubicspline")
+    lisse[is.na(mnt)] <- NA
+    mnt <- terra::cover(lisse, mnt)
+  }
   q <- terra::global(mnt, function(v) stats::quantile(v, c(0.01, 0.99), na.rm = TRUE))
   alt_lim <- as.numeric(q)
   if (!all(is.finite(alt_lim)) || diff(alt_lim) < 1) alt_lim <- c(0, 100)
@@ -240,10 +307,12 @@ longueur_echelle <- function(largeur_m, taille = 1) {
 
 echelle_nord <- function(bb, long_km, echelle = TRUE, nord = TRUE,
                          fond_echelle = TRUE, taille = 1, nord_gauche = FALSE,
-                         echelle_droite = FALSE, police = "", papier = "white", encre = "black") {
+                         echelle_droite = FALSE, police = "", papier = "white", encre = "black",
+                         type_echelle = "barre", type_nord = "fleche") {
   dx <- bb[["xmax"]] - bb[["xmin"]]; dy <- bb[["ymax"]] - bb[["ymin"]]
   d  <- min(dx, dy)
   out <- list()
+  ann <- function(...) ggplot2::annotate(...)
   if (echelle) {
     # barre d'échelle en bas à gauche (à droite si la légende y est), sur
     # un cartouche blanc
@@ -252,32 +321,143 @@ echelle_nord <- function(bb, long_km, echelle = TRUE, nord = TRUE,
       bb[["xmin"]] + 0.04 * dx
     y0 <- bb[["ymin"]] + 0.04 * dy
     if (fond_echelle)
-      out <- c(out, list(ggplot2::annotate(
+      out <- c(out, list(ann(
         "rect", xmin = x0 - 0.025 * d * taille, xmax = x0 + L + 0.10 * d * taille,
         ymin = y0 - 0.025 * d * taille, ymax = y0 + 4.6 * h,
-        fill = papier, alpha = 0.85, colour = "grey60", linewidth = 0.2)))
-    out <- c(out, list(
-      ggplot2::annotate("rect", xmin = x0 + c(0, L / 2), xmax = x0 + c(L / 2, L),
-                        ymin = y0, ymax = y0 + h, fill = c(encre, papier),
-                        colour = encre, linewidth = 0.3),
-      ggplot2::annotate("text", x = x0 + c(0, L), y = y0 + 2.9 * h,
-                        label = c("0", paste(format(long_km), "km")),
-                        size = 3.2 * taille, fontface = "bold", hjust = c(0.5, 0.35),
-                        family = police, colour = encre)))
+        fill = papier, alpha = 0.85,
+        colour = if (type_echelle == "barre") "grey60" else encre,
+        linewidth = if (type_echelle == "barre") 0.2 else 0.25)))
+    lab_km <- paste(format(long_km), "km")
+    out <- c(out, switch(type_echelle,
+      # cartes murales : barre divisée en blocs alternés, demi-blocs au début
+      blocs = {
+        bx <- c(0, 0.125, 0.25, 0.5, 0.75, 1) * L
+        list(ann("rect", xmin = x0 + bx[-6], xmax = x0 + bx[-1], ymin = y0, ymax = y0 + 0.8 * h,
+                 fill = rep(c(encre, papier), 3)[1:5], colour = encre, linewidth = 0.3),
+             ann("text", x = x0 + c(0, L / 2, L), y = y0 + 2.6 * h,
+                 label = c("0", format(long_km / 2), lab_km), size = 3 * taille,
+                 hjust = c(0.5, 0.5, 0.35), family = police, colour = encre))
+      },
+      # gravure : ligne fine graduée, chiffres en italique
+      ligne = {
+        tk <- seq(0, L, length.out = 6)
+        list(ann("segment", x = x0, xend = x0 + L, y = y0 + 0.4 * h, yend = y0 + 0.4 * h,
+                 colour = encre, linewidth = 0.45),
+             ann("segment", x = x0 + tk, xend = x0 + tk, y = y0 + 0.4 * h,
+                 yend = y0 + 0.4 * h + ifelse(seq_along(tk) %in% c(1, 6), 0.9, 0.5) * h,
+                 colour = encre, linewidth = 0.35),
+             ann("text", x = x0 + c(0, L), y = y0 + 2.6 * h, label = c("0", lab_km),
+                 size = 3 * taille, fontface = "italic", hjust = c(0.5, 0.35),
+                 family = police, colour = encre))
+      },
+      list(ann("rect", xmin = x0 + c(0, L / 2), xmax = x0 + c(L / 2, L),
+               ymin = y0, ymax = y0 + h, fill = c(encre, papier),
+               colour = encre, linewidth = 0.3),
+           ann("text", x = x0 + c(0, L), y = y0 + 2.9 * h,
+               label = c("0", lab_km), size = 3.2 * taille, fontface = "bold",
+               hjust = c(0.5, 0.35), family = police, colour = encre))))
   }
   if (nord) {
-    # flèche du nord en haut à droite
     fl <- 0.05 * d
     fx <- if (nord_gauche) bb[["xmin"]] + 0.05 * dx else bb[["xmax"]] - 0.05 * dx
     fy <- bb[["ymax"]] - 0.05 * dy - 1.4 * fl
-    out <- c(out, list(
-      ggplot2::annotate("polygon", x = fx + c(-0.35, 0, 0.35, 0) * fl * 0.6,
-                        y = fy + c(0, fl, 0, 0.3 * fl), fill = encre,
-                        colour = papier, linewidth = 0.3),
-      ggplot2::annotate("text", x = fx, y = fy + fl * 1.3, label = "N",
-                        fontface = "bold", size = 3.4, family = police, colour = encre)))
+    out <- c(out, switch(type_nord,
+      # rose des vents fine : quatre grandes pointes, quatre petites, chaque
+      # pointe moitié encre, moitié papier, comme sur les cartes gravées
+      rose = {
+        r <- 0.5 * fl; cy <- fy + 0.5 * fl
+        pointe <- function(a, long, larg, id) {
+          ux <- cos(a); uy <- sin(a); vx <- -uy; vy <- ux
+          rbind(data.frame(x = fx + c(0, long * ux, larg * vx), y = cy + c(0, long * uy, larg * vy),
+                           id = paste0(id, "a"), f = "encre"),
+                data.frame(x = fx + c(0, long * ux, -larg * vx), y = cy + c(0, long * uy, -larg * vy),
+                           id = paste0(id, "b"), f = "papier"))
+        }
+        pts <- rbind(
+          do.call(rbind, lapply(0:3, function(i) pointe(pi / 4 + i * pi / 2, 0.55 * r, 0.12 * r, paste0("p", i)))),
+          do.call(rbind, lapply(0:3, function(i) pointe(pi / 2 + i * pi / 2, r, 0.18 * r, paste0("g", i)))))
+        list(ann("path", x = fx + 0.3 * r * cos(seq(0, 2 * pi, length.out = 60)),
+                 y = cy + 0.3 * r * sin(seq(0, 2 * pi, length.out = 60)),
+                 colour = encre, linewidth = 0.25),
+             # deux couches à couleur fixe : aucune échelle de remplissage
+             # ajoutée, qui gênerait les cartes choroplèthes de l'utilisateur
+             ggplot2::geom_polygon(data = pts[pts$f == "encre", ], ggplot2::aes(x, y, group = id),
+                                   fill = encre, colour = encre, linewidth = 0.2,
+                                   inherit.aes = FALSE),
+             ggplot2::geom_polygon(data = pts[pts$f == "papier", ], ggplot2::aes(x, y, group = id),
+                                   fill = papier, colour = encre, linewidth = 0.2,
+                                   inherit.aes = FALSE),
+             ann("text", x = fx, y = cy + r * 1.3, label = "N", size = 3.2,
+                 fontface = "italic", family = police, colour = encre))
+      },
+      # flèche fine : un trait, une demi-pointe pleine, un N
+      fine = list(
+        ann("segment", x = fx, xend = fx, y = fy, yend = fy + fl, colour = encre,
+            linewidth = 0.4),
+        ann("polygon", x = fx + c(0, 0, -0.22) * fl, y = fy + c(1, 0.55, 0.55) * fl,
+            fill = encre, colour = encre, linewidth = 0.2),
+        ann("polygon", x = fx + c(0, 0, 0.22) * fl, y = fy + c(1, 0.55, 0.55) * fl,
+            fill = papier, colour = encre, linewidth = 0.2),
+        ann("text", x = fx, y = fy + fl * 1.3, label = "N", fontface = "bold", size = 3.2,
+            family = police, colour = encre)),
+      list(
+        ann("polygon", x = fx + c(-0.35, 0, 0.35, 0) * fl * 0.6,
+            y = fy + c(0, fl, 0, 0.3 * fl), fill = encre, colour = papier, linewidth = 0.3),
+        ann("text", x = fx, y = fy + fl * 1.3, label = "N", fontface = "bold", size = 3.4,
+            family = police, colour = encre))))
   }
   out
+}
+
+# Cadre gradué : une bande de segments alternés encre / papier le long des
+# bords, un segment par intervalle rond de longitude (en haut et en bas) ou
+# de latitude (à gauche et à droite), comme sur les cartes imprimées
+cadre_gradue <- function(bb, encre = "black", papier = "white", largeur = 0.009) {
+  dx <- bb[["xmax"]] - bb[["xmin"]]; dy <- bb[["ymax"]] - bb[["ymin"]]
+  w <- largeur * min(dx, dy)
+  crs <- sf::st_crs(bb)
+  if (is.na(crs)) return(list())
+  t <- seq(0, 1, length.out = 400)
+  bords <- list(
+    bas = cbind(bb[["xmin"]] + t * dx, bb[["ymin"]]),
+    haut = cbind(bb[["xmin"]] + t * dx, bb[["ymax"]]),
+    gauche = cbind(bb[["xmin"]], bb[["ymin"]] + t * dy),
+    droite = cbind(bb[["xmax"]], bb[["ymin"]] + t * dy))
+  ll <- lapply(bords, function(m) tryCatch(sf::sf_project(crs$wkt, "EPSG:4326", m),
+                                          error = function(e) NULL))
+  if (any(vapply(ll, is.null, logical(1)))) return(list())
+  pas_possibles <- c(5, 2, 1, 1 / 2, 1 / 3, 1 / 4, 1 / 6, 1 / 12, 1 / 20, 1 / 30, 1 / 60)
+  etendue <- diff(range(ll$bas[, 1]))
+  pas <- pas_possibles[which(etendue / pas_possibles >= 5)[1]]
+  if (is.na(pas)) pas <- 1 / 60
+  rects <- list()
+  for (b in names(bords)) {
+    v <- ll[[b]][, if (b %in% c("bas", "haut")) 1 else 2]
+    if (any(!is.finite(v))) next
+    k <- seq(ceiling(min(v) / pas), floor(max(v) / pas))
+    tc <- if (length(k)) stats::approx(v, t, k * pas, ties = mean)$y else numeric(0)
+    tb <- sort(unique(c(0, tc, 1)))
+    milieu <- stats::approx(t, v, (tb[-1] + tb[-length(tb)]) / 2, ties = mean)$y
+    noir <- floor(milieu / pas) %% 2 == 0
+    if (b %in% c("bas", "haut")) {
+      y0 <- if (b == "bas") bb[["ymin"]] else bb[["ymax"]] - w
+      rects[[b]] <- data.frame(xmin = bb[["xmin"]] + tb[-length(tb)] * dx,
+                               xmax = bb[["xmin"]] + tb[-1] * dx,
+                               ymin = y0, ymax = y0 + w, noir = noir)
+    } else {
+      x0 <- if (b == "gauche") bb[["xmin"]] else bb[["xmax"]] - w
+      rects[[b]] <- data.frame(xmin = x0, xmax = x0 + w,
+                               ymin = bb[["ymin"]] + tb[-length(tb)] * dy,
+                               ymax = bb[["ymin"]] + tb[-1] * dy, noir = noir)
+    }
+  }
+  r <- do.call(rbind, rects)
+  if (is.null(r)) return(list())
+  list(ggplot2::annotate("rect", xmin = r$xmin, xmax = r$xmax, ymin = r$ymin, ymax = r$ymax,
+                         fill = ifelse(r$noir, encre, papier), colour = NA),
+       ggplot2::annotate("rect", xmin = bb[["xmin"]] + w, xmax = bb[["xmax"]] - w,
+                         ymin = bb[["ymin"]] + w, ymax = bb[["ymax"]] - w,
+                         fill = NA, colour = encre, linewidth = 0.25))
 }
 
 # Retire les tronçons de cours d'eau en mer (estuaires, chenaux saisis au-delà
@@ -313,7 +493,7 @@ hors_mer <- function(x, mnt) {
 # utiliser fill / colour pour vos propres données sans conflit)
 legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 1,
                          police = "", papier = "white", encre = "grey10",
-                         ville = "grey10") {
+                         ville = "grey10", cadre = "gris", titre = NULL) {
   # f agrandit ou réduit toute la légende (texte, symboles, marges) en
   # gardant ses proportions
   taille <- taille * f
@@ -330,18 +510,32 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
                            "points", valueOnly = TRUE), numeric(1))))
   W <- (10 + 22 + 6 + 8) * f + larg_txt               # points
   H_alt <- if (!is.null(alt)) 3.2 * taille + 6 * f else 0
-  H <- 12 * f + n * 1.25 * taille + H_alt
+  H_titre <- if (!is.null(titre)) 1.6 * taille else 0
+  H <- 12 * f + n * 1.25 * taille + H_alt + H_titre
   just <- switch(pos, "bas-droite" = c(1, 0), "bas-gauche" = c(0, 0),
                  "haut-droite" = c(1, 1), "haut-gauche" = c(0, 1))
   vp <- grid::viewport(x = grid::unit(just[1], "npc") + pt(if (just[1] == 1) -6 else 6),
                        y = grid::unit(just[2], "npc") + pt(if (just[2] == 1) -6 else 6),
                        width = grid::unit(W, "points"), height = grid::unit(H, "points"),
                        just = just)
-  enf <- list(grid::rectGrob(gp = grid::gpar(fill = grDevices::adjustcolor(papier, 0.88),
-                                             col = "grey60", lwd = 0.5 * f)))
+  # cartouche selon le style : filet gris (modernes), filet d'encre (cartes
+  # murales), double filet d'encre (cartes gravées)
+  enf <- list(grid::rectGrob(gp = grid::gpar(
+    fill = grDevices::adjustcolor(papier, if (cadre == "gris") 0.88 else 0.94),
+    col = if (cadre == "gris") "grey60" else encre,
+    lwd = (if (cadre == "gris") 0.5 else if (cadre == "double") 1.1 else 0.8) * f)))
+  if (cadre == "double")
+    enf <- c(enf, list(grid::rectGrob(width = grid::unit(1, "npc") - pt(5),
+                                      height = grid::unit(1, "npc") - pt(5),
+                                      gp = grid::gpar(fill = NA, col = encre, lwd = 0.35 * f))))
+  if (!is.null(titre))
+    enf <- c(enf, list(grid::textGrob(titre, grid::unit(0.5, "npc"),
+                                      grid::unit(H - 5 * f - 0.7 * taille, "points"),
+                                      gp = grid::gpar(fontsize = taille * 1.15, fontface = "bold",
+                                                      col = encre, fontfamily = police))))
   for (k in seq_len(n)) {
     it <- items[[k]]
-    y <- grid::unit(H - 6 * f - (k - 0.5) * 1.25 * taille, "points")
+    y <- grid::unit(H - 6 * f - H_titre - (k - 0.5) * 1.25 * taille, "points")
     xs <- pt(c(10, 32))
     g <- switch(it$type,
       ligne = grid::segmentsGrob(xs[1], y, xs[2], y,
@@ -354,7 +548,7 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
                                gp = grid::gpar(col = ville, fill = papier, lwd = f)),
       carre = grid::pointsGrob(pt(21), y, pch = 22, size = pt(6),
                                gp = grid::gpar(col = papier, fill = ville, lwd = 0.6 * f)),
-      rond_plein = grid::pointsGrob(pt(21), y, pch = 21, size = pt(5.5),
+      rond_plein = grid::pointsGrob(pt(21), y, pch = 21, size = pt(it$taille %||% 5.5),
                                     gp = grid::gpar(col = papier, fill = ville, lwd = 0.6 * f)),
       carre_rouge = grid::pointsGrob(pt(21), y, pch = 22, size = pt(6),
                                      gp = grid::gpar(col = encre, fill = it$fill, lwd = 0.5 * f)),
@@ -368,6 +562,14 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
           list(grid::segmentsGrob(gx(ic$traits$x0), gy(ic$traits$y0), gx(ic$traits$x1),
                                   gy(ic$traits$y1), gp = grid::gpar(col = encre, lwd = 0.6 * f))))))
       },
+      voie_ferree = if (isTRUE(it$ancien)) grid::gTree(children = grid::gList(
+        grid::segmentsGrob(xs[1], y, xs[2], y, gp = grid::gpar(col = it$col, lwd = lw(0.3))),
+        grid::segmentsGrob(pt(seq(13, 29, by = 4)), y - pt(2.2), pt(seq(13, 29, by = 4)),
+                           y + pt(2.2), gp = grid::gpar(col = it$col, lwd = lw(0.25))))) else
+        grid::gTree(children = grid::gList(
+          grid::segmentsGrob(xs[1], y, xs[2], y, gp = grid::gpar(col = it$col, lwd = lw(0.6))),
+          grid::segmentsGrob(xs[1], y, xs[2], y, gp = grid::gpar(col = "white", lwd = lw(0.3),
+                                                                 lty = "22")))),
       triangle = grid::pointsGrob(pt(21), y, pch = 24, size = pt(5),
                                   gp = grid::gpar(col = papier, fill = encre, lwd = 0.6 * f)))
     enf <- c(enf, list(g, grid::textGrob(it$label, pt(38), y, just = "left",
@@ -411,7 +613,14 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   papier vieilli, forêts en petits arbres, villes pointillées ; plus beau
 #'   avec `vegetation = TRUE` et `urbain = TRUE` dans [get_carto()]) et
 #'   `"panorama"` (cartes en relief du début du XXe siècle : vallées vertes,
-#'   versants ocre et rouille, ombres rouge sombre).
+#'   versants ocre et rouille, ombres rouge sombre) et `"vidal"` (carte
+#'   murale de Vidal de La Blache : vert sous 200 m, bistre clair jusqu'à
+#'   500 m, bistre foncé au-dessus ; bornes abaissées à des valeurs rondes
+#'   sur un territoire plus bas, pour que la plaine ne soit pas toute verte ; fleuves bleus épais et leurs noms en
+#'   grandes capitales, villes en points noirs), `"etat_major"` (carte
+#'   d'état-major du XIXe siècle : hachures noires, bois verts, routes
+#'   rouges, bâti rose) et `"nuit"` (bleu nuit, routes lumineuses, eaux
+#'   cyan ; plus beau avec `routes = TRUE` et `urbain = TRUE`).
 #' @param transparence Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
 #'   très pâle). Par défaut, celle du style.
 #' @param masque Hors de la zone : `"voile"` (légèrement blanchi),
@@ -427,6 +636,20 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   `taille_echelle` au plus près. Avec `echelle = 10`, la longueur est
 #'   imposée et seul le reste change de taille.
 #' @param nord Flèche du nord.
+#' @param cadre Cadre gradué autour de la carte : bande de segments
+#'   alternés noirs et blancs, un segment par intervalle rond de longitude
+#'   ou de latitude (degrés ou minutes, selon l'étendue). Par défaut
+#'   (`NULL`), celui du style : oui pour `"ecole"`, `"panorama"` et
+#'   `"vidal"`. L'échelle et la flèche du nord suivent aussi le style :
+#'   barre divisée en blocs (école, vidal), ligne graduée (cassini,
+#'   panorama), rose des vents (cassini, panorama), flèche fine (école,
+#'   vidal).
+#' @param graticule Parallèles et méridiens en traits fins (degrés ou
+#'   fractions de degré ronds). Par défaut (`NULL`), celui du style : oui
+#'   pour `"vidal"`, en bleu fin. Couleur : `couleurs = list(couleur_graticule = ...)`.
+#' @param mers Écrire le nom des mers et golfes (« MANCHE », « Baie de
+#'   Seine »…) au large, là où la carte montre la mer. Par défaut (`NULL`),
+#'   selon le style : oui pour `"vidal"` et `"ecole"`.
 #' @param fond_echelle Cartouche blanc sous la barre d'échelle, pour la
 #'   rendre lisible sur le relief.
 #' @param legende Légende dans la carte (couches présentes et altitudes).
@@ -458,7 +681,8 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   remplacent celles du style, par exemple `list(urbain = "#E8A87C",
 #'   route = "black")`. Éléments : `urbain`, `route`, `riv` (cours d'eau),
 #'   `riv_principal`, `eau` (plans d'eau), `foret`, `courbe`, `commune`,
-#'   `contour` (limite de la zone), `na` (mer et hors MNT), `pal` (palette
+#'   `contour` (limite de la zone), `departement`, `rail` (voies ferrées),
+#'   `na` (mer et hors MNT), `pal` (palette
 #'   des altitudes, plusieurs couleurs). Voir [couleurs_style()].
 #' @param cours_eau Cours d'eau dessinés : `"tous"` (par défaut),
 #'   `"rivieres"` (sans les ruisseaux) ou `"principaux"`. Le style
@@ -500,7 +724,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                       exporter = NULL, largeur_cm = 16, dpi = 300,
                       couleurs = NULL, cours_eau = c("tous", "rivieres", "principaux"),
                       px_max = 1500, source = TRUE, vieillissement = NULL,
-                      pliures = FALSE) {
+                      pliures = FALSE, cadre = NULL, graticule = NULL, mers = NULL) {
   if (!inherits(fond, "fondcarto"))
     stop("fond doit venir de get_carto().", call. = FALSE)
   style <- match.arg(style, names(.styles))
@@ -574,10 +798,22 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       if (fa > 1) m <- terra::aggregate(m, fact = fa, fun = "mean", na.rm = TRUE)
     }
     if (masque == "blanc") m <- terra::mask(m, terra::vect(zone_m))
+    if (isTRUE(st$bornes_auto) && !is.null(st$bornes))
+      st$bornes <- bornes_territoire(m, st$bornes)
+    if (!is.null(st$cime) && is.null(st$bornes) && length(st$pal) > 2) {
+      # relief modeste : la teinte la plus claire (sommets) est remplacée par
+      # un mélange avec la précédente, sans blanc sur les collines
+      hi <- as.numeric(terra::global(m, function(v)
+        stats::quantile(v, 0.99, na.rm = TRUE)))
+      if (is.finite(hi) && hi < st$cime) {
+        n_p <- length(st$pal)
+        st$pal[n_p] <- grDevices::colorRampPalette(st$pal[(n_p - 1):n_p])(3)[2]
+      }
+    }
     # l'image du relief (ombrage compris) est gardée en mémoire : redessiner
     # la même carte (autre titre, autres couches…) ne la recalcule pas
     cle <- paste(style, tr, format(exag), masque, terra::ncol(m), terra::nrow(m),
-                 paste(st$pal, collapse = ""), st$na,
+                 paste(st$pal, collapse = ""), paste(st$bornes, collapse = "-"), st$na,
                  paste(round(as.vector(terra::ext(m))), collapse = ","),
                  signif(sum(terra::values(m, mat = FALSE), na.rm = TRUE), 12))
     img <- if (identical(.memo$relief_cle, cle)) .memo$relief_img else {
@@ -591,7 +827,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                           byrow = TRUE)
       img[hors_zone] <- "#FFFFFF00"
     }
-    if (!style %in% c("relief", "sobre", "cassini", "panorama")) {
+    if (!style %in% c("relief", "sobre", "cassini", "panorama", "etat_major")) {
       # les couleurs sont étirées sur 1 % - 99 % des altitudes (contraste),
       # mais la légende va du vrai minimum au vrai maximum : les extrêmes
       # gardent la couleur de la borne, comme sur la carte
@@ -607,6 +843,22 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       rgbc <- grDevices::col2rgb(cols) / 255 * (st$lum[1] + st$lum[2] * 0.75)
       cols <- grDevices::rgb(pmin(rgbc[1, ], 1), pmin(rgbc[2, ], 1), pmin(rgbc[3, ], 1))
       alt <- list(lim = lim, cols = grDevices::adjustcolor(cols, alpha.f = 1 - tr))
+      if (isTRUE(st$legende_classes) && !is.null(st$bornes)) {
+        # légende en cases, comme sur les cartes murales : seulement les
+        # classes présentes sur la carte
+        b <- st$bornes; nb <- length(b)
+        presentes <- unique(pmax(1L, findInterval(seq(reel[1], reel[2], length.out = 200), b)))
+        fac <- st$lum[1] + st$lum[2] * 0.75
+        for (j in sort(presentes)) {
+          cj <- grDevices::col2rgb(st$pal[j]) / 255 * fac
+          items[[paste0("alt_c", j)]] <- list(
+            type = "surface", col = "grey30",
+            label = if (j < nb) paste0("De ", b[j], " \u00e0 ", b[j + 1], " m") else
+              paste0("Plus de ", b[j], " m"),
+            fill = grDevices::rgb(min(cj[1], 1), min(cj[2], 1), min(cj[3], 1)))
+        }
+        alt <- NULL
+      }
     }
     e <- as.vector(terra::ext(m))
     p <- p + ggplot2::annotation_raster(img, xmin = e[1], xmax = e[2],
@@ -706,6 +958,16 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     items$communes <- list(type = "ligne", label = "Limites communales",
                            col = st$commune, lw = 0.25)
   }
+  if (a_des(fond$departements)) {
+    lim_d <- limites_internes(dans(fond$departements), tol)
+    lty_d <- "42"
+    if (!is.null(lim_d)) {
+      p <- p + ggplot2::geom_sf(data = lim_d, colour = st$departement,
+                                linewidth = 0.4 * k, linetype = lty_d, alpha = 0.85)
+      items$departements <- list(type = "ligne", label = "Limites d\u00e9partementales",
+                                 col = st$departement, lw = 0.45, lty = lty_d)
+    }
+  }
   if (a_des(fond$glaciers)) {
     p <- p + ggplot2::geom_sf(data = dans(fond$glaciers), fill = "#F7FBFD",
                               colour = "#9FBFD6", linewidth = 0.12 * k,
@@ -742,29 +1004,74 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                                       principaux = "principal"), ]
     if (any(riv$classe == "principal"))
       items$riv_p <- list(type = "ligne", label = "Cours d'eau principaux",
-                          col = st$riv_principal, lw = 0.75)
+                          col = st$riv_principal, lw = 0.75 * st$ep_riv)
     if (any(riv$classe != "principal"))
       items$riv <- list(type = "ligne", label = "Autres cours d'eau",
-                        col = grDevices::adjustcolor(st$riv, 1 - tr / 2), lw = 0.4)
+                        col = grDevices::adjustcolor(st$riv, 1 - tr / 2),
+                        lw = 0.4 * st$ep_riv)
     p <- p +
       ggplot2::geom_sf(data = riv[riv$classe == "ruisseau", ], colour = st$riv,
-                       linewidth = 0.2 * k, alpha = 1 - tr) +
+                       linewidth = 0.2 * k * st$ep_riv, alpha = 1 - tr) +
       ggplot2::geom_sf(data = riv[riv$classe == "riviere", ], colour = st$riv,
-                       linewidth = 0.4 * k, alpha = 1 - tr / 2) +
+                       linewidth = 0.4 * k * st$ep_riv, alpha = 1 - tr / 2,
+                       lineend = "round") +
       ggplot2::geom_sf(data = riv[riv$classe == "principal", ],
-                       colour = st$riv_principal, linewidth = 0.75 * k,
+                       colour = st$riv_principal, linewidth = 0.75 * k * st$ep_riv,
                        lineend = "round")
+    if (isTRUE(st$noms_fleuves)) {
+      cote_f <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+      noms_fl <- noms_fleuves(dans(fond$eau_lignes), 6, cote_f, taille_villes,
+                              (bb[["xmax"]] - bb[["xmin"]]) / 160)
+    }
   }
   if (a_des(fond$routes)) {
     ro <- dans(fond$routes)
     imp <- pmin(pmax(ro$importance, 1), 6)
     epais <- c(0.5, 0.38, 0.26, 0.16, 0.11, 0.1)
+    if (isTRUE(st$lueur))                       # halo lumineux sous les routes (nuit)
+      p <- p + ggplot2::geom_sf(data = fusion(ro), colour = st$route,
+                                linewidth = 1.4 * k * st$ep_routes, alpha = 0.18)
     for (i in sort(unique(imp), decreasing = TRUE))   # grandes routes au-dessus
       p <- p + ggplot2::geom_sf(data = fusion(ro[imp == i, ]), colour = st$route,
-                                linewidth = epais[i] * k,
+                                linewidth = epais[i] * k * st$ep_routes,
                                 alpha = (1 - tr / 2) * if (i <= 2) 0.85 else 0.6)
     items$routes <- list(type = "ligne", label = "Routes principales",
-                         col = grDevices::adjustcolor(st$route, 1 - tr / 2), lw = 0.5)
+                         col = grDevices::adjustcolor(st$route, 1 - tr / 2),
+                         lw = 0.5 * st$ep_routes)
+  }
+  if (a_des(fond$voies_ferrees)) {
+    vf <- dans(fond$voies_ferrees)
+    tun <- if (is.null(vf$tunnel)) rep(FALSE, nrow(vf)) else vf$tunnel %in% TRUE
+    cote_v <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+    if (any(tun))
+      p <- p + ggplot2::geom_sf(data = fusion(vf[tun, ]), colour = st$rail,
+                                linewidth = 0.25 * k, linetype = "22", alpha = 0.8)
+    if (any(!tun)) {
+      surf <- fusion(vf[!tun, ])
+      if (isTRUE(st$ancien)) {
+        # cartes anciennes : trait noir fin barré de petites traverses
+        p <- p + ggplot2::geom_sf(data = surf, colour = st$rail, linewidth = 0.3 * k)
+        tv <- traverses(surf, cote_v / 220, cote_v / 330)
+        if (!is.null(tv))
+          p <- p + ggplot2::geom_segment(data = tv, ggplot2::aes(x = x0, y = y0, xend = x1, yend = y1),
+                                         colour = st$rail, linewidth = 0.25 * k,
+                                         inherit.aes = FALSE)
+      } else {
+        # cartes modernes : trait sombre et tirets clairs
+        p <- p +
+          ggplot2::geom_sf(data = surf, colour = st$rail, linewidth = 0.6 * k) +
+          ggplot2::geom_sf(data = surf, colour = "white", linewidth = 0.3 * k,
+                           linetype = "22")
+      }
+    }
+    items$voies_ferrees <- list(type = "voie_ferree", label = "Voies ferr\u00e9es",
+                                col = st$rail, ancien = isTRUE(st$ancien))
+  }
+  if (isTRUE(graticule %||% st$graticule)) {
+    gr_l <- graticule_lignes(bb)
+    if (!is.null(gr_l))
+      p <- p + ggplot2::geom_sf(data = gr_l, colour = st$couleur_graticule %||% "#3D7CC0",
+                                linewidth = 0.22, alpha = 0.8)
   }
   # voile hors zone, posé sur toutes les couches de fond (eau, routes…)
   if (masque == "voile") {
@@ -776,9 +1083,23 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   if (is.character(contour)) { st$contour <- contour[1]; contour <- TRUE }
   if (isTRUE(contour)) {
     p <- p +
-      ggplot2::geom_sf(data = zone, fill = NA, colour = st$papier, linewidth = 1.4 * k) +
-      ggplot2::geom_sf(data = zone, fill = NA, colour = st$contour, linewidth = 0.6 * k)
-    items$zone <- list(type = "ligne", label = zone$nom[1], col = st$contour, lw = 0.6)
+      # liseré clair sous le contour : seulement sur les styles modernes
+      ggplot2::geom_sf(data = zone, fill = NA, colour = st$papier,
+                       linewidth = if (isTRUE(st$ancien)) 0 else 1.4 * k) +
+      ggplot2::geom_sf(data = zone, fill = NA, linewidth = 0.6 * k,
+                       colour = if (st$lty_contour == "solid") st$contour else NA)
+    if (st$lty_contour != "solid") {
+      # limite en tiret-point sur terre seulement ; le long de la mer, la
+      # côte reste un trait plein et fin, comme sur les cartes murales
+      tc <- trait_cote(zone, fond$mnt, tol)
+      if (!is.null(tc$terre))
+        p <- p + ggplot2::geom_sf(data = tc$terre, colour = st$contour, linewidth = 0.6 * k,
+                                  linetype = st$lty_contour)
+      if (!is.null(tc$cote))
+        p <- p + ggplot2::geom_sf(data = tc$cote, colour = st$contour, linewidth = 0.3 * k)
+    }
+    items$zone <- list(type = "ligne", label = zone$nom[1], col = st$contour, lw = 0.6,
+                       lty = st$lty_contour)
   }
   if (villes && a_des(fond$villes) && isTRUE(st$pointille)) {
     gr <- grande_ville(fond$villes)
@@ -788,24 +1109,30 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     if (any(!gr)) items$villes <- list(type = "eglise", label = "Bourg, paroisse")
   } else if (villes && a_des(fond$villes)) {
     cat_v <- categorie_ville(fond$villes$statut, nrow(fond$villes))
+    vp_ <- isTRUE(st$villes_points)
     if (any(cat_v == "pref"))
-      items$prefectures <- list(type = "carre", label = "Pr\u00e9fecture")
+      items$prefectures <- list(type = if (vp_) "rond_plein" else "carre",
+                                label = "Pr\u00e9fecture", taille = 7)
     if (any(cat_v == "spref"))
       items$sous_prefectures <- list(type = "rond_plein", label = "Sous-pr\u00e9fecture")
     if (any(cat_v == "autre"))
-      items$villes <- list(type = "point", label = if (any(cat_v != "autre"))
+      items$villes <- list(type = if (vp_) "rond_plein" else "point",
+                           taille = 4, label = if (any(cat_v != "autre"))
         "Autre commune" else "Villes")
   }
   if (sommets && a_des(fond$sommets))
     items$sommets <- list(type = "triangle", label = "Sommets (altitude en m)")
   zone_legende <- NULL
   if (legende && (length(items) > 0 || !is.null(alt))) {
-    its <- items[intersect(c("zone", "villes_rouges", "prefectures", "sous_prefectures", "villes", "sommets",
+    its <- items[intersect(c("zone", "departements", "villes_rouges", "prefectures",
+                             "sous_prefectures", "villes", "sommets",
                              "riv_p", "riv", "surfaces", "glaciers", "vegetation",
-                             "urbain", "routes", "courbes", "communes", "iris"), names(items))]
+                             "urbain", "routes", "voies_ferrees", "courbes", "communes", "iris",
+                             sort(grep("^alt_c", names(items), value = TRUE))),
+                           names(items))]
     lg <- legende_grob(its, alt, pos = "bas-droite", f = taille_legende * 1.03,
                        police = st$police, papier = st$papier, encre = st$encre,
-                       ville = st$ville)
+                       ville = st$ville, cadre = st$cadre_legende, titre = st$titre_legende)
     # emprise approximative de la légende en coordonnées carte, pour une carte
     # de 16 cm de large (largeur d'export par défaut)
     u <- (bb[["xmax"]] - bb[["xmin"]]) / 453
@@ -838,7 +1165,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     if (pos_legende != "bas-droite")
       lg <- legende_grob(its, alt, pos = pos_legende, f = taille_legende * 1.03,
                          police = st$police, papier = st$papier, encre = st$encre,
-                         ville = st$ville)
+                         ville = st$ville, cadre = st$cadre_legende, titre = st$titre_legende)
     p <- p + habillage(list(ggplot2::annotation_custom(
       lg, xmin = bb[["xmin"]], xmax = bb[["xmax"]], ymin = bb[["ymin"]], ymax = bb[["ymax"]])))
     zone_legende <- boite(pos_legende)
@@ -848,8 +1175,11 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     longueur_echelle(bb[["xmax"]] - bb[["xmin"]], taille_echelle * 0.8)
   echelle <- !isFALSE(echelle) && !identical(echelle, 0)
   echelle_a_droite <- !is.null(zone_legende) && identical(pos_legende, "bas-gauche")
+  if (isTRUE(cadre %||% st$cadre))
+    p <- p + habillage(cadre_gradue(bb, st$encre, st$papier))
   if (echelle || nord)
     p <- p + habillage(echelle_nord(bb, long_km, echelle = echelle, nord = nord,
+                                    type_echelle = st$type_echelle, type_nord = st$type_nord,
                                     fond_echelle = fond_echelle,
                                     taille = taille_echelle * 0.8,   # 1 = taille par défaut
                                     # légende en haut à droite : le nord passe à gauche
@@ -857,7 +1187,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                                     # légende en bas à gauche : l'échelle passe à droite
                                     echelle_droite = echelle_a_droite,
                                     police = st$police, papier = st$papier,
-                                    encre = if (isTRUE(st$ancien)) st$encre else "black"))
+                                    encre = if (isTRUE(st$ancien) || isTRUE(st$sombre))
+                                      st$encre else "black"))
 
   # points hors des cartouches (échelle, légende), pour que leurs étiquettes
   # restent lisibles
@@ -897,7 +1228,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
         data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
         size = df$taille, colour = df$coul,
         # halo clair autour des lettres (très fin sur les cartes anciennes)
-        bg.colour = st$papier, bg.r = if (isTRUE(st$ancien)) 0.07 else 0.15,
+        bg.colour = if (identical(st$halo, 0)) NA else st$papier,
+        bg.r = st$halo %||% if (isTRUE(st$ancien)) 0.03 else 0.15,
         family = st$police,
         seed = 1, box.padding = 0.3, point.size = 1.6,
         # pas de trait de rappel sur les cartes anciennes
@@ -1003,6 +1335,15 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                        gras = ifelse(v$rang <= 3 | cat_v == "pref", "bold", "plain"))
       # préfecture : carré plein ; sous-préfecture : rond plein ; autres : rond blanc
       a <- cat_v == "autre"
+      if (isTRUE(st$villes_points)) {
+        # cartes murales : toutes les villes en points noirs, de taille selon
+        # leur rang administratif
+        tp <- ifelse(cat_v == "pref", 2.7, ifelse(cat_v == "spref", 2.1, 1.5))
+        p <- p + ggplot2::geom_point(data = vd, ggplot2::aes(X, Y), shape = 21,
+                                     fill = st$ville, colour = st$papier, size = tp,
+                                     stroke = 0.3, inherit.aes = FALSE)
+        a <- rep(FALSE, length(a)); cat_v[] <- "autre_vp"
+      }
       if (any(a))
         p <- p + ggplot2::geom_point(data = vd[a, ], ggplot2::aes(X, Y), shape = 21,
                                      fill = st$papier, colour = st$ville, size = 1.6,
@@ -1022,9 +1363,42 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       # plus grandes villes, mais d'une encre plus soutenue pour rester lisibles
       sec <- vd$gras != "bold"
       vd$taille <- ifelse(sec, taille_villes * 0.85, taille_villes)
-      vd$coul <- ifelse(sec, encre_foncee(st$encre), st$encre)
+      vd$coul <- ifelse(sec, if (isTRUE(st$sombre)) st$encre else encre_foncee(st$encre),
+                        st$encre)
       p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
     }
+  }
+  if (isTRUE(mers %||% st$noms_mers) && masque != "blanc") {
+    nm <- tryCatch(noms_mers(bb, fond$mnt), error = function(e) NULL)
+    if (!is.null(nm) && nrow(nm) > 0) {
+      nm$taille <- taille_villes * ifelse(nm$grand, 1.5, 1.05)
+      p <- p + ggplot2::geom_text(
+        data = nm, ggplot2::aes(X, Y, label = nom),
+        size = nm$taille, fontface = ifelse(nm$grand, "bold", "italic"),
+        family = st$police, colour = st$couleur_mers %||% st$encre, alpha = 0.9,
+        inherit.aes = FALSE)
+      if (requireNamespace("ggrepel", quietly = TRUE)) {
+        u_mm <- (bb[["xmax"]] - bb[["xmin"]]) / 160
+        lab[[length(lab) + 1]] <- do.call(rbind, lapply(seq_len(nrow(nm)), function(i) {
+          demi <- nchar(nm$nom[i]) * nm$taille[i] * 0.3 * u_mm
+          data.frame(nom = "", X = nm$X[i] + seq(-demi, demi, length.out = 7), Y = nm$Y[i],
+                     gras = "plain", taille = taille_villes, coul = st$encre, vj = 0)
+        }))
+      }
+    }
+  }
+  if (exists("noms_fl", inherits = FALSE) && !is.null(noms_fl) && nrow(noms_fl) > 0) {
+    # noms des fleuves en grandes capitales, lettre par lettre le long de
+    # leur cours ; des points sans texte sous chaque lettre écartent les
+    # noms des villes
+    p <- p + ggplot2::geom_text(
+      data = noms_fl, ggplot2::aes(X, Y, label = nom, angle = angle),
+      size = noms_fl$taille, fontface = "bold", family = st$police, colour = st$encre,
+      alpha = 0.92, inherit.aes = FALSE)
+    if (requireNamespace("ggrepel", quietly = TRUE))
+      lab[[length(lab) + 1]] <- data.frame(nom = "", X = noms_fl$X, Y = noms_fl$Y,
+                                           gras = "plain", taille = taille_villes,
+                                           coul = st$encre, vj = 0)
   }
   if (length(lab) > 0) p <- poser_etiquettes(p, do.call(rbind, lab))
 
@@ -1076,6 +1450,16 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                                          colour = st$encre, margin = ggplot2::margin(b = 5)),
       plot.caption = ggplot2::element_text(size = 6.5, colour = st$encre, face = "italic",
                                            hjust = 1, margin = ggplot2::margin(t = 3)))
+  if (isTRUE(st$sombre))
+    # style sombre : fond de page et textes assortis
+    p <- p + ggplot2::theme(
+      plot.background = ggplot2::element_rect(fill = st$papier, colour = NA),
+      plot.margin = ggplot2::margin(7, 7, 5, 7),
+      panel.border = ggplot2::element_rect(fill = NA, colour = st$commune, linewidth = 0.6),
+      plot.title = ggplot2::element_text(face = "bold", hjust = 0.5, colour = st$encre,
+                                         margin = ggplot2::margin(b = 4)),
+      plot.caption = ggplot2::element_text(size = 6.5, colour = st$rail, hjust = 1,
+                                           margin = ggplot2::margin(t = 3)))
   # proportions et nom de la zone, gardés pour exporter_carte()
   p$fondcarto <- list(ratio = as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
                                            (bb[["xmax"]] - bb[["xmin"]])),
@@ -1412,8 +1796,8 @@ exporter_gpkg <- function(fond, fichier = NULL, style = "couleur", exag = "auto"
   if (!grepl("\\.gpkg$", fichier, ignore.case = TRUE)) fichier <- paste0(fichier, ".gpkg")
   dir.create(dirname(fichier), recursive = TRUE, showWarnings = FALSE)
   if (file.exists(fichier)) unlink(fichier)
-  couches <- c("zone", "communes", "iris", "eau_lignes", "eau_surfaces", "glaciers", "urbain",
-               "routes", "villes", "sommets")
+  couches <- c("zone", "communes", "departements", "iris", "eau_lignes", "eau_surfaces",
+               "glaciers", "urbain", "routes", "voies_ferrees", "villes", "sommets")
   ecrites <- character(0)
   emprise <- sf::st_sf(nom = "emprise", geometry = sf::st_as_sfc(fond$emprise))
   sf::st_write(emprise, fichier, layer = "emprise", quiet = TRUE)
@@ -1481,9 +1865,9 @@ sources_ign <- function(fond) {
   a <- function(n) !is.null(fond[[n]]) && (inherits(fond[[n]], "SpatRaster") || nrow(fond[[n]]) > 0)
   ign <- c(if (a("mnt") || a("courbes")) "RGE ALTI",
            if (any(vapply(c("eau_lignes", "eau_surfaces", "glaciers", "urbain", "routes",
-                            "sommets", "vegetation"), a, logical(1)))) "BD TOPO",
+                            "voies_ferrees", "sommets", "vegetation"), a, logical(1)))) "BD TOPO",
            if (a("iris")) "Contours IRIS",
-           if (a("communes") || a("villes") ||
+           if (a("communes") || a("villes") || a("departements") ||
                isTRUE(fond$zone$type[1] %in% c("departement", "region", "commune")))
              "ADMIN EXPRESS")
   annee <- format(fond$infos$date %||% Sys.Date(), "%Y")
@@ -1498,4 +1882,200 @@ sources_ign <- function(fond) {
 encre_foncee <- function(col, f = 0.35) {
   m <- grDevices::col2rgb(col) * (1 - f)
   grDevices::rgb(m[1, ], m[2, ], m[3, ], maxColorValue = 255)
+}
+
+# Limites entre polygones voisins (départements) : les contours sans les
+# côtes ni le bord extérieur de l'ensemble
+limites_internes <- function(x, tol) {
+  if (is.null(x) || nrow(x) < 2) return(NULL)
+  tryCatch({
+    g <- sf::st_make_valid(sf::st_geometry(x))
+    tout <- sf::st_union(g)
+    lignes <- sf::st_combine(sf::st_boundary(g))
+    ext <- sf::st_buffer(sf::st_boundary(tout), tol * 3)
+    res <- suppressWarnings(sf::st_difference(lignes, ext))
+    res <- suppressWarnings(sf::st_simplify(res, dTolerance = tol))
+    if (all(sf::st_is_empty(res))) NULL else sf::st_sf(geometry = res)
+  }, error = function(e) NULL)
+}
+
+# Petites traverses perpendiculaires le long des voies ferrées (cartes
+# anciennes) : un segment tous les `pas` mètres, de longueur `long`
+traverses <- function(lignes, pas, long) {
+  g <- tryCatch(sf::st_cast(sf::st_line_merge(sf::st_union(sf::st_geometry(lignes))),
+                            "LINESTRING"),
+                error = function(e) suppressWarnings(sf::st_cast(sf::st_geometry(lignes),
+                                                                 "LINESTRING")))
+  out <- lapply(g, function(l) {
+    xy <- unclass(l)[, 1:2, drop = FALSE]
+    if (nrow(xy) < 2) return(NULL)
+    d <- c(0, cumsum(sqrt(rowSums(diff(xy)^2))))
+    L <- d[length(d)]
+    if (L < pas) return(NULL)
+    s <- seq(pas / 2, L - pas / 2, by = pas)
+    x <- stats::approx(d, xy[, 1], s, ties = mean)$y
+    y <- stats::approx(d, xy[, 2], s, ties = mean)$y
+    i <- findInterval(s, d, all.inside = TRUE)
+    dx <- xy[i + 1, 1] - xy[i, 1]; dy <- xy[i + 1, 2] - xy[i, 2]
+    n <- sqrt(dx^2 + dy^2); n[n == 0] <- 1
+    px <- -dy / n * long / 2; py <- dx / n * long / 2
+    data.frame(x0 = x - px, y0 = y - py, x1 = x + px, y1 = y + py)
+  })
+  out <- do.call(rbind, out)
+  if (is.null(out) || nrow(out) == 0) NULL else out
+}
+
+# Noms des plus longs cours d'eau en grandes capitales, lettre par lettre le
+# long de leur cours (légèrement courbés, comme sur les cartes murales), posés
+# sur la partie la plus droite du cours d'eau, lisibles de gauche à droite
+# (style « vidal »). u_mm : mètres de carte par millimètre (carte de 16 cm).
+noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160) {
+  if (is.null(rl) || nrow(rl) == 0 || is.null(rl$nom)) return(NULL)
+  rl <- rl[!is.na(rl$nom) & nzchar(rl$nom) & rl$classe %in% c("principal", "riviere"), ]
+  if (nrow(rl) == 0) return(NULL)
+  lg <- tapply(as.numeric(sf::st_length(rl)), rl$nom, sum)
+  lg <- sort(lg[lg > cote / 8], decreasing = TRUE)
+  if (!length(lg)) return(NULL)
+  noms <- utils::head(names(lg), n)
+  out <- lapply(seq_along(noms), function(j) {
+    g <- sf::st_geometry(rl[rl$nom == noms[j], ])
+    l <- tryCatch(suppressWarnings(sf::st_cast(sf::st_line_merge(sf::st_union(g)), "LINESTRING")),
+                  error = function(e) NULL)
+    if (is.null(l) || !length(l)) return(NULL)
+    l <- l[which.max(as.numeric(sf::st_length(l)))]
+    xy <- sf::st_coordinates(l)[, 1:2, drop = FALSE]
+    if (nrow(xy) < 2) return(NULL)
+    d <- c(0, cumsum(sqrt(rowSums(diff(xy)^2))))
+    L <- max(d)
+    if (L <= 0) return(NULL)
+    # tracé rééchantillonné puis lissé : le nom suit les grandes courbes du
+    # cours d'eau, pas ses méandres
+    t <- seq(0, L, length.out = 600)
+    px <- stats::approx(d, xy[, 1], t, ties = mean)$y
+    py <- stats::approx(d, xy[, 2], t, ties = mean)$y
+    nom <- toupper(sub("^(la |le |les |l')", "", noms[j], ignore.case = TRUE))
+    lettres <- strsplit(nom, "")[[1]]
+    tl <- taille * pmax(1.05, 1.75 - 0.12 * (j - 1))
+    # chasse des capitales étroites, lettres un peu espacées
+    larg <- ifelse(lettres == " ", 0.45, ifelse(lettres %in% c("I", "J", "'"), 0.4, 0.68)) *
+      tl * 0.95 * u_mm
+    Ltxt <- sum(larg)
+    if (Ltxt > 0.95 * L) return(NULL)
+    fen <- max(3, round(600 * min(0.6, Ltxt * 0.6 / L)))
+    lis <- function(v) {
+      k <- stats::filter(v, rep(1 / fen, fen), sides = 2)
+      k[is.na(k)] <- v[is.na(k)]
+      as.numeric(k)
+    }
+    sx <- lis(px); sy <- lis(py)
+    # partie la plus droite, à l'écart des extrémités
+    cand <- seq(max(0.25, Ltxt / 2 / L + 0.02), min(0.75, 1 - Ltxt / 2 / L - 0.02),
+                length.out = 9)
+    if (any(!is.finite(cand)) || length(cand) < 1) return(NULL)
+    pos <- function(s) cbind(stats::approx(t, sx, s, rule = 2)$y,
+                             stats::approx(t, sy, s, rule = 2)$y)
+    droit <- vapply(cand, function(f) {
+      e <- pos(c(f * L - Ltxt / 2, f * L + Ltxt / 2))
+      sqrt(sum((e[2, ] - e[1, ])^2)) / Ltxt
+    }, numeric(1))
+    f <- cand[which.max(droit)]
+    # courbe douce : parabole ajustée au cours d'eau dans le repère de la
+    # corde du nom, avec une flèche limitée (nom « légèrement » courbé)
+    e <- pos(c(f * L - Ltxt / 2, f * L + Ltxt / 2))
+    if (e[2, 1] < e[1, 1]) e <- e[2:1, ]               # lu de gauche à droite
+    ctr <- colMeans(e)
+    th <- atan2(e[2, 2] - e[1, 2], e[2, 1] - e[1, 1])
+    dir <- c(cos(th), sin(th)); nrm <- c(-sin(th), cos(th))
+    sel <- t >= f * L - 0.6 * Ltxt & t <= f * L + 0.6 * Ltxt
+    u <- (px[sel] - ctr[1]) * dir[1] + (py[sel] - ctr[2]) * dir[2]
+    v <- (px[sel] - ctr[1]) * nrm[1] + (py[sel] - ctr[2]) * nrm[2]
+    h <- Ltxt / 2
+    cf <- if (sum(sel) >= 5) stats::coef(stats::lm(v ~ I(u^2) + u)) else c(0, 0, 0)
+    cf[is.na(cf)] <- 0
+    a2 <- max(-0.1 * Ltxt / h^2, min(0.1 * Ltxt / h^2, cf[2]))
+    b1 <- max(-0.15, min(0.15, cf[3]))
+    c0 <- max(-0.3 * Ltxt, min(0.3 * Ltxt, cf[1]))
+    uu <- seq(-1.6 * h, 1.6 * h, length.out = 800)
+    vv <- c0 + b1 * uu + a2 * uu^2
+    arc <- c(0, cumsum(sqrt(diff(uu)^2 + diff(vv)^2)))
+    arc <- arc - stats::approx(uu, arc, 0)$y
+    centres <- cumsum(larg) - larg / 2 - Ltxt / 2
+    ul <- stats::approx(arc, uu, centres, rule = 2)$y
+    # au-dessus du cours d'eau, pas sur lui : décalé d'un peu plus d'une
+    # demi-hauteur de lettre (et de la demi-épaisseur du trait)
+    vl <- c0 + b1 * ul + a2 * ul^2 + (0.5 * tl + 1.2) * u_mm
+    pt <- cbind(ctr[1] + ul * dir[1] + vl * nrm[1], ctr[2] + ul * dir[2] + vl * nrm[2])
+    ang <- (th + atan(b1 + 2 * a2 * ul)) * 180 / pi
+    data.frame(nom = lettres, X = pt[, 1], Y = pt[, 2], angle = ang, rang = j,
+               taille = tl, mot = j)
+  })
+  out <- do.call(rbind, out)
+  if (is.null(out) || nrow(out) == 0) NULL else out[out$nom != " ", ]
+}
+
+# Parallèles et méridiens ronds dans l'emprise (3 à 8 lignes environ dans
+# chaque sens), en coordonnées de la carte
+graticule_lignes <- function(bb) {
+  crs <- sf::st_crs(bb)
+  if (is.na(crs)) return(NULL)
+  tryCatch({
+    ll <- sf::st_bbox(sf::st_transform(sf::st_as_sfc(bb), 4326))
+    pas_possibles <- c(5, 2, 1, 1 / 2, 1 / 3, 1 / 4, 1 / 6, 1 / 12, 1 / 20, 1 / 30, 1 / 60)
+    choisir <- function(etendue) {
+      p <- pas_possibles[which(etendue / pas_possibles >= 3)[1]]
+      if (is.na(p)) 1 / 60 else p
+    }
+    plon <- choisir(ll[["xmax"]] - ll[["xmin"]]); plat <- choisir(ll[["ymax"]] - ll[["ymin"]])
+    lons <- seq(ceiling(ll[["xmin"]] / plon), floor(ll[["xmax"]] / plon)) * plon
+    lats <- seq(ceiling(ll[["ymin"]] / plat), floor(ll[["ymax"]] / plat)) * plat
+    ys <- seq(ll[["ymin"]] - 1, ll[["ymax"]] + 1, length.out = 100)
+    xs <- seq(ll[["xmin"]] - 1, ll[["xmax"]] + 1, length.out = 100)
+    lignes <- c(lapply(lons, function(x) sf::st_linestring(cbind(x, ys))),
+                lapply(lats, function(y) sf::st_linestring(cbind(xs, y))))
+    if (!length(lignes)) return(NULL)
+    g <- sf::st_transform(sf::st_sfc(lignes, crs = 4326), crs)
+    g <- suppressWarnings(sf::st_crop(g, bb))
+    g <- g[!sf::st_is_empty(g)]
+    if (!length(g)) NULL else sf::st_sf(geometry = g)
+  }, error = function(e) NULL)
+}
+
+# Contour d'une zone séparé en partie côtière (le long de la mer, d'après les
+# trous du MNT) et partie terrestre
+trait_cote <- function(zone, mnt, tol) {
+  bord <- sf::st_boundary(sf::st_union(sf::st_geometry(zone)))
+  if (is.null(mnt)) return(list(terre = sf::st_sf(geometry = bord), cote = NULL))
+  res <- tryCatch({
+    r <- mnt
+    f <- max(1, round(max(terra::ncol(r), terra::nrow(r)) / 500))
+    if (f > 1) r <- terra::aggregate(r, fact = f, fun = "max", na.rm = TRUE)
+    m <- terra::ifel(is.na(r), 1, NA)
+    if (all(is.na(terra::values(m, mat = FALSE)))) stop("pas de mer")
+    mer <- sf::st_as_sf(terra::as.polygons(m, dissolve = TRUE))
+    mer <- sf::st_buffer(sf::st_union(sf::st_set_crs(sf::st_geometry(mer), sf::st_crs(zone))),
+                         max(terra::res(r)) * 1.5 + tol * 3)
+    cote <- suppressWarnings(sf::st_intersection(bord, mer))
+    terre <- suppressWarnings(sf::st_difference(bord, mer))
+    list(terre = if (length(terre) && !all(sf::st_is_empty(terre))) sf::st_sf(geometry = terre),
+         cote = if (length(cote) && !all(sf::st_is_empty(cote))) sf::st_sf(geometry = cote))
+  }, error = function(e) list(terre = sf::st_sf(geometry = bord), cote = NULL))
+  res
+}
+
+# Bornes des trois teintes adaptées au territoire (style « vidal ») : les
+# bornes murales 200 et 500 m en montagne ; sur un territoire plus bas, des
+# valeurs rondes proches des 40e et 80e centiles des altitudes,
+# pour que la plaine ne soit pas verte partout
+bornes_territoire <- function(mnt, defaut = c(0, 200, 500)) {
+  q <- tryCatch(as.numeric(terra::global(mnt, function(v)
+    stats::quantile(v[v > 0], c(0.4, 0.8), na.rm = TRUE))), error = function(e) NULL)
+  if (is.null(q) || any(!is.finite(q)) || q[2] >= defaut[3]) return(defaut)
+  rond <- function(x) {
+    p <- 10^floor(log10(max(x, 1)))
+    cands <- p * c(1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
+    cands[which.min(abs(cands - x))]
+  }
+  b2 <- rond(q[1]); b3 <- rond(q[2])
+  if (b3 <= b2) b3 <- rond(b2 * 1.6)
+  c(0, b2, b3)
 }

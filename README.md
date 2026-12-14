@@ -58,6 +58,8 @@ fond <- get_carto(
   eau      = TRUE,    # cours d'eau et plans d'eau (BD TOPO)
   urbain   = FALSE,   # zones d'habitation (BD TOPO)
   routes   = FALSE,   # TRUE, ou niveaux d'importance : 3 (= 1 à 3), c(1, 2)…
+  voies_ferrees = FALSE, # voies ferrées en service (BD TOPO)
+  departements = "auto", # limites départementales (d'office sur une région)
   villes   = FALSE,   # TRUE ou un nombre : villes les plus peuplées, étiquetées
   sommets  = FALSE,   # TRUE (= 5) ou un nombre : plus hauts sommets, nom + altitude
   courbes  = FALSE,   # courbes de niveau : TRUE (équidistance auto) ou 50 (m)
@@ -85,7 +87,7 @@ plot_fond(fond, style = "publi") +
 
 | Argument | Valeurs |
 |---|---|
-| `style` | `"couleur"` (teintes d'altitude), `"publi"` (style atlas crème et sépia, discret sous vos données), `"sobre"` (gris neutre), `"relief"` (ombrage seul), `"suisse"` (relief à la Imhof), et trois styles anciens : `"ecole"` (carte murale des années 1950), `"cassini"` (hachures, papier vieilli, forêts en petits arbres) et `"panorama"` (cartes en relief du début du XXe siècle) |
+| `style` | `"couleur"` (teintes d'altitude), `"publi"` (style atlas crème et sépia, discret sous vos données), `"sobre"` (gris neutre), `"relief"` (ombrage seul), `"suisse"` (relief à la Imhof), et cinq styles anciens : `"ecole"` (carte murale des années 1950), `"cassini"` (hachures, papier vieilli, forêts en petits arbres), `"panorama"` (cartes en relief du début du XXe siècle) `"vidal"` (carte murale de Vidal de La Blache : vert, bistre clair, bistre foncé, fleuves nommés en capitales) et `"etat_major"` (hachures noires, bois verts, routes rouges) ; enfin `"nuit"` (bleu nuit, routes lumineuses) |
 | `vieillissement`, `pliures` | intensité du papier vieilli sur toute la carte (0 = aucun, 1 = cassini, jusqu’à 3 ; par défaut celui du style) ; `pliures = TRUE` ajoute des traces de pliage |
 | `masque` | `"voile"` (hors zone blanchi), `"blanc"` (rien hors zone), `"aucun"` |
 | `transparence` | 0 à 1 : éclaircit tout le fond |
@@ -96,6 +98,7 @@ plot_fond(fond, style = "publi") +
 | `echelle` | `TRUE`, `FALSE` ou une longueur en km (`echelle = 10`) |
 | `taille_echelle`, `taille_legende` | `1` par défaut ; `0.7` réduit toute l'échelle ou toute la légende en gardant ses proportions |
 | `fond_echelle`, `nord`, `contour` | `TRUE` / `FALSE` |
+| `cadre`, `graticule` | cadre gradué noir et blanc, parallèles et méridiens ; par défaut selon le style (l'échelle, le nord et la légende suivent aussi le style) |
 
 Raccourci : `carte_rapide(dep("Finistère"), communes = TRUE, style = "sobre")`.
 

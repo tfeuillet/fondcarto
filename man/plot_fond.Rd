@@ -30,7 +30,10 @@ plot_fond(
   px_max = 1500,
   source = TRUE,
   vieillissement = NULL,
-  pliures = FALSE
+  pliures = FALSE,
+  cadre = NULL,
+  graticule = NULL,
+  mers = NULL
 )
 }
 \arguments{
@@ -43,7 +46,14 @@ teintes en paliers, lignes d'eau le long des côtes), \code{"cassini"} (relief e
 papier vieilli, forêts en petits arbres, villes pointillées ; plus beau
 avec \code{vegetation = TRUE} et \code{urbain = TRUE} dans \code{\link[=get_carto]{get_carto()}}) et
 \code{"panorama"} (cartes en relief du début du XXe siècle : vallées vertes,
-versants ocre et rouille, ombres rouge sombre).}
+versants ocre et rouille, ombres rouge sombre) et \code{"vidal"} (carte
+murale de Vidal de La Blache : vert sous 200 m, bistre clair jusqu'à
+500 m, bistre foncé au-dessus ; bornes abaissées à des valeurs rondes
+sur un territoire plus bas, pour que la plaine ne soit pas toute verte ; fleuves bleus épais et leurs noms en
+grandes capitales, villes en points noirs), \code{"etat_major"} (carte
+d'état-major du XIXe siècle : hachures noires, bois verts, routes
+rouges, bâti rose) et \code{"nuit"} (bleu nuit, routes lumineuses, eaux
+cyan ; plus beau avec \code{routes = TRUE} et \code{urbain = TRUE}).}
 
 \item{transparence}{Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
 très pâle). Par défaut, celle du style.}
@@ -107,7 +117,8 @@ les proportions de la carte.}
 \item{couleurs}{Pour modifier le style choisi : une liste de couleurs qui
 remplacent celles du style, par exemple \code{list(urbain = "#E8A87C", route = "black")}. Éléments : \code{urbain}, \code{route}, \code{riv} (cours d'eau),
 \code{riv_principal}, \code{eau} (plans d'eau), \code{foret}, \code{courbe}, \code{commune},
-\code{contour} (limite de la zone), \code{na} (mer et hors MNT), \code{pal} (palette
+\code{contour} (limite de la zone), \code{departement}, \code{rail} (voies ferrées),
+\code{na} (mer et hors MNT), \code{pal} (palette
 des altitudes, plusieurs couleurs). Voir \code{\link[=couleurs_style]{couleurs_style()}}.}
 
 \item{cours_eau}{Cours d'eau dessinés : \code{"tous"} (par défaut),
@@ -136,6 +147,23 @@ Texture calculée (aucune image externe) ; même rendu à chaque appel.}
 \item{pliures}{Ajouter les traces d'une carte pliée en 3 dans la largeur et
 en 2 dans la hauteur (\code{FALSE} par défaut). Seulement avec un
 vieillissement supérieur à 0.}
+
+\item{cadre}{Cadre gradué autour de la carte : bande de segments
+alternés noirs et blancs, un segment par intervalle rond de longitude
+ou de latitude (degrés ou minutes, selon l'étendue). Par défaut
+(\code{NULL}), celui du style : oui pour \code{"ecole"}, \code{"panorama"} et
+\code{"vidal"}. L'échelle et la flèche du nord suivent aussi le style :
+barre divisée en blocs (école, vidal), ligne graduée (cassini,
+panorama), rose des vents (cassini, panorama), flèche fine (école,
+vidal).}
+
+\item{graticule}{Parallèles et méridiens en traits fins (degrés ou
+fractions de degré ronds). Par défaut (\code{NULL}), celui du style : oui
+pour \code{"vidal"}, en bleu fin. Couleur : \code{couleurs = list(couleur_graticule = ...)}.}
+
+\item{mers}{Écrire le nom des mers et golfes (« MANCHE », « Baie de
+Seine »…) au large, là où la carte montre la mer. Par défaut (\code{NULL}),
+selon le style : oui pour \code{"vidal"} et \code{"ecole"}.}
 }
 \value{
 Un objet \code{ggplot}, en Lambert-93.

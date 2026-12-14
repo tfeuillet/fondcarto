@@ -16,5 +16,8 @@ Les noms des styles.
 teintes vertes : un fond discret qui fait ressortir vos propres données.
 \item \code{"sobre"} : fond gris neutre légèrement ombré, eau gris-bleu.
 \item \code{"relief"} : ombrage seul, en niveaux de gris, bien contrasté.
+\item \code{"suisse"}, \code{"ecole"}, \code{"cassini"}, \code{"panorama"}, \code{"vidal"},
+\code{"etat_major"} : styles inspirés de cartes anciennes ; \code{"nuit"} : carte
+sombre aux routes lumineuses (voir \code{\link[=plot_fond]{plot_fond()}}).
 }
 }

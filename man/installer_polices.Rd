@@ -17,7 +17,8 @@ Télécharge (une fois, dans le cache) les polices libres (licence OFL,
 Google Fonts) des styles de \code{\link[=plot_fond]{plot_fond()}} et les déclare pour la session :
 Fira Sans (\code{"couleur"}, \code{"relief"}), Alegreya Sans (\code{"publi"}), PT Sans
 (\code{"sobre"}), Fira Sans Condensed (\code{"suisse"}), Old Standard TT (\code{"ecole"}),
-Crimson Text (\code{"panorama"}) et IM FELL English (\code{"cassini"}). C'est fait
+Crimson Text (\code{"panorama"}), PT Sans Narrow (\code{"vidal"}) et IM FELL English
+(\code{"cassini"}). C'est fait
 tout seul au premier dessin de chaque style ; cette fonction les installe
 toutes d'un coup. Pour garder les polices par défaut de R :
 \code{options(fondcarto.polices = FALSE)}.

@@ -8,7 +8,7 @@ url_wmsr <- "https://data.geopf.fr/wms-r"
 .noms_couches <- c(
   troncon_hydrographique = "cours d'eau", surface_hydrographique = "plans d'eau",
   zone_d_habitation = "zones b\u00e2ties", troncon_de_route = "routes",
-  zone_de_vegetation = "for\u00eats", detail_orographique = "sommets",
+  zone_de_vegetation = "for\u00eats", troncon_de_voie_ferree = "voies ferr\u00e9es", detail_orographique = "sommets",
   commune = "communes", departement = "d\u00e9partements", region = "r\u00e9gions",
   chef_lieu_de_commune = "chefs-lieux", contours_iris = "IRIS",
   pnr = "parcs naturels r\u00e9gionaux", parc_national = "parcs nationaux",
