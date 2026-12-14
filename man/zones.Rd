@@ -14,7 +14,7 @@ dep(x)
 
 region(x)
 
-commune(x, dep = NULL)
+commune(x, dep = NULL, voisinage = 0, agglo = FALSE)
 
 pnr(x)
 
@@ -30,6 +30,9 @@ Pour \code{pnr()} : tout ou partie du nom du parc (\code{"Chartreuse"}).}
 
 \item{dep}{Pour \code{commune()} : département (nom ou code), utile quand
 plusieurs communes portent le même nom.}
+
+\item{voisinage, agglo}{Élargir à l'intercommunalité (\code{agglo = TRUE}) et/ou
+aux communes voisines (\code{voisinage = 1}, \code{2}…) : voir \code{\link[=get_carto]{get_carto()}}.}
 
 \item{partie}{Pour \code{parc_national()} : \code{"coeur"} (le cœur du parc, par
 défaut) ou \code{"tout"} (cœur et aire d'adhésion).}

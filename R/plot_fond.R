@@ -314,11 +314,13 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
   lw <- function(x) x * f * 72.27 / 25.4              # mm ggplot -> points
   pas <- grid::unit(1.25 * taille, "points")
   n <- length(items)
-  larg_txt <- max(vapply(c(vapply(items, `[[`, "", "label"), "Altitude (m)"),
+  # largeur des textes, mesurée sur le périphérique courant (qui peut ne pas
+  # connaître la police : il en prend une autre, sans gravité)
+  larg_txt <- sans_alerte_police(max(vapply(c(vapply(items, `[[`, "", "label"), "Altitude (m)"),
                          function(t) grid::convertWidth(grid::grobWidth(
                            grid::textGrob(t, gp = grid::gpar(fontsize = taille,
                                                              fontfamily = police))),
-                           "points", valueOnly = TRUE), numeric(1)))
+                           "points", valueOnly = TRUE), numeric(1))))
   W <- (10 + 22 + 6 + 8) * f + larg_txt               # points
   H_alt <- if (!is.null(alt)) 3.2 * taille + 6 * f else 0
   H <- 12 * f + n * 1.25 * taille + H_alt
@@ -407,7 +409,9 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   très pâle). Par défaut, celle du style.
 #' @param masque Hors de la zone : `"voile"` (légèrement blanchi),
 #'   `"blanc"` (rien n'est dessiné hors de la zone) ou `"aucun"`.
-#' @param contour Dessiner le contour de la zone.
+#' @param contour Dessiner le contour de la zone (`TRUE`/`FALSE`), ou sa
+#'   couleur : `contour = "red"`. Pour les limites communales :
+#'   `couleurs = list(commune = "#555555")`.
 #' @param echelle Barre d'échelle : `TRUE` (longueur ronde choisie selon la
 #'   carte), `FALSE`, ou une longueur en km (`echelle = 10`).
 #' @param taille_echelle Agrandit (> 1) ou réduit (< 1) toute la barre
@@ -753,7 +757,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     if (length(hors) > 0)
       p <- p + ggplot2::geom_sf(data = hors, fill = st$papier, colour = NA, alpha = 0.45)
   }
-  if (contour) {
+  # contour = "red" : couleur du contour de la zone
+  if (is.character(contour)) { st$contour <- contour[1]; contour <- TRUE }
+  if (isTRUE(contour)) {
     p <- p +
       ggplot2::geom_sf(data = zone, fill = NA, colour = st$papier, linewidth = 1.4 * k) +
       ggplot2::geom_sf(data = zone, fill = NA, colour = st$contour, linewidth = 0.6 * k)
@@ -856,16 +862,24 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     if (requireNamespace("ggrepel", quietly = TRUE)) {
       p + ggrepel::geom_text_repel(
         data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
-        size = taille, colour = couleur, bg.colour = st$papier, bg.r = 0.15,
+        size = taille, colour = couleur,
+        # halo clair autour des lettres, sauf sur les cartes anciennes
+        bg.colour = if (isTRUE(st$ancien)) NA else st$papier, bg.r = 0.15,
         family = st$police,
         seed = 1, box.padding = 0.3, point.size = 1.6,
         # pas de trait de rappel sur les cartes anciennes
         min.segment.length = if (isTRUE(st$ancien)) Inf else 0.3,
         segment.colour = "grey40", segment.size = 0.25, max.overlaps = Inf,
         lineheight = 0.85, inherit.aes = FALSE)
+    } else if (isTRUE(st$ancien)) {
+      # cartes anciennes : texte nu, sans cartouche autour des noms
+      p + ggplot2::geom_text(
+        data = df[nzchar(df$nom), ], ggplot2::aes(X, Y, label = nom, fontface = gras),
+        size = taille, colour = couleur, family = st$police,
+        vjust = decalage, lineheight = 0.85, inherit.aes = FALSE)
     } else {
       p + ggplot2::geom_label(
-        data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
+        data = df[nzchar(df$nom), ], ggplot2::aes(X, Y, label = nom, fontface = gras),
         size = taille, colour = couleur, fill = grDevices::adjustcolor(st$papier, 0.75),
         family = st$police,
         label.size = 0, label.padding = ggplot2::unit(0.08, "lines"),
@@ -1006,7 +1020,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   # proportions et nom de la zone, gardés pour exporter_carte()
   p$fondcarto <- list(ratio = as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
                                            (bb[["xmax"]] - bb[["xmin"]])),
-                      nom = zone$nom[1])
+                      nom = zone$nom[1], police = st$police,
+                      repli = if (isTRUE(st$ancien)) "serif" else "")
   p <- remonter_habillage(p)
   # exporter = "png", "gpkg", c("png", "gpkg"), "figures/carte.pdf"...
   for (ex in exporter) {
@@ -1056,27 +1071,70 @@ remonter_habillage <- function(p) {
 print.fondcarto_gg <- function(x, ...) {
   # le dessin d'une grande carte peut prendre quelques secondes
   if (interactive()) etape("Dessin de la carte")
-  if (.Platform$OS.type != "windows") return(NextMethod())
-  manque <- FALSE
-  res <- withCallingHandlers(NextMethod(), warning = function(w)
-    if (grepl("police introuvable|font family not found|font family .* not found",
-              conditionMessage(w))) {
-      manque <<- TRUE
-      invokeRestart("muffleWarning")
-    })
-  if (manque && is.null(.memo$conseil_police_win)) {
-    .memo$conseil_police_win <- TRUE
-    message(
-      "Police du style non affich\u00e9e ici : le p\u00e9riph\u00e9rique graphique de ",
-      "Windows (panneau Plots de RStudio, ou RGui) ne voit pas les polices ",
-      "t\u00e9l\u00e9charg\u00e9es par fondcarto, et met \u00e0 la place sa police par ",
-      "d\u00e9faut. La carte est juste, seule la police change.\n",
-      "Pour la voir : dans RStudio, Tools > Global Options > General > Graphics > ",
-      "Backend : AGG, puis Session > Restart R.\n",
-      "Les fichiers export\u00e9s (exporter_carte(), exporter = \"png\", ggsave()) ",
-      "ont d\u00e9j\u00e0 la bonne police.")
+  # police du style invisible pour ce périphérique (panneau Plots hors AGG,
+  # RGui…) : on dessine avec la police de R, sans avertissements en rafale
+  info <- tryCatch(x$fondcarto, error = function(e) NULL)
+  pol <- info$police
+  if (length(pol) == 1 && nzchar(pol) && !pol %in% c("serif", "sans", "mono") &&
+      !police_visible(pol)) {
+    x <- changer_police(x, pol, info$repli %||% "")
+    if (is.null(.memo$conseil_police)) {
+      .memo$conseil_police <- TRUE
+      message(
+        "Police \u00ab ", pol, " \u00bb remplac\u00e9e par celle de R dans ce panneau : ",
+        "le p\u00e9riph\u00e9rique graphique ne voit pas les polices t\u00e9l\u00e9charg\u00e9es ",
+        "par fondcarto. La carte est juste, seule la police change.\n",
+        "Pour la voir \u00e0 l'\u00e9cran : Tools > Global Options > General > Graphics > ",
+        "Backend : AGG, puis Session > Restart R.\n",
+        "Les fichiers export\u00e9s (exporter_carte(), exporter = \"png\", ggsave()) ",
+        "ont, eux, la bonne police.")
+    }
   }
-  invisible(res)
+  sans_alerte_police(NextMethod())
+  invisible(x)
+}
+
+sans_alerte_police <- function(expr) withCallingHandlers(expr, warning = function(w)
+  if (grepl("police introuvable|font family not found|font family .* not found|font database",
+            conditionMessage(w))) invokeRestart("muffleWarning"))
+
+# La police téléchargée sera-t-elle visible du périphérique graphique ?
+# Oui avec ragg (fichiers PNG d'exporter_carte, ggsave, panneau Plots en
+# AGG) ; sinon seulement si elle est installée dans le système.
+police_visible <- function(pol) {
+  dev <- names(grDevices::dev.cur())
+  if (grepl("^agg", dev)) return(TRUE)
+  if (identical(Sys.getenv("RSTUDIO"), "1") && dev %in% c("null device", "RStudioGD") &&
+      identical(getOption("RStudioGD.backend"), "ragg")) return(TRUE)
+  if (grepl("pdf|postscript", dev, ignore.case = TRUE)) return(FALSE)
+  if (!requireNamespace("systemfonts", quietly = TRUE)) return(FALSE)
+  sys <- tryCatch(systemfonts::system_fonts()$family, error = function(e) character(0))
+  pol %in% sys
+}
+
+# Copie de la carte avec une autre police (couches, thème, légende)
+changer_police <- function(p, de, vers) {
+  remplacer_grob <- function(g) {
+    if (inherits(g, "gpar") || is.null(g)) return(g)
+    if (!is.null(g$gp) && identical(g$gp$fontfamily, de)) g$gp$fontfamily <- vers
+    if (inherits(g, "gList")) {
+      for (i in seq_along(g)) g[[i]] <- remplacer_grob(g[[i]])
+    } else if (inherits(g, "gTree") && length(g$children)) {
+      for (i in seq_along(g$children)) g$children[[i]] <- remplacer_grob(g$children[[i]])
+    }
+    g
+  }
+  p$layers <- lapply(p$layers, function(l) {
+    ap <- l$aes_params; gp <- l$geom_params
+    a_changer <- identical(ap$family, de) ||
+      (!is.null(gp$grob) && inherits(gp$grob, c("grob", "gList")))
+    if (!a_changer) return(l)
+    l2 <- ggplot2::ggproto(NULL, l)          # copie : la carte d'origine reste intacte
+    if (identical(ap$family, de)) { ap$family <- vers; l2$aes_params <- ap }
+    if (!is.null(gp$grob)) { gp$grob <- remplacer_grob(gp$grob); l2$geom_params <- gp }
+    l2
+  })
+  p + ggplot2::theme(text = ggplot2::element_text(family = vers))
 }
 
 #' @export

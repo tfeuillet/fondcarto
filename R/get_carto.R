@@ -61,6 +61,13 @@
 #'   plans d'eau de plus de quelques hectares, grandes zones d'habitation,
 #'   routes principales. `"fin"` force tout le détail (long sur un grand
 #'   territoire).
+#' @param agglo `TRUE` : étendre la zone à son intercommunalité (métropole,
+#'   communauté urbaine, d'agglomération ou de communes, d'après ADMIN
+#'   EXPRESS), par exemple `get_carto("Caen", agglo = TRUE)` pour Caen la Mer.
+#'   Les limites communales sont alors dessinées (sauf `communes = FALSE`).
+#' @param voisinage Ajouter les communes voisines : `1` = communes qui
+#'   touchent la zone, `2` = aussi leurs voisines, etc. (0 par défaut).
+#'   Se combine avec `agglo` (voisines de l'intercommunalité).
 #' @return Un objet `fondcarto` : une liste avec `zone` (sf), `emprise`
 #'   (bbox Lambert-93), `mnt` (SpatRaster terra), `communes`, `eau_lignes`,
 #'   `eau_surfaces`, `glaciers`, `urbain`, `routes`, `villes` (sf ou `NULL`). Tout est en
@@ -77,29 +84,41 @@ get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
                       sommets = FALSE, courbes = FALSE, vegetation = FALSE,
                       ajouter_villes = NULL, marge_km = NULL,
                       res_mnt = "auto", detail = c("auto", "fin", "grossier"),
-                      iris = FALSE) {
+                      iris = FALSE, voisinage = 0, agglo = FALSE) {
+  # une agglomération ou un voisinage se lit mieux avec ses limites communales
+  if (missing(communes) && (isTRUE(agglo) || (is.numeric(voisinage) && any(voisinage > 0))))
+    communes <- TRUE
   # sf avertit (min/max sans valeur) quand une couche est vide après
   # découpage : sans conséquence, on masque ces avertissements-là seulement
-  withCallingHandlers(
+  tryCatch(withCallingHandlers(
     get_carto_calcul(zone, communes, mnt, eau, urbain, routes, villes, sommets,
                      marge_km, res_mnt, match.arg(detail), courbes = courbes,
                      vegetation = vegetation, ajouter_villes = ajouter_villes,
-                     iris = iris),
+                     iris = iris, voisinage = voisinage, agglo = agglo),
     warning = function(w) {
       if (any(grepl("bb\\[", deparse(conditionCall(w)))))
         invokeRestart("muffleWarning")
+    }),
+    # message clair pour les erreurs de projection (PROJ_LIB sous Windows)
+    error = function(e) {
+      if (grepl("empty srs|proj\\.db|DATABASE\\.LAYOUT|PROJ_LIB|cannot create crs",
+                conditionMessage(e), ignore.case = TRUE) &&
+          !grepl("^Erreur de projection", conditionMessage(e)))
+        stop(message_proj(), "\n(Message d'origine : ", conditionMessage(e), ")",
+             call. = FALSE)
+      stop(e)
     })
 }
 
 get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
                              sommets, marge_km, res_mnt, detail, courbes = FALSE,
                              vegetation = FALSE, ajouter_villes = NULL,
-                             iris = FALSE) {
+                             iris = FALSE, voisinage = 0, agglo = FALSE) {
   old <- options(timeout = max(900, getOption("timeout")))
   on.exit(options(old), add = TRUE)
   t_debut <- Sys.time()
 
-  zone <- en_zone(zone)
+  zone <- etendre_zone(en_zone(zone), voisinage, agglo)
   # outre-mer : projection UTM locale au lieu du Lambert-93
   crs <- crs_local(zone)
   ancien <- .etat$crs; .etat$crs <- crs
@@ -108,7 +127,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
     zone <- sf::st_transform(zone, crs)
     message("(outre-mer : coordonn\u00e9es en EPSG:", crs, ")")
   }
-  bz <- sf::st_bbox(zone)
+  bz <- emprise_principale(zone)
   if (is.null(marge_km))
     marge_km <- max(1, round(0.05 * max(bz$xmax - bz$xmin, bz$ymax - bz$ymin) / 1000))
   m <- marge_km * 1000
@@ -729,4 +748,24 @@ telecharger_vegetation <- function(bb, seuil_m2) {
 
 raster_valide <- function(r) {
   isTRUE(tryCatch({ terra::ncol(r); TRUE }, error = function(e) FALSE))
+}
+
+
+# Emprise d'une commune sans ses îlots lointains : Cayenne compte des îlets
+# en mer, à des dizaines de km, qui faisaient une emprise de 50 km pour une
+# commune de quelques km. On garde les morceaux importants (au moins 5 % du
+# plus grand) ou proches (moins de 3 km du plus grand).
+emprise_principale <- function(zone) {
+  if (!identical(zone$type[1], "commune")) return(sf::st_bbox(zone))
+  parts <- tryCatch(sf::st_cast(sf::st_geometry(zone), "POLYGON"), error = function(e) NULL)
+  if (is.null(parts) || length(parts) < 2) return(sf::st_bbox(zone))
+  aire <- as.numeric(sf::st_area(parts))
+  grand <- parts[which.max(aire)]
+  garde <- aire >= 0.05 * max(aire) |
+    as.numeric(sf::st_distance(parts, grand))[seq_along(parts)] < 3000
+  if (all(garde)) return(sf::st_bbox(zone))
+  message("(", sum(!garde), " \u00eelot", if (sum(!garde) > 1) "s",
+          " \u00e9loign\u00e9", if (sum(!garde) > 1) "s", " de la commune laiss\u00e9",
+          if (sum(!garde) > 1) "s", " hors du cadre)")
+  sf::st_bbox(parts[garde])
 }

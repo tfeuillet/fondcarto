@@ -339,3 +339,46 @@ test_that("messages explicites en cas de panne IGN", {
       essais = 2, attente = 0, delais = c(45, 90)), "zones bâties.*rien à faire"),
     "relancez la même commande")
 })
+
+test_that("agglo et voisinage", {
+  avec_faux_ign({
+    z0 <- commune("38015", voisinage = 0)
+    z1 <- fondcarto:::zone_voisinage(z0, 1)
+    z2 <- fondcarto:::zone_voisinage(z0, 2)
+    expect_gt(as.numeric(sf::st_area(z1)), as.numeric(sf::st_area(z0)))
+    expect_gt(as.numeric(sf::st_area(z2)), as.numeric(sf::st_area(z1)))
+    expect_match(z2$nom, "ordre 2")
+    expect_message(fondcarto:::zone_epci(z0), "Fictive")
+    za <- suppressMessages(fondcarto:::zone_epci(z0))
+    expect_equal(za$nom, "Fictive Métropole")
+    expect_error(get_carto(z0, voisinage = -1), "voisinage")
+    fond <- get_carto(sf::st_sf(geometry = sf::st_geometry(z0)), agglo = TRUE, mnt = FALSE, eau = FALSE)
+    expect_equal(fond$zone$nom, "Fictive Métropole")
+    expect_false(is.null(fond$communes))
+  })
+})
+
+test_that("nom de commune insensible à la casse", {
+  q <- fondcarto:::cql_nom_commune("caen")
+  expect_match(q, "'Caen'", fixed = TRUE)
+  expect_match(q, "nom_officiel_en_majuscules='CAEN'", fixed = TRUE)
+})
+
+test_that("contour en couleur, police de repli, îlots lointains", {
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"), villes = 6)
+    g <- plot_fond(fond, contour = "red")
+    cols <- vapply(g$layers, function(l) as.character(l$aes_params$colour %||% NA), "")
+    expect_true("red" %in% cols)
+    g2 <- fondcarto:::changer_police(plot_fond(fond, style = "cassini"), "serif", "sans")
+    expect_s3_class(g2, "ggplot")
+    expect_silent(ggplot2::ggplot_build(g2))
+  })
+  g <- sf::st_sfc(sf::st_multipolygon(list(
+    list(rbind(c(0, 0), c(5000, 0), c(5000, 5000), c(0, 5000), c(0, 0))),
+    list(rbind(c(4e4, 4e4), c(40100, 4e4), c(40100, 40100), c(4e4, 40100), c(4e4, 4e4))))),
+    crs = 2154)
+  z <- fondcarto:::fusionner(sf::st_sf(geometry = g), "Cayenne", "commune")
+  expect_message(b <- fondcarto:::emprise_principale(z), "hors du cadre")
+  expect_equal(unname(b[["xmax"]]), 5000)
+})

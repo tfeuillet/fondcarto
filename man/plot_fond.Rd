@@ -51,7 +51,9 @@ très pâle). Par défaut, celle du style.}
 \item{masque}{Hors de la zone : \code{"voile"} (légèrement blanchi),
 \code{"blanc"} (rien n'est dessiné hors de la zone) ou \code{"aucun"}.}
 
-\item{contour}{Dessiner le contour de la zone.}
+\item{contour}{Dessiner le contour de la zone (\code{TRUE}/\code{FALSE}), ou sa
+couleur : \code{contour = "red"}. Pour les limites communales :
+\code{couleurs = list(commune = "#555555")}.}
 
 \item{echelle}{Barre d'échelle : \code{TRUE} (longueur ronde choisie selon la
 carte), \code{FALSE}, ou une longueur en km (\code{echelle = 10}).}

@@ -155,7 +155,12 @@ get_carto("Bayeux")               # commune
 get_carto("Valence (26)")         # commune, département précisé (homonymes)
 get_carto("Chartreuse")           # PNR
 get_carto(c("Calvados", "Manche"))
+get_carto("Caen", agglo = TRUE)   # son intercommunalité (Caen la Mer)
+get_carto("Bayeux", voisinage = 1)  # Bayeux et ses communes voisines
+get_carto("Bayeux", voisinage = 2)  # ... et les voisines des voisines
 ```
+
+Avec `agglo` ou `voisinage`, les limites communales sont dessinées.
 
 Pour être explicite, ou en cas d'ambiguïté, les fonctions ci-dessous
 choisissent le type de territoire. Les noms s'écrivent avec ou sans accents,
@@ -438,13 +443,26 @@ interactive (zoom, fonds OpenStreetMap ou photos aériennes, clic sur les
 objets). Le relief y est une image RGB, que `relief_rgb()` fournit aussi pour
 d'autres outils.
 
+Le plus simple : le fond seul, en une ligne.
+
+```{r}
+#| cache: false
+#| label: tm-fond-seul
+#| eval: !expr en_ligne && a_tmap
+#| fig-width: 7
+#| fig-height: 8.5
+library(tmap)
+tm_fond(fond_ch)
+```
+
+Puis avec ses propres données par-dessus :
+
 ```{r}
 #| cache: false
 #| label: tm-fond
 #| eval: !expr en_ligne && a_tmap
 #| fig-width: 7
 #| fig-height: 8.5
-library(tmap)
 tm_fond(fond_ch, style = "publi") +
   tm_shape(sites) +
   tm_dots(fill = "type", size = 0.8,

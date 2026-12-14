@@ -19,7 +19,9 @@ get_carto(
   marge_km = NULL,
   res_mnt = "auto",
   detail = c("auto", "fin", "grossier"),
-  iris = FALSE
+  iris = FALSE,
+  voisinage = 0,
+  agglo = FALSE
 )
 }
 \arguments{
@@ -93,6 +95,15 @@ quartiers d'environ 2 000 habitants des communes de plus de 5 000
 habitants (une petite commune forme un seul IRIS). Attributs \code{code_iris},
 \code{nom_iris}, \code{type_iris} (H habitat, A activité, D divers, Z commune non
 découpée), \code{code_insee}, \code{nom_commune} : de quoi joindre vos données.}
+
+\item{voisinage}{Ajouter les communes voisines : \code{1} = communes qui
+touchent la zone, \code{2} = aussi leurs voisines, etc. (0 par défaut).
+Se combine avec \code{agglo} (voisines de l'intercommunalité).}
+
+\item{agglo}{\code{TRUE} : étendre la zone à son intercommunalité (métropole,
+communauté urbaine, d'agglomération ou de communes, d'après ADMIN
+EXPRESS), par exemple \code{get_carto("Caen", agglo = TRUE)} pour Caen la Mer.
+Les limites communales sont alors dessinées (sauf \code{communes = FALSE}).}
 }
 \value{
 Un objet \code{fondcarto} : une liste avec \code{zone} (sf), \code{emprise}

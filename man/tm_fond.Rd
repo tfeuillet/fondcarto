@@ -25,7 +25,7 @@ tm_fond(
 
 \item{style, masque, transparence, exag}{Comme dans \code{\link[=plot_fond]{plot_fond()}}.}
 
-\item{contour}{Contour de la zone.}
+\item{contour}{Contour de la zone (\code{TRUE}/\code{FALSE}), ou sa couleur.}
 
 \item{villes, sommets}{Étiqueter les villes et les sommets s'ils ont été
 téléchargés.}

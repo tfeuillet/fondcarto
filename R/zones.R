@@ -45,6 +45,22 @@ cql_egal <- function(champ, valeurs) {
   else sprintf("%s IN (%s)", champ, paste0("'", v, "'", collapse = ","))
 }
 
+# Filtre CQL tolérant sur le nom d'une commune : « caen », « CAEN », « Caen »,
+# « saint-lo » trouvent la commune (nom tel quel, en capitales initiales, et
+# nom en majuscules avec ou sans accents). Le tri exact se fait ensuite.
+cql_nom_commune <- function(n) {
+  n <- trimws(enc2utf8(n))
+  sans_acc <- chartr("\u00e0\u00e2\u00e4\u00e9\u00e8\u00ea\u00eb\u00ee\u00ef\u00f4\u00f6\u00f9\u00fb\u00fc\u00ff\u00e7\u00c0\u00c2\u00c9\u00c8\u00ca\u00cb\u00ce\u00cf\u00d4\u00d9\u00db\u00dc\u00c7",
+                     "aaaeeeeiioouuuycAAEEEEIIOUUUC", n)
+  titre <- gsub("(^|[- '])([[:alpha:]])", "\\1\\U\\2", tolower(n), perl = TRUE)
+  titre <- gsub("(^|-)(Sur|Sous|Les|La|Le|Lès|Du|De|Des|En|Et|Aux|Au)(?=-)", "\\1\\L\\2",
+                titre, perl = TRUE)
+  noms <- unique(c(n, titre))
+  maj <- unique(c(toupper(n), toupper(sans_acc)))
+  paste0("(", cql_egal("nom_officiel", noms), " OR ",
+         cql_egal("nom_officiel_en_majuscules", maj), ")")
+}
+
 couches_admin <- function(niveau) {
   c(paste0("LIMITES_ADMINISTRATIVES_EXPRESS.LATEST:", niveau),
     paste0("ADMINEXPRESS-COG-CARTO.LATEST:", niveau),
@@ -125,8 +141,10 @@ region <- function(x) {
 }
 
 #' @rdname zones
+#' @param voisinage,agglo Élargir à l'intercommunalité (`agglo = TRUE`) et/ou
+#'   aux communes voisines (`voisinage = 1`, `2`…) : voir [get_carto()].
 #' @export
-commune <- function(x, dep = NULL) {
+commune <- function(x, dep = NULL, voisinage = 0, agglo = FALSE) {
   x <- as.character(x)
   # Le département sert de filtre : donné par l'utilisateur, ou déduit du
   # code INSEE. On télécharge alors les communes de son emprise (requête
@@ -168,7 +186,8 @@ commune <- function(x, dep = NULL) {
     morceaux[[length(morceaux) + 1]] <- sf::st_sf(geometry = sf::st_geometry(g))
     noms <- c(noms, if ("nom" %in% names(g) && !is.na(g$nom[1])) g$nom[1] else v)
   }
-  fusionner(do.call(rbind, morceaux), paste(noms, collapse = " + "), "commune")
+  z <- fusionner(do.call(rbind, morceaux), paste(noms, collapse = " + "), "commune")
+  etendre_zone(z, voisinage, agglo)
 }
 
 # Recherche d'une commune par son nom sans département : filtre CQL sur les
@@ -176,7 +195,7 @@ commune <- function(x, dep = NULL) {
 commune_par_nom_cql <- function(n) {
   f <- fichier_cache(paste("admin_commune_nom2", normaliser(n), sep = "_"))
   g <- en_cache(f, garder_vide = FALSE, calcul = function() {
-    essais <- list()
+    essais <- list(list(couche = couches_admin("commune")[1], cql = cql_nom_commune(n)))
     for (couche in couches_admin("commune"))
       for (ch in c("nom_officiel", "nom", "nom_m"))
         essais[[length(essais) + 1]] <- list(
@@ -419,11 +438,12 @@ territoire_un <- function(v) {
 commune_par_nom_simple <- function(n) {
   # v2 : les versions précédentes gardaient aussi en cache les échecs dus à
   # une panne passagère du serveur (« introuvable » ensuite pour toujours)
-  f <- fichier_cache(paste("commune_nom_simple_v2", normaliser(n), sep = "_"))
+  # v3 : recherche insensible à la casse (« caen » était « introuvable »)
+  f <- fichier_cache(paste("commune_nom_simple_v3", normaliser(n), sep = "_"))
   en_cache(f, garder_vide = TRUE, calcul = function() {
     # une erreur du serveur remonte (rien n'est mis en cache) ; seul un vrai
     # « aucune commune de ce nom » est retenu
-    x <- wfs_ign(couches_admin("commune")[1], cql = cql_egal("nom_officiel", n),
+    x <- wfs_ign(couches_admin("commune")[1], cql = cql_nom_commune(n),
                  essais = 3, verbeux = FALSE,
                  proprietes = c("nom_officiel", "code_insee_du_departement"))
     if (is.null(x) || nrow(x) == 0) return(NULL)
@@ -435,4 +455,72 @@ commune_par_nom_simple <- function(n) {
               geometry = sf::st_sfc(lapply(seq_len(nrow(x)), function(i) sf::st_point(c(0, 0))),
                                     crs = crs_travail()))
   })
+}
+
+# --- Agglomération et voisinage --------------------------------------------------
+
+# Élargit une zone : à son intercommunalité (agglo = TRUE), puis aux communes
+# voisines jusqu'à l'ordre de contiguïté voulu (voisinage = 1, 2…).
+etendre_zone <- function(zone, voisinage = 0, agglo = FALSE) {
+  if (!is.numeric(voisinage) || length(voisinage) != 1 || is.na(voisinage) ||
+      voisinage < 0 || voisinage != round(voisinage))
+    stop("voisinage doit être 0, 1, 2… (ordre de contiguïté : 1 = communes ",
+         "voisines, 2 = voisines des voisines).", call. = FALSE)
+  if (isTRUE(agglo)) zone <- zone_epci(zone)
+  if (voisinage > 0) zone <- zone_voisinage(zone, voisinage)
+  zone
+}
+
+# Intercommunalité (EPCI : métropole, communauté urbaine, d'agglomération ou
+# de communes) qui contient le centre de la zone (ADMIN EXPRESS, couche epci)
+zone_epci <- function(zone) {
+  pt <- suppressWarnings(sf::st_point_on_surface(sf::st_geometry(zone)))
+  bb <- sf::st_bbox(sf::st_buffer(pt, 300))
+  x <- wfs_premier(lapply(couches_admin("epci"), function(cn) list(couche = cn, bbox = bb)),
+                   cle = "epci")
+  if (!is.null(x)) {
+    x <- sf::st_transform(x, sf::st_crs(pt))
+    x <- x[lengths(sf::st_intersects(x, pt)) > 0, ]
+  }
+  if (is.null(x) || nrow(x) == 0) {
+    message("(intercommunalité introuvable pour ", zone$nom[1],
+            " : zone gardée telle quelle)")
+    return(zone)
+  }
+  x <- x[1, ]
+  nom <- col_texte(x, c("nom_officiel", "nom"))
+  membres <- if ("codes_insee_des_communes_membres" %in% names(x))
+    length(regmatches(x$codes_insee_des_communes_membres,
+                      gregexpr("[0-9][0-9AB][0-9]{3}", x$codes_insee_des_communes_membres))[[1]])
+  nature <- if ("nature" %in% names(x)) col_texte(x, "nature") else NA
+  message("Intercommunalité de ", zone$nom[1], " : ", nom,
+          if (!is.na(nature)) paste0(" (", nature, ")"),
+          if (length(membres) && membres > 0) paste0(", ", membres, " communes"))
+  fusionner(x, nom, "epci")
+}
+
+# Communes voisines jusqu'à l'ordre n (contiguïté « reine » : un point commun suffit)
+zone_voisinage <- function(zone, n) {
+  g <- sf::st_geometry(zone)
+  rayon <- 6000 * n + 4000
+  for (essai in 1:3) {
+    bb <- sf::st_bbox(sf::st_buffer(g, rayon))
+    com <- communes_emprise(bb)
+    com <- sf::st_transform(com, sf::st_crs(g))
+    # communes de la zone de départ (centre dedans), puis couronnes successives
+    pts <- suppressWarnings(sf::st_point_on_surface(sf::st_geometry(com)))
+    sel <- lengths(sf::st_intersects(pts, g)) > 0
+    if (!any(sel)) sel <- lengths(sf::st_intersects(com, g)) > 0
+    for (k in seq_len(n)) {
+      u <- sf::st_buffer(sf::st_union(sf::st_geometry(com)[sel]), 20)
+      sel <- sel | lengths(sf::st_intersects(com, u)) > 0
+    }
+    # la dernière couronne touche-t-elle le bord du téléchargement ? on élargit
+    bord <- sf::st_cast(sf::st_as_sfc(bb), "LINESTRING")
+    if (!any(lengths(sf::st_intersects(com[sel, ], sf::st_buffer(bord, 50))) > 0)) break
+    rayon <- rayon * 2
+  }
+  message("Voisinage d'ordre ", n, " de ", zone$nom[1], " : ", sum(sel), " communes")
+  fusionner(com[sel, ], paste0(zone$nom[1], if (n == 1) " et communes voisines" else
+    paste0(" et voisinage (ordre ", n, ")")), "voisinage")
 }

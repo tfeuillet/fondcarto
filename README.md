@@ -52,6 +52,8 @@ fond <- get_carto(
   zone,
   communes = FALSE,   # limites communales (ADMIN EXPRESS)
   iris = FALSE,       # limites des IRIS (Contours IRIS), pour joindre des données INSEE
+  agglo = FALSE,      # TRUE : toute l'intercommunalité de la commune (Caen la Mer…)
+  voisinage = 0,      # 1 : + communes voisines, 2 : + voisines des voisines…
   mnt      = TRUE,    # relief (RGE ALTI)
   eau      = TRUE,    # cours d'eau et plans d'eau (BD TOPO)
   urbain   = FALSE,   # zones d'habitation (BD TOPO)

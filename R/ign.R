@@ -296,7 +296,7 @@ mnt_wmsr <- function(bb, res, max_px, couche, terre_seule = FALSE) {
     v[v < -100] <- NA                       # « sans donnée » (mer, -99999, -990…)
     if (terre_seule) v[v <= 0] <- NA        # SRTM : la mer vaut 0
     r <- terra::rast(nrows = h, ncols = w, xmin = x0, xmax = x1, ymin = y0,
-                     ymax = y1, crs = paste0("EPSG:", crs_travail()))
+                     ymax = y1, crs = crs_pour_terra())
     terra::values(r) <- v                   # lignes du nord vers le sud
     dalles[[length(dalles) + 1]] <- r
     avancer(pb)
@@ -314,3 +314,38 @@ res_auto <- function(bb, px = 2000) {
 }
 
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || is.na(a[1])) b else a
+
+
+# Système de coordonnées pour terra. « EPSG:2154 » demande la base proj.db ;
+# si terra ne la trouve pas (PROJ_LIB détourné par PostGIS ou QGIS sous
+# Windows), on passe la définition complète (WKT) fournie par sf.
+crs_pour_terra <- function(code = crs_travail()) {
+  cle <- paste0("crs_terra_", code)
+  if (!is.null(.memo[[cle]])) return(.memo[[cle]])
+  essai <- function(x) tryCatch({
+    r <- terra::rast(nrows = 1, ncols = 1, crs = x)
+    if (nzchar(terra::crs(r))) x else NULL
+  }, error = function(e) NULL)
+  res <- essai(paste0("EPSG:", code)) %||%
+    essai(tryCatch(sf::st_crs(code)$wkt, error = function(e) NULL) %||% "")
+  if (is.null(res)) stop(message_proj(), call. = FALSE)
+  .memo[[cle]] <- res
+  res
+}
+
+message_proj <- function() {
+  v <- c(PROJ_LIB = Sys.getenv("PROJ_LIB"), PROJ_DATA = Sys.getenv("PROJ_DATA"))
+  v <- v[nzchar(v)]
+  paste0(
+    "Erreur de projection (\u00ab empty srs \u00bb) : terra ne trouve pas une base ",
+    "proj.db compatible, et ne sait donc pas ce qu'est le Lambert-93.\n",
+    if (length(v)) paste0("Cause probable : ", paste(names(v), "=", v, collapse = ", "),
+                          " pointe vers la base d'un autre logiciel (PostGIS, QGIS, OSGeo4W).\n")
+    else "Cause probable : installation de terra ou de sf incompl\u00e8te.\n",
+    "\u00c0 faire : ex\u00e9cutez\n",
+    "  Sys.unsetenv(c(\"PROJ_LIB\", \"PROJ_DATA\"))\n",
+    "puis Session > Restart R, et relancez. Pour que ce soit d\u00e9finitif, ajoutez ",
+    "cette ligne en t\u00eate de vos scripts, ou supprimez la variable PROJ_LIB dans ",
+    "les variables d'environnement de Windows.",
+    if (!length(v)) "\nSinon, r\u00e9installez : install.packages(c(\"terra\", \"sf\")).")
+}

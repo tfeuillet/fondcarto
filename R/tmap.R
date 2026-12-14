@@ -39,7 +39,7 @@ relief_rgb <- function(fond, style = "couleur", transparence = NULL, exag = "aut
 #'
 #' @param fond Résultat de [get_carto()].
 #' @param style,masque,transparence,exag Comme dans [plot_fond()].
-#' @param contour Contour de la zone.
+#' @param contour Contour de la zone (`TRUE`/`FALSE`), ou sa couleur.
 #' @param villes,sommets Étiqueter les villes et les sommets s'ils ont été
 #'   téléchargés.
 #' @param legende Légende des couches (cours d'eau, villes, sommets...).
@@ -78,7 +78,10 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
   # couleurs en hexadécimal : en mode "view" (leaflet), les noms R comme
   # "grey15" ne sont pas compris et l'objet disparaît de la légende
   hexa <- function(x) grDevices::rgb(t(grDevices::col2rgb(x)), maxColorValue = 255)
-  st <- lapply(.styles[[style]], function(v) if (is.character(v)) hexa(v) else v)
+  # seuls les champs de couleur (pas la police, ni les réglages)
+  st <- style_complet(.styles[[style]])
+  for (n in setdiff(names(st), .non_couleurs))
+    if (is.character(st[[n]])) st[[n]] <- hexa(st[[n]])
   noir <- hexa("grey10"); fonce <- hexa("grey15"); blanc <- "#FFFFFF"
   tr <- if (is.null(transparence)) st$transparence else transparence
   a_des <- function(x) !is.null(x) && nrow(x) > 0
@@ -139,7 +142,8 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
       carte <- carte + tmap::tm_shape(hors, name = "Hors zone") +
         tmap::tm_fill(fill = blanc, fill_alpha = if (masque == "blanc") 1 else 0.45)
   }
-  if (contour) {
+  if (is.character(contour)) { st$contour <- hexa(contour[1]); contour <- TRUE }
+  if (isTRUE(contour)) {
     carte <- carte + tmap::tm_shape(zone, name = zone$nom[1]) +
       tmap::tm_borders(col = st$contour, lwd = 2)
     leg_l$zone <- list(label = zone$nom[1], col = st$contour, lwd = 2)

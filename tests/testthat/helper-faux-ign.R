@@ -84,6 +84,9 @@ faux_telecharger <- function(url, fichier, ...) {
                            rep("Commune simple", length(grille) - 2)),
                 geometry = grille)
     },
+    epci = sf::st_sf(nom_officiel = "Fictive M\u00e9tropole", nature = "M\u00e9tropole",
+      codes_insee_des_communes_membres = "38001/38002/38003",
+      geometry = sf::st_sfc(blob(915000, 6460000, 12000, graine = 9), crs = crs)),
     contours_iris = {
       grille <- sf::st_make_grid(sf::st_as_sfc(bb), n = c(12, 12))
       sf::st_sf(code_iris = sprintf("38%03d%04d", rep(1:36, each = 4)[seq_along(grille)],
