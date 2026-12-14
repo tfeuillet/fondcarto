@@ -13,8 +13,5 @@ figures/
 !inst/guide/*.png
 *.gpkg
 *.tif
-.Rproj.user
-.httr-oauth
-.DS_Store
-.quarto
 !docs/*.html
+*_cache/

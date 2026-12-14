@@ -129,8 +129,9 @@ les couper : `options(fondcarto.progression = FALSE)`.
 Dans le panneau Plots de RStudio, la carte est calculée une seule fois en
 image (avec ragg, s'il est installé) : le redimensionnement est instantané et
 la police du style s'affiche. Pour revenir au dessin direct :
-`options(fondcarto.apercu = FALSE)`. Image encore floue sur votre écran :
-`options(fondcarto.apercu_dpi = 320)` (240 par défaut).
+`options(fondcarto.apercu = FALSE)`. L'image a exactement la résolution de
+la fenêtre (aucune réduction, donc aucun escalier) ; pour l'imposer :
+`options(fondcarto.apercu_dpi = 144)`.
 
 ## Sources
 

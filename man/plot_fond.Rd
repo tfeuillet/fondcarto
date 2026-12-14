@@ -129,7 +129,8 @@ toute la carte (relief, couches, textes et légende) : jaunissement
 irrégulier, taches de rousseur, auréole, encre délavée par endroits,
 et coins usés. \code{0} = aucun, \code{1} = fort (réglage du style
 \code{"cassini"}), 2 = très usé, 3 = au maximum. Par défaut (\code{NULL}), celui du style : 1 pour
-\code{"cassini"}, 0,6 pour \code{"ecole"} et \code{"panorama"}, 0 pour les autres.
+\code{"cassini"}, 0,3 (léger) pour \code{"ecole"} et \code{"panorama"}, 0 pour les autres
+(dont \code{"suisse"}).
 Texture calculée (aucune image externe) ; même rendu à chaque appel.}
 
 \item{pliures}{Ajouter les traces d'une carte pliée en 3 dans la largeur et

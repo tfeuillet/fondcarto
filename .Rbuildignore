@@ -12,3 +12,4 @@
 ^.*\.tif$
 ^\.gitignore$
 ^\.git$
+^vignettes/.*_cache$

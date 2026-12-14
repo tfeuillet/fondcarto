@@ -70,7 +70,7 @@ styles_fond <- function() names(.styles)
     riv = "#2C6FAE", riv_principal = "#1D5A99", eau = "#8DBFDD",
     urbain = "#C0685A", route = "#B0302A", commune = "#6E5A4A", contour = "#2B2118",
     foret = "#5E8F4E", courbe = "#7A5A3A", papier = "#F2E8CF", encre = "#2B2118",
-    ville = "#A3242B", police = "Old Standard TT", grain = 0.05, paliers = 0, vieillissement = 0.6,
+    ville = "#A3242B", police = "Old Standard TT", grain = 0.025, paliers = 0, vieillissement = 0.3,
     hachures = FALSE, lignes_eau = TRUE, arbres = FALSE, pointille = FALSE),
   # carte de Cassini (XVIIIe siècle) : relief en hachures à l'encre sur un
   # papier vieilli, forêts en petits arbres, villes en rose
@@ -91,7 +91,7 @@ styles_fond <- function() names(.styles)
     riv = "#4E96A2", riv_principal = "#3F8794", eau = "#62A9B2",
     urbain = "#9C7B6B", route = "#7A4A35", commune = "#7D6A58", contour = "#3B2A1A",
     foret = "#5F8456", courbe = "#7A4A35", papier = "#E8DCC0", encre = "#3B2A1A",
-    ville = "#3B2A1A", teinte_ombre = "#4A1E22", police = "Crimson Text", grain = 0.035, vieillissement = 0.6,
+    ville = "#3B2A1A", teinte_ombre = "#4A1E22", police = "Crimson Text", grain = 0.018, vieillissement = 0.3,
     paliers = 0, hachures = FALSE, lignes_eau = FALSE, arbres = FALSE, pointille = FALSE)
 )
 
@@ -476,7 +476,8 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   irrégulier, taches de rousseur, auréole, encre délavée par endroits,
 #'   et coins usés. `0` = aucun, `1` = fort (réglage du style
 #'   `"cassini"`), 2 = très usé, 3 = au maximum. Par défaut (`NULL`), celui du style : 1 pour
-#'   `"cassini"`, 0,6 pour `"ecole"` et `"panorama"`, 0 pour les autres.
+#'   `"cassini"`, 0,3 (léger) pour `"ecole"` et `"panorama"`, 0 pour les autres
+#'   (dont `"suisse"`).
 #'   Texture calculée (aucune image externe) ; même rendu à chaque appel.
 #' @param pliures Ajouter les traces d'une carte pliée en 3 dans la largeur et
 #'   en 2 dans la hauteur (`FALSE` par défaut). Seulement avec un
@@ -1182,10 +1183,16 @@ apercu_ecran <- function(x, forcer = FALSE) {
   ratio <- tryCatch(x$fondcarto$ratio, error = function(e) NULL) %||% 1
   larg_carte <- min(taille[1], taille[2] / ratio)
   s <- max(0.3, min(5, (16 / 2.54) / larg_carte))
-  # 240 pixels par pouce de fenêtre (2,5 x un écran classique à 96 ppp) :
-  # net aussi sur écran haute densité ou avec une mise à l'échelle Windows
-  # de 150-200 % (à 144, l'image était agrandie et paraissait pixellisée)
-  dpi <- getOption("fondcarto.apercu_dpi", 240)
+  # image à la résolution exacte de la fenêtre, pixel pour pixel : le
+  # panneau Plots de RStudio (et le périphérique windows) réduit une image
+  # trop grande sans lissage, d'où des textes en escalier (0.19.9 à 144 ppp,
+  # pire en 0.19.10 à 240). Sans réduction, le lissage de ragg reste intact.
+  dpi <- getOption("fondcarto.apercu_dpi")
+  if (is.null(dpi)) {
+    px <- tryCatch(grDevices::dev.size("px"), error = function(e) c(NA, NA))
+    dpi <- px[1] / taille[1]
+    if (!is.finite(dpi) || dpi < 50 || dpi > 600) dpi <- 96
+  }
   res <- dpi / s
   id <- etape("Dessin de la carte")
   img <- tryCatch({
