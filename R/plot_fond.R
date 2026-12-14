@@ -1160,12 +1160,12 @@ print.fondcarto_gg <- function(x, ...) {
 # toute la carte (relief, milliers de hachures, d'arbres…) à chaque
 # redimensionnement, ce qui est lent, voire fait planter RStudio sur un
 # serveur partagé. On calcule une fois l'image à la taille de la fenêtre avec
-# ragg, et on affiche cette image. options(fondcarto.apercu = FALSE) : dessin
-# direct, comme avant. Les exports (ggsave, exporter_carte) ne sont pas
+# ragg, et on affiche cette image, si options(fondcarto.apercu = TRUE) ; sinon
+# dessin direct (défaut depuis 0.19.13). Les exports (ggsave, exporter_carte) ne sont pas
 # concernés : ils dessinent sur leur propre périphérique.
 apercu_ecran <- function(x, forcer = FALSE) {
   if (isTRUE(.memo$dans_apercu)) return(FALSE)
-  if (!forcer && (!interactive() || isFALSE(getOption("fondcarto.apercu", TRUE))))
+  if (!forcer && (!interactive() || !isTRUE(getOption("fondcarto.apercu", FALSE))))
     return(FALSE)
   if (!requireNamespace("ragg", quietly = TRUE)) return(FALSE)
   if (!forcer && !names(grDevices::dev.cur()) %in% c("null device", "RStudioGD", "windows",
@@ -1183,16 +1183,11 @@ apercu_ecran <- function(x, forcer = FALSE) {
   ratio <- tryCatch(x$fondcarto$ratio, error = function(e) NULL) %||% 1
   larg_carte <- min(taille[1], taille[2] / ratio)
   s <- max(0.3, min(5, (16 / 2.54) / larg_carte))
-  # image à la résolution exacte de la fenêtre, pixel pour pixel : le
-  # panneau Plots de RStudio (et le périphérique windows) réduit une image
-  # trop grande sans lissage, d'où des textes en escalier (0.19.9 à 144 ppp,
-  # pire en 0.19.10 à 240). Sans réduction, le lissage de ragg reste intact.
-  dpi <- getOption("fondcarto.apercu_dpi")
-  if (is.null(dpi)) {
-    px <- tryCatch(grDevices::dev.size("px"), error = function(e) c(NA, NA))
-    dpi <- px[1] / taille[1]
-    if (!is.finite(dpi) || dpi < 50 || dpi > 600) dpi <- 96
-  }
+  # aperçu en image, seulement sur demande (options(fondcarto.apercu = TRUE)) :
+  # le panneau Plots réagrandit ou réduit l'image sans lissage, ce qui la
+  # pixellise quelle que soit la résolution choisie (essais 0.19.9 à 0.19.12).
+  # Par défaut, la carte est donc dessinée directement, toujours nette.
+  dpi <- getOption("fondcarto.apercu_dpi", 144)
   res <- dpi / s
   id <- etape("Dessin de la carte")
   img <- tryCatch({

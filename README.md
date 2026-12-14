@@ -126,12 +126,12 @@ préparation de la carte, son dessin et son export affichent une barre de
 progression avec le temps restant estimé, dès qu'ils durent plus de 2 s. Pour
 les couper : `options(fondcarto.progression = FALSE)`.
 
-Dans le panneau Plots de RStudio, la carte est calculée une seule fois en
-image (avec ragg, s'il est installé) : le redimensionnement est instantané et
-la police du style s'affiche. Pour revenir au dessin direct :
-`options(fondcarto.apercu = FALSE)`. L'image a exactement la résolution de
-la fenêtre (aucune réduction, donc aucun escalier) ; pour l'imposer :
-`options(fondcarto.apercu_dpi = 144)`.
+Dans le panneau Plots de RStudio, la carte est dessinée directement, donc
+toujours nette. Pour la police du style et un dessin plus rapide, choisissez
+le moteur AGG : Tools > Global Options > General > Graphics > Backend : AGG.
+Sur une très grande carte, `options(fondcarto.apercu = TRUE)` affiche plutôt
+une image calculée une seule fois (redimensionnement instantané, mais moins
+nette).
 
 ## Sources
 
