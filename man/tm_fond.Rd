@@ -17,7 +17,8 @@ tm_fond(
   echelle = TRUE,
   nord = TRUE,
   titre = NULL,
-  source = TRUE
+  source = TRUE,
+  px_max = NULL
 )
 }
 \arguments{
@@ -39,6 +40,10 @@ ajoutée qu'en mode \code{"plot"} : appelez \code{tmap_mode()} avant \code{tm_fo
 
 \item{source}{Mention des sources IGN en bas à droite (\code{TRUE} par défaut,
 ou un texte). Voir \code{\link[=sources_ign]{sources_ign()}}.}
+
+\item{px_max}{Taille maximale de l'image du relief, en pixels sur le plus
+grand côté : 1200 par défaut (800 en mode \code{"view"}), pour que tmap reste
+rapide et ne fasse pas planter R. \code{Inf} garde toute la résolution.}
 }
 \value{
 Un objet tmap.

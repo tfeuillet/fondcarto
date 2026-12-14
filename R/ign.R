@@ -349,3 +349,12 @@ message_proj <- function() {
     "les variables d'environnement de Windows.",
     if (!length(v)) "\nSinon, r\u00e9installez : install.packages(c(\"terra\", \"sf\")).")
 }
+
+# Vecteur terra -> sf avec le CRS de travail tel que sf l'écrit. Le CRS que
+# terra transmet (WKT) peut ne pas être reconnu égal à « EPSG:2154 » quand la
+# base PROJ de la machine diffère (Windows, PROJ_LIB) : sf refuse alors les
+# intersections (« st_crs(x) == st_crs(y) n'est pas TRUE »).
+sf_depuis_terra <- function(v, crs = sf::st_crs(crs_travail())) {
+  x <- sf::st_as_sf(v)
+  suppressWarnings(sf::st_set_crs(sf::st_set_crs(x, NA), crs))
+}

@@ -680,7 +680,7 @@ courbes_niveau <- function(mnt, equidistance = NULL) {
   niveaux <- niveaux[niveaux > 0]
   if (length(niveaux) == 0) return(NULL)
   if (length(niveaux) > 400) niveaux <- niveaux[seq(1, length(niveaux), by = 5)]
-  ct <- sf::st_as_sf(terra::as.contour(m, levels = niveaux))
+  ct <- sf_depuis_terra(terra::as.contour(m, levels = niveaux))
   if (nrow(ct) == 0) return(NULL)
   # une ligne par tracé ; on écarte les petites boucles (buttes, creux, bruit
   # du MNT), qui feraient des points sur la carte : moins de 1/80 du côté

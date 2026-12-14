@@ -382,3 +382,18 @@ test_that("contour en couleur, police de repli, îlots lointains", {
   expect_message(b <- fondcarto:::emprise_principale(z), "hors du cadre")
   expect_equal(unname(b[["xmax"]]), 5000)
 })
+
+test_that("aperçu écran : une image calculée avec ragg", {
+  skip_if_not_installed("ragg")
+  avec_faux_ign({
+    fond <- get_carto(pnr("Chartreuse"))
+    g <- plot_fond(fond, style = "cassini")
+    f <- tempfile(fileext = ".png")
+    grDevices::png(f, width = 400, height = 400)
+    ok <- fondcarto:::apercu_ecran(g, forcer = TRUE)
+    grDevices::dev.off()
+    expect_true(ok)
+    expect_gt(file.size(f), 10000)
+    expect_false(fondcarto:::apercu_ecran(g))       # hors session interactive
+  })
+})

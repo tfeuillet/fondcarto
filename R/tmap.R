@@ -48,6 +48,9 @@ relief_rgb <- function(fond, style = "couleur", transparence = NULL, exag = "aut
 #' @param titre `TRUE` pour le nom de la zone, ou un texte.
 #' @param source Mention des sources IGN en bas à droite (`TRUE` par défaut,
 #'   ou un texte). Voir [sources_ign()].
+#' @param px_max Taille maximale de l'image du relief, en pixels sur le plus
+#'   grand côté : 1200 par défaut (800 en mode `"view"`), pour que tmap reste
+#'   rapide et ne fasse pas planter R. `Inf` garde toute la résolution.
 #' @return Un objet tmap.
 #' @examples
 #' \dontrun{
@@ -64,7 +67,9 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
                     masque = c("voile", "blanc", "aucun"), transparence = NULL,
                     exag = "auto", contour = TRUE, villes = TRUE, sommets = TRUE,
                     legende = TRUE, echelle = TRUE, nord = TRUE, titre = NULL,
-                    source = TRUE) {
+                    source = TRUE, px_max = NULL) {
+  if (is.null(px_max)) px_max <- if (identical(tryCatch(suppressMessages(
+    as.character(tmap::tmap_mode())[1]), error = function(e) "plot"), "view")) 800 else 1200
   if (!requireNamespace("tmap", quietly = TRUE))
     stop("tm_fond() demande le package tmap (version 4) : install.packages(\"tmap\").",
          call. = FALSE)
@@ -91,19 +96,43 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
   # étiquettes placées automatiquement à côté des symboles, sans se chevaucher
   # (tm_labels de tmap 4) ; à défaut, texte décalé au-dessus du symbole
   etiquettes <- function(...) {
-    tl <- tryCatch(getExportedValue("tmap", "tm_labels"), error = function(e) NULL)
+    # en mode "view", tm_labels coupe parfois les noms : texte simple décalé
+    tl <- if (interactif) NULL else
+      tryCatch(getExportedValue("tmap", "tm_labels"), error = function(e) NULL)
     if (!is.null(tl)) tl(...) else tmap::tm_text(..., ymod = 1)
   }
   zone <- fond$zone
   cadre <- sf::st_as_sfc(fond$emprise)
+  # en mode "view", la carte est reprojetée pour le web (Mercator) : le cadre
+  # rectangulaire du Lambert-93 y apparaît de travers. On découpe alors tout
+  # à la forme de la zone, sur le fond OpenStreetMap.
+  decoupe <- function(x) {
+    if (!interactif || is.null(x) || nrow(x) == 0) return(x)
+    x <- suppressWarnings(sf::st_intersection(x, sf::st_geometry(zone)))
+    x[!sf::st_is_empty(x), ]
+  }
+  for (n in c("urbain", "iris", "communes", "glaciers", "eau_surfaces", "routes"))
+    fond[[n]] <- decoupe(fond[[n]])
   leg_l <- list()                 # légende : traits
   leg_s <- list()                 # légende : symboles
 
   carte <- tmap::tm_shape(cadre, name = "Emprise", is.main = TRUE) +
     tmap::tm_borders(col_alpha = 0)
   if (!is.null(fond$mnt))
-    carte <- carte + tmap::tm_shape(relief_rgb(fond, style, tr, exag), name = "Relief") +
+  {
+    # relief allégé (px_max pixels sur le grand côté) : tmap, et surtout
+    # leaflet en mode "view", peinent sur un raster RGB de plusieurs millions
+    # de pixels (lenteur, plantage de R)
+    m <- fond$mnt
+    if (!is.null(px_max)) {
+      fa <- ceiling(max(terra::ncol(m), terra::nrow(m)) / px_max)
+      if (fa > 1) m <- terra::aggregate(m, fact = fa, fun = "mean", na.rm = TRUE)
+    }
+    rgb <- relief_rgb(m, style, tr, exag)
+    if (interactif) rgb <- terra::mask(rgb, terra::vect(sf::st_geometry(zone)))
+    carte <- carte + tmap::tm_shape(rgb, name = "Relief") +
       tmap::tm_rgb()
+  }
   if (a_des(fond$urbain))
     carte <- carte + tmap::tm_shape(fond$urbain, name = "Zones d'habitation") +
       tmap::tm_fill(fill = st$urbain, fill_alpha = 0.6 * (1 - tr / 2))
@@ -120,7 +149,7 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
     carte <- carte + tmap::tm_shape(fond$eau_surfaces, name = "Plans d'eau") +
       tmap::tm_polygons(fill = st$eau, col = st$riv, lwd = 0.3)
   if (a_des(fond$eau_lignes)) {
-    riv <- hors_mer(fond$eau_lignes, fond$mnt)
+    riv <- decoupe(hors_mer(fond$eau_lignes, fond$mnt))
     for (cl in c("ruisseau", "riviere", "principal")) {
       r <- riv[riv$classe == cl, ]
       if (nrow(r) == 0) next
@@ -136,7 +165,7 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
       tmap::tm_lines(col = st$route, lwd = 1, col_alpha = 0.8)
     leg_l$routes <- list(label = "Routes principales", col = st$route, lwd = 1)
   }
-  if (masque != "aucun") {
+  if (masque != "aucun" && !interactif) {
     hors <- sf::st_difference(cadre, sf::st_union(sf::st_geometry(zone)))
     if (length(hors) > 0)
       carte <- carte + tmap::tm_shape(hors, name = "Hors zone") +
@@ -168,11 +197,14 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
       type = "lines", labels = vapply(leg_l, `[[`, "", "label"),
       col = vapply(leg_l, `[[`, "", "col"), lwd = vapply(leg_l, `[[`, 1, "lwd"),
       title = "")
-  if (legende && length(leg_s) > 0)
-    carte <- carte + tmap::tm_add_legend(
-      type = "symbols", labels = vapply(leg_s, `[[`, "", "label"),
-      shape = vapply(leg_s, `[[`, 1, "shape"), fill = vapply(leg_s, `[[`, "", "fill"),
-      col = vapply(leg_s, `[[`, "", "col"), size = 0.6, lwd = 1.5, title = "")
+  if (legende && length(leg_s) > 0) {
+    args <- list(type = "symbols", labels = vapply(leg_s, `[[`, "", "label"),
+                 shape = vapply(leg_s, `[[`, 1, "shape"),
+                 fill = vapply(leg_s, `[[`, "", "fill"), size = 0.5, lwd = 1.5, title = "")
+    # en mode "view", une légende ne peut pas faire varier fill et col à la fois
+    args$col <- if (interactif) noir else vapply(leg_s, `[[`, "", "col")
+    carte <- carte + do.call(tmap::tm_add_legend, args)
+  }
   if (echelle) carte <- carte + tmap::tm_scalebar(position = c("left", "bottom"))
   txt_src <- if (isTRUE(source)) sources_ign(fond) else if (is.character(source)) source
   if (!is.null(txt_src))

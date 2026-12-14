@@ -58,7 +58,7 @@ lignes_eau <- function(mnt, bb, n = 8) {
   if (is.na(terra::global(terre, "max", na.rm = TRUE)[1, 1])) return(NULL)
   cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
   pas <- cote / 260
-  terre <- sf::st_as_sf(terra::as.polygons(terre))
+  terre <- sf_depuis_terra(terra::as.polygons(terre), sf::st_crs(bb))
   terre <- sf::st_union(sf::st_make_valid(terre))
   terre <- suppressWarnings(sf::st_simplify(terre, dTolerance = pas / 2))
   # petits îlots et rochers ignorés

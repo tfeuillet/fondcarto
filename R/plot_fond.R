@@ -284,7 +284,7 @@ hors_mer <- function(x, mnt) {
   if (!anyNA(terra::values(r, mat = FALSE))) return(x)
   terre <- terra::ifel(is.na(r), NA, 1)
   if (is.na(terra::global(terre, "max", na.rm = TRUE)[1, 1])) return(x)
-  terre <- sf::st_as_sf(terra::as.polygons(terre))
+  terre <- sf_depuis_terra(terra::as.polygons(terre), sf::st_crs(x))
   # la terre élargie d'une maille garde les embouchures jusqu'à la côte ;
   # la mer est tout le reste (cadre élargi pour couvrir les bords)
   terre <- sf::st_union(sf::st_buffer(sf::st_make_valid(terre), terra::res(r)[1]))
@@ -788,7 +788,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     its <- items[intersect(c("zone", "villes_rouges", "prefectures", "sous_prefectures", "villes", "sommets",
                              "riv_p", "riv", "surfaces", "glaciers", "vegetation",
                              "urbain", "routes", "courbes", "communes", "iris"), names(items))]
-    lg <- legende_grob(its, alt, pos = "bas-droite", f = taille_legende * 1.15,
+    lg <- legende_grob(its, alt, pos = "bas-droite", f = taille_legende * 1.03,
                        police = st$police, papier = st$papier, encre = st$encre,
                        ville = st$ville)
     # emprise approximative de la légende en coordonnées carte, pour une carte
@@ -821,7 +821,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       pos_legende <- coins[which.min(n_caches)]
     }
     if (pos_legende != "bas-droite")
-      lg <- legende_grob(its, alt, pos = pos_legende, f = taille_legende * 1.15,
+      lg <- legende_grob(its, alt, pos = pos_legende, f = taille_legende * 1.03,
                          police = st$police, papier = st$papier, encre = st$encre,
                          ville = st$ville)
     p <- p + habillage(list(ggplot2::annotation_custom(
@@ -1069,6 +1069,9 @@ remonter_habillage <- function(p) {
 # dire de grave ; on retire ces avertissements en rafale.
 #' @export
 print.fondcarto_gg <- function(x, ...) {
+  # à l'écran : une seule image calculée avec ragg (rapide, avec la bonne
+  # police), que le panneau Plots se contente ensuite de redimensionner
+  if (apercu_ecran(x)) return(invisible(x))
   # le dessin d'une grande carte peut prendre quelques secondes
   if (interactive()) etape("Dessin de la carte")
   # police du style invisible pour ce périphérique (panneau Plots hors AGG,
@@ -1092,6 +1095,46 @@ print.fondcarto_gg <- function(x, ...) {
   }
   sans_alerte_police(NextMethod())
   invisible(x)
+}
+
+# Panneau Plots de RStudio, fenêtre graphique de R : le périphérique redessine
+# toute la carte (relief, milliers de hachures, d'arbres…) à chaque
+# redimensionnement, ce qui est lent, voire fait planter RStudio sur un
+# serveur partagé. On calcule une fois l'image à la taille de la fenêtre avec
+# ragg, et on affiche cette image. options(fondcarto.apercu = FALSE) : dessin
+# direct, comme avant. Les exports (ggsave, exporter_carte) ne sont pas
+# concernés : ils dessinent sur leur propre périphérique.
+apercu_ecran <- function(x, forcer = FALSE) {
+  if (isTRUE(.memo$dans_apercu)) return(FALSE)
+  if (!forcer && (!interactive() || isFALSE(getOption("fondcarto.apercu", TRUE))))
+    return(FALSE)
+  if (!requireNamespace("ragg", quietly = TRUE)) return(FALSE)
+  if (!forcer && !names(grDevices::dev.cur()) %in% c("null device", "RStudioGD", "windows",
+                                                     "X11cairo", "X11", "quartz"))
+    return(FALSE)
+  grid::grid.newpage()                         # ouvre la fenêtre si besoin
+  ecran <- grDevices::dev.cur()
+  taille <- grDevices::dev.size("in")
+  if (any(!is.finite(taille)) || any(taille <= 0)) return(FALSE)
+  res <- 144                                   # net, y compris sur écran haute densité
+  id <- etape("Dessin de la carte")
+  img <- tryCatch({
+    cap <- ragg::agg_capture(width = taille[1], height = taille[2], units = "in",
+                             res = res, background = "white")
+    on.exit(if (grDevices::dev.cur() != ecran && names(grDevices::dev.cur()) == "agg_capture")
+      grDevices::dev.off(), add = TRUE)
+    .memo$dans_apercu <- TRUE
+    on.exit(.memo$dans_apercu <- NULL, add = TRUE)
+    print(x)                                   # dessin normal, sur ragg
+    im <- cap(native = TRUE)
+    grDevices::dev.off()
+    im
+  }, error = function(e) NULL)
+  if (ecran %in% grDevices::dev.list()) grDevices::dev.set(ecran)
+  if (is.null(img)) return(FALSE)
+  grid::grid.raster(img, interpolate = TRUE)
+  if (!is.null(id)) cli::cli_progress_done(id)
+  TRUE
 }
 
 sans_alerte_police <- function(expr) withCallingHandlers(expr, warning = function(w)

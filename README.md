@@ -126,6 +126,11 @@ préparation de la carte, son dessin et son export affichent une barre de
 progression avec le temps restant estimé, dès qu'ils durent plus de 2 s. Pour
 les couper : `options(fondcarto.progression = FALSE)`.
 
+Dans le panneau Plots de RStudio, la carte est calculée une seule fois en
+image (avec ragg, s'il est installé) : le redimensionnement est instantané et
+la police du style s'affiche. Pour revenir au dessin direct :
+`options(fondcarto.apercu = FALSE)`.
+
 ## Sources
 
 - Relief : RGE ALTI, WMS-R `ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES`
