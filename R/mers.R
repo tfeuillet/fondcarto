@@ -4,11 +4,11 @@
 # plus au large (le plus entouré de mer d'après le MNT). Grandes mers en
 # capitales espacées, golfes et baies en italique.
 .mers <- data.frame(
-  nom = c(rep("MANCHE", 7), rep("MER DU NORD", 3), rep("OCÉAN ATLANTIQUE", 5),
-          rep("Golfe de Gascogne", 3), rep("MER MÉDITERRANÉE", 5),
+  nom = c(rep("MANCHE", 7), rep("MER DU NORD", 3), rep("OC\u00c9AN ATLANTIQUE", 5),
+          rep("Golfe de Gascogne", 3), rep("MER M\u00c9DITERRAN\u00c9E", 5),
           rep("Golfe du Lion", 3), rep("Baie de Seine", 3),
-          rep("Baie du Mont-Saint-Michel", 2), rep("OCÉAN INDIEN", 3),
-          rep("MER DES CARAÏBES", 2)),
+          rep("Baie du Mont-Saint-Michel", 2), rep("OC\u00c9AN INDIEN", 3),
+          rep("MER DES CARA\u00cfBES", 2)),
   lon = c(-5, -3.5, -2.5, -1.2, 0, 0.8, -2, 2.3, 2.8, 3,
           -6, -5, -4, -3.5, -5.5, -2.5, -2, -1.8,
           5, 6.5, 7.5, 4.5, 8.5, 3.8, 4, 3.4, -0.5, -0.2, 0,
@@ -41,7 +41,7 @@ noms_mers <- function(bb, mnt) {
     pts <- rbind(xy[i, ], cbind(xy[i, 1] + r * cos(ang), xy[i, 2] + r * sin(ang)),
                  cbind(xy[i, 1] + r / 2 * cos(ang), xy[i, 2] + r / 2 * sin(ang)))
     v <- terra::extract(mnt, pts)[, 1]
-    if (!is.na(v[1])) next                       # le point lui-même doit être en mer
+    if (!is.na(v[1])) next                       # le point lui-m\u00eame doit \u00eatre en mer
     score[i] <- mean(is.na(v))
   }
   ok <- score >= 0.75
@@ -50,7 +50,5 @@ noms_mers <- function(bb, mnt) {
                   score = score)[ok, ]
   d <- d[order(-d$score), ]
   d <- d[!duplicated(d$nom), ]
-  # capitales espacées pour les mers
-  d$nom <- ifelse(d$grand, vapply(strsplit(d$nom, ""), paste, "", collapse = " "), d$nom)
   d
 }

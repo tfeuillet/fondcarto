@@ -1372,15 +1372,33 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     nm <- tryCatch(noms_mers(bb, fond$mnt), error = function(e) NULL)
     if (!is.null(nm) && nrow(nm) > 0) {
       nm$taille <- taille_villes * ifelse(nm$grand, 1.5, 1.05)
-      p <- p + ggplot2::geom_text(
-        data = nm, ggplot2::aes(X, Y, label = nom),
-        size = nm$taille, fontface = ifelse(nm$grand, "bold", "italic"),
-        family = st$police, colour = st$couleur_mers %||% st$encre, alpha = 0.9,
-        inherit.aes = FALSE)
+      u_mm <- (bb[["xmax"]] - bb[["xmin"]]) / 160
+      # grandes mers en capitales espacées : une lettre par texte, posées à
+      # intervalle régulier (pas de caractère d'espacement spécial, que
+      # certains périphériques graphiques ne savent pas afficher)
+      grandes <- nm[nm$grand, ]
+      if (nrow(grandes)) {
+        lt <- do.call(rbind, lapply(seq_len(nrow(grandes)), function(i) {
+          l <- strsplit(grandes$nom[i], "")[[1]]
+          pas <- grandes$taille[i] * 0.95 * u_mm
+          x <- grandes$X[i] + (seq_along(l) - (length(l) + 1) / 2) * pas
+          data.frame(nom = l, X = x, Y = grandes$Y[i], taille = grandes$taille[i])
+        }))
+        lt <- lt[lt$nom != " ", ]
+        p <- p + ggplot2::geom_text(
+          data = lt, ggplot2::aes(X, Y, label = nom), size = lt$taille, fontface = "bold",
+          family = st$police, colour = st$couleur_mers %||% st$encre, alpha = 0.9,
+          inherit.aes = FALSE)
+      }
+      petites <- nm[!nm$grand, ]
+      if (nrow(petites))
+        p <- p + ggplot2::geom_text(
+          data = petites, ggplot2::aes(X, Y, label = nom), size = petites$taille,
+          fontface = "italic", family = st$police,
+          colour = st$couleur_mers %||% st$encre, alpha = 0.9, inherit.aes = FALSE)
       if (requireNamespace("ggrepel", quietly = TRUE)) {
-        u_mm <- (bb[["xmax"]] - bb[["xmin"]]) / 160
         lab[[length(lab) + 1]] <- do.call(rbind, lapply(seq_len(nrow(nm)), function(i) {
-          demi <- nchar(nm$nom[i]) * nm$taille[i] * 0.3 * u_mm
+          demi <- nchar(nm$nom[i]) * nm$taille[i] * (if (nm$grand[i]) 0.48 else 0.3) * u_mm
           data.frame(nom = "", X = nm$X[i] + seq(-demi, demi, length.out = 7), Y = nm$Y[i],
                      gras = "plain", taille = taille_villes, coul = st$encre, vj = 0)
         }))
@@ -1889,12 +1907,15 @@ encre_foncee <- function(col, f = 0.35) {
 limites_internes <- function(x, tol) {
   if (is.null(x) || nrow(x) < 2) return(NULL)
   tryCatch({
+    # contours d'abord allégés (invisible à l'échelle de la carte) : sans
+    # cela, une côte très découpée (Bretagne) rend le calcul interminable
     g <- sf::st_make_valid(sf::st_geometry(x))
+    g <- sf::st_make_valid(suppressWarnings(sf::st_simplify(g, dTolerance = tol,
+                                                            preserveTopology = TRUE)))
     tout <- sf::st_union(g)
     lignes <- sf::st_combine(sf::st_boundary(g))
-    ext <- sf::st_buffer(sf::st_boundary(tout), tol * 3)
+    ext <- sf::st_buffer(sf::st_boundary(tout), tol * 3, nQuadSegs = 2)
     res <- suppressWarnings(sf::st_difference(lignes, ext))
-    res <- suppressWarnings(sf::st_simplify(res, dTolerance = tol))
     if (all(sf::st_is_empty(res))) NULL else sf::st_sf(geometry = res)
   }, error = function(e) NULL)
 }
@@ -2043,7 +2064,8 @@ graticule_lignes <- function(bb) {
 # Contour d'une zone séparé en partie côtière (le long de la mer, d'après les
 # trous du MNT) et partie terrestre
 trait_cote <- function(zone, mnt, tol) {
-  bord <- sf::st_boundary(sf::st_union(sf::st_geometry(zone)))
+  bord <- sf::st_boundary(sf::st_union(suppressWarnings(
+    sf::st_simplify(sf::st_geometry(zone), dTolerance = tol, preserveTopology = TRUE))))
   if (is.null(mnt)) return(list(terre = sf::st_sf(geometry = bord), cote = NULL))
   res <- tryCatch({
     r <- mnt
@@ -2052,8 +2074,9 @@ trait_cote <- function(zone, mnt, tol) {
     m <- terra::ifel(is.na(r), 1, NA)
     if (all(is.na(terra::values(m, mat = FALSE)))) stop("pas de mer")
     mer <- sf::st_as_sf(terra::as.polygons(m, dissolve = TRUE))
-    mer <- sf::st_buffer(sf::st_union(sf::st_set_crs(sf::st_geometry(mer), sf::st_crs(zone))),
-                         max(terra::res(r)) * 1.5 + tol * 3)
+    mer <- sf::st_union(sf::st_set_crs(sf::st_geometry(mer), sf::st_crs(zone)))
+    mer <- suppressWarnings(sf::st_simplify(mer, dTolerance = max(terra::res(r))))
+    mer <- sf::st_buffer(mer, max(terra::res(r)) * 1.5 + tol * 3, nQuadSegs = 2)
     cote <- suppressWarnings(sf::st_intersection(bord, mer))
     terre <- suppressWarnings(sf::st_difference(bord, mer))
     list(terre = if (length(terre) && !all(sf::st_is_empty(terre))) sf::st_sf(geometry = terre),

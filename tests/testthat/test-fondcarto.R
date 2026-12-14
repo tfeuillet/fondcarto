@@ -491,7 +491,7 @@ test_that("noms des mers seulement en mer", {
                    crs = "EPSG:2154")
   terra::values(r) <- ifelse(terra::yFromCell(r, seq_len(terra::ncell(r))) > 6940000, NA, 100)
   nm <- fondcarto:::noms_mers(bb, r)
-  expect_true(any(grepl("M A N C H E", nm$nom)))
+  expect_true("MANCHE" %in% nm$nom)
   terra::values(r) <- 100
   expect_null(fondcarto:::noms_mers(bb, r))
 })
