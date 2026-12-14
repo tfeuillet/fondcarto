@@ -149,7 +149,9 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
     carte <- carte + tmap::tm_shape(fusion_eau(fond$eau_surfaces), name = "Plans d'eau") +
       tmap::tm_polygons(fill = st$eau, col = st$riv, lwd = 0.3)
   if (a_des(fond$eau_lignes)) {
-    riv <- decoupe(hors_plans_eau(hors_mer(fond$eau_lignes, fond$mnt), fond$eau_surfaces))
+    riv <- decoupe(hors_plans_eau(hors_mer(fond$eau_lignes, fond$mnt), fond$eau_surfaces,
+                                   marge = max(diff(sf::st_bbox(fond$emprise)[c(1, 3)]),
+                                               diff(sf::st_bbox(fond$emprise)[c(2, 4)])) / 250))
     for (cl in c("ruisseau", "riviere", "principal")) {
       r <- riv[riv$classe == cl, ]
       if (nrow(r) == 0) next

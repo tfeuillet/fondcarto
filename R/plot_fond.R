@@ -45,7 +45,7 @@ styles_fond <- function() names(.styles)
     foret = "#C3CCBC", courbe = "#9A9A9A", police = "PT Sans"),
   relief = list(
     pal = c("#FFFFFF", "#FFFFFF"),
-    lum = c(0.12, 0.88), transparence = 0, na = "#DDE6EC",
+    lum = c(0.2, 0.8), transparence = 0, na = "#DDE6EC",
     riv = "#6F9CC0", riv_principal = "#3F73A3", eau = "#BFD4E4",
     urbain = "#7A7370", route = "#8C5A46", commune = "grey50", contour = "black",
     foret = "#8FAE86", courbe = "#6B5544", police = "Fira Sans"),
@@ -240,14 +240,17 @@ longueur_echelle <- function(largeur_m, taille = 1) {
 
 echelle_nord <- function(bb, long_km, echelle = TRUE, nord = TRUE,
                          fond_echelle = TRUE, taille = 1, nord_gauche = FALSE,
-                         police = "", papier = "white", encre = "black") {
+                         echelle_droite = FALSE, police = "", papier = "white", encre = "black") {
   dx <- bb[["xmax"]] - bb[["xmin"]]; dy <- bb[["ymax"]] - bb[["ymin"]]
   d  <- min(dx, dy)
   out <- list()
   if (echelle) {
-    # barre d'échelle en bas à gauche, sur un cartouche blanc
-    x0 <- bb[["xmin"]] + 0.04 * dx; y0 <- bb[["ymin"]] + 0.04 * dy
+    # barre d'échelle en bas à gauche (à droite si la légende y est), sur
+    # un cartouche blanc
     h <- 0.016 * d * taille; L <- long_km * 1000
+    x0 <- if (echelle_droite) bb[["xmax"]] - 0.04 * dx - L - 0.075 * d * taille else
+      bb[["xmin"]] + 0.04 * dx
+    y0 <- bb[["ymin"]] + 0.04 * dy
     if (fond_echelle)
       out <- c(out, list(ggplot2::annotate(
         "rect", xmin = x0 - 0.025 * d * taille, xmax = x0 + L + 0.10 * d * taille,
@@ -728,7 +731,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       r0 <- do.call(rbind, lapply(split(r0, r0$classe), function(r)
         cbind(fusion(r), classe = r$classe[1])))
       r0 <- hors_mer(r0, fond$mnt)
-      r0 <- hors_plans_eau(r0, fond$eau_surfaces)
+      r0 <- hors_plans_eau(r0, fond$eau_surfaces,
+                           marge = max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]]) / 250)
       .memo$riv_cle <- cle_riv; .memo$riv <- r0
       r0
     }
@@ -842,12 +846,15 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   long_km <- if (is.numeric(echelle)) echelle else
     longueur_echelle(bb[["xmax"]] - bb[["xmin"]], taille_echelle * 0.8)
   echelle <- !isFALSE(echelle) && !identical(echelle, 0)
+  echelle_a_droite <- !is.null(zone_legende) && identical(pos_legende, "bas-gauche")
   if (echelle || nord)
     p <- p + habillage(echelle_nord(bb, long_km, echelle = echelle, nord = nord,
                                     fond_echelle = fond_echelle,
                                     taille = taille_echelle * 0.8,   # 1 = taille par défaut
                                     # légende en haut à droite : le nord passe à gauche
                                     nord_gauche = legende && pos_legende == "haut-droite",
+                                    # légende en bas à gauche : l'échelle passe à droite
+                                    echelle_droite = echelle_a_droite,
                                     police = st$police, papier = st$papier,
                                     encre = if (isTRUE(st$ancien)) st$encre else "black"))
 
@@ -859,7 +866,10 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     if (echelle) {
       d <- min(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
       L <- long_km * 1000
-      garde <- garde & !(xy[, 1] < bb[["xmin"]] + 0.04 * (bb[["xmax"]] - bb[["xmin"]]) + L + 0.12 * d * taille_echelle &
+      larg_e <- 0.04 * (bb[["xmax"]] - bb[["xmin"]]) + L + 0.12 * d * taille_echelle
+      cote_e <- if (echelle_a_droite) xy[, 1] > bb[["xmax"]] - larg_e else
+        xy[, 1] < bb[["xmin"]] + larg_e
+      garde <- garde & !(cote_e &
                          xy[, 2] < bb[["ymin"]] + 0.04 * (bb[["ymax"]] - bb[["ymin"]]) +
                            0.12 * d * taille_echelle)
     }
@@ -868,11 +878,23 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                          xy[, 2] > zone_legende[3] & xy[, 2] < zone_legende[4])
     v[garde, ]
   }
+  # Toutes les étiquettes (sommets, villes) sont rassemblées puis posées en
+  # une seule couche : ggrepel n'écarte que les textes d'une même couche,
+  # sinon un nom de sommet peut tomber sur un nom de ville.
+  lab <- list()
   etiquettes <- function(p, df, police, taille, couleur, decalage) {
+    if (nrow(df) == 0) return(p)
+    if (is.null(df$taille)) df$taille <- taille
+    if (is.null(df$coul)) df$coul <- couleur
+    df$vj <- decalage
+    lab[[length(lab) + 1]] <<- df[, c("nom", "X", "Y", "gras", "taille", "coul", "vj")]
+    p
+  }
+  poser_etiquettes <- function(p, df) {
     if (requireNamespace("ggrepel", quietly = TRUE)) {
       p + ggrepel::geom_text_repel(
         data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
-        size = taille, colour = couleur,
+        size = df$taille, colour = df$coul,
         # halo clair autour des lettres (très fin sur les cartes anciennes)
         bg.colour = st$papier, bg.r = if (isTRUE(st$ancien)) 0.07 else 0.15,
         family = st$police,
@@ -881,19 +903,22 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
         min.segment.length = if (isTRUE(st$ancien)) Inf else 0.3,
         segment.colour = "grey40", segment.size = 0.25, max.overlaps = Inf,
         lineheight = 0.85, inherit.aes = FALSE)
-    } else if (isTRUE(st$ancien)) {
-      # cartes anciennes : texte nu, sans cartouche autour des noms
-      p + ggplot2::geom_text(
-        data = df[nzchar(df$nom), ], ggplot2::aes(X, Y, label = nom, fontface = gras),
-        size = taille, colour = couleur, family = st$police,
-        vjust = decalage, lineheight = 0.85, inherit.aes = FALSE)
     } else {
-      p + ggplot2::geom_label(
-        data = df[nzchar(df$nom), ], ggplot2::aes(X, Y, label = nom, fontface = gras),
-        size = taille, colour = couleur, fill = grDevices::adjustcolor(st$papier, 0.75),
-        family = st$police,
-        label.size = 0, label.padding = ggplot2::unit(0.08, "lines"),
-        vjust = decalage, lineheight = 0.85, inherit.aes = FALSE)
+      df <- df[nzchar(df$nom), ]
+      if (isTRUE(st$ancien)) {
+        # cartes anciennes : texte nu, sans cartouche autour des noms
+        p + ggplot2::geom_text(
+          data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
+          size = df$taille, colour = df$coul, family = st$police,
+          vjust = df$vj, lineheight = 0.85, inherit.aes = FALSE)
+      } else {
+        p + ggplot2::geom_label(
+          data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
+          size = df$taille, colour = df$coul, fill = grDevices::adjustcolor(st$papier, 0.75),
+          family = st$police,
+          label.size = 0, label.padding = ggplot2::unit(0.08, "lines"),
+          vjust = df$vj, lineheight = 0.85, inherit.aes = FALSE)
+      }
     }
   }
   if (sommets && a_des(fond$sommets)) {
@@ -992,9 +1017,15 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
         p <- p + ggplot2::geom_point(data = vd[cat_v == "pref", ], ggplot2::aes(X, Y),
                                      shape = 22, fill = st$ville, colour = st$papier,
                                      size = 2.4, stroke = 0.4, inherit.aes = FALSE)
+      # villes secondaires : un peu plus petites que les préfectures et les
+      # plus grandes villes, mais d'une encre plus soutenue pour rester lisibles
+      sec <- vd$gras != "bold"
+      vd$taille <- ifelse(sec, taille_villes * 0.85, taille_villes)
+      vd$coul <- ifelse(sec, encre_foncee(st$encre), st$encre)
       p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
     }
   }
+  if (length(lab) > 0) p <- poser_etiquettes(p, do.call(rbind, lab))
 
   avancer(pb)
   # vieillissement de toute la carte, par-dessus tout le reste
@@ -1189,11 +1220,20 @@ fusion_eau <- function(x) {
 
 # Cours d'eau sans leur partie dans les plans d'eau (fleuves larges, lacs) :
 # l'eau est dessinée en surface, on ne doit pas voir l'axe du fleuve dedans
-hors_plans_eau <- function(x, surfaces) {
+# marge : seules les parties d'eau plus larges que 2 x marge coupent les
+# cours d'eau. Une rivière dont la surface est étroite à l'échelle de la
+# carte (l'Orne à Caen sur un département) garde son trait, sinon elle
+# disparaîtrait sous un ruban d'eau trop fin pour être vu.
+hors_plans_eau <- function(x, surfaces, marge = 0) {
   if (is.null(x) || nrow(x) == 0 || is.null(surfaces) || nrow(surfaces) == 0) return(x)
   eau <- fusion_eau(surfaces)
   res <- tryCatch({
     eau <- suppressWarnings(sf::st_set_crs(sf::st_set_crs(eau, NA), sf::st_crs(x)))
+    if (marge > 0) {
+      eau <- suppressWarnings(sf::st_buffer(eau, -marge))
+      eau <- eau[!sf::st_is_empty(eau), ]
+      if (nrow(eau) == 0) return(x)
+    }
     touche <- lengths(sf::st_intersects(x, eau)) > 0
     if (!any(touche)) return(x)
     y <- suppressWarnings(sf::st_difference(x[touche, ], sf::st_geometry(eau)))
@@ -1446,4 +1486,10 @@ sources_ign <- function(fond) {
   if (isTRUE(fond$zone$type[1] %in% c("PNR", "parc national")))
     txt <- paste0(txt, " ; contours des parcs : PatriNat (OFB, MNHN)")
   txt
+}
+
+# encre un peu plus sombre (mélange avec du noir)
+encre_foncee <- function(col, f = 0.35) {
+  m <- grDevices::col2rgb(col) * (1 - f)
+  grDevices::rgb(m[1, ], m[2, ], m[3, ], maxColorValue = 255)
 }

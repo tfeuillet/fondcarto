@@ -368,7 +368,7 @@ test_that("contour en couleur, police de repli, îlots lointains", {
   avec_faux_ign({
     fond <- get_carto(pnr("Chartreuse"), villes = 6)
     g <- plot_fond(fond, contour = "red")
-    cols <- vapply(g$layers, function(l) as.character(l$aes_params$colour %||% NA), "")
+    cols <- vapply(g$layers, function(l) as.character(l$aes_params$colour %||% NA)[1], "")
     expect_true("red" %in% cols)
     g2 <- fondcarto:::changer_police(plot_fond(fond, style = "cassini"), "serif", "sans")
     expect_s3_class(g2, "ggplot")
@@ -421,6 +421,9 @@ test_that("plans d'eau fusionnés, cours d'eau coupés dans l'eau", {
     sf::st_linestring(rbind(c(-10, 5), c(30, 5))), crs = crs))
   r2 <- fondcarto:::hors_plans_eau(riv, surf)
   expect_equal(as.numeric(sum(sf::st_length(r2))), 20, tolerance = 1e-6)
+  # surface étroite à l'échelle de la carte : le trait de la rivière reste
+  r3 <- fondcarto:::hors_plans_eau(riv, surf, marge = 6)
+  expect_equal(as.numeric(sum(sf::st_length(r3))), 40, tolerance = 1e-6)
 })
 
 test_that("commune(voisinage) : contour sur la commune, voile au-delà des voisines", {
