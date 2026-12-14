@@ -174,10 +174,10 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
     message("- relief (RGE ALTI, ", r, " m)")
     f_mnt <- fichier_cache("mnt", bb, "tif", paste0(r, "m_v2"))
     res$mnt <- en_cache(f_mnt, function() mnt_ign(bb, res = r))
-    # valeurs aberrantes (codes « sans donnée » du service, -990 m…) : aucune
-    # altitude française n'est sous -100 m ; le fichier en cache est corrigé
-    if (!is.null(res$mnt) && isTRUE(terra::minmax(res$mnt)[1] < -100)) {
-      propre <- terra::ifel(res$mnt < -100, NA, res$mnt)
+    # valeurs aberrantes (codes « sans donnée », pics, mer à 0) : voir
+    # nettoyer_mnt() ; le fichier en cache est corrigé sur place
+    propre <- if (!is.null(res$mnt)) nettoyer_mnt(res$mnt)
+    if (!is.null(propre)) {
       tmp <- paste0(f_mnt, ".tmp.tif")
       terra::writeRaster(propre, tmp, overwrite = TRUE)
       file.rename(tmp, f_mnt)

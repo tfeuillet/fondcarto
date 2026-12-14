@@ -436,3 +436,16 @@ test_that("commune(voisinage) : contour sur la commune, voile au-delà des voisi
     expect_silent(ggplot2::ggplot_build(plot_fond(f)))
   })
 })
+
+test_that("MNT : pics impossibles et plaques de mer à 0 m retirés", {
+  r <- terra::rast(nrows = 50, ncols = 50, xmin = 0, xmax = 5000, ymin = 0, ymax = 5000,
+                   crs = "EPSG:2154")
+  set.seed(3)
+  m <- matrix(stats::runif(2500, 1, 300), 50, 50)
+  m[1, 1:10] <- 7367; m[30:40, 5:15] <- 0; m[20, 20] <- 0
+  terra::values(r) <- as.vector(t(m))
+  x <- fondcarto:::nettoyer_mnt(r)
+  expect_equal(unname(terra::minmax(x)[, 1]), c(0, max(m[m < 4000])), tolerance = 1e-4)
+  expect_equal(sum(is.na(terra::values(x))), 10 + 121)
+  expect_null(fondcarto:::nettoyer_mnt(terra::ifel(r > 4000 | r == 0, 5, r)))
+})

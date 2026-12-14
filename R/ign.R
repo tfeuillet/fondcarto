@@ -273,6 +273,30 @@ mnt_ign <- function(bb, res = 25, max_px = 4000, completer = TRUE) {
     })
     if (!is.null(srtm)) r <- terra::cover(r, terra::resample(srtm, r))
   }
+  nettoyer_mnt(r) %|n|% r
+}
+
+`%|n|%` <- function(a, b) if (is.null(a)) b else a
+
+# Valeurs aberrantes du MNT mises à NA :
+# - codes « sans donnée » (-99999, -990…) : rien en France sous -100 m ;
+# - pics impossibles : rien au-dessus du Mont Blanc (4 809 m) ;
+# - mer à 0 m pile en grandes plaques (dalles du service au large d'une
+#   île) : une vraie terre n'a jamais des dizaines de cases à 0,00 m.
+# Renvoie NULL si rien n'est à corriger.
+nettoyer_mnt <- function(r) {
+  mm <- terra::minmax(r, compute = TRUE)
+  zero <- terra::ifel(r == 0, 1, NA)
+  plaques <- NULL
+  if (!is.na(terra::global(zero, "max", na.rm = TRUE)[1, 1])) {
+    pa <- terra::patches(zero, directions = 8)
+    tf <- terra::freq(pa)
+    grandes <- tf$value[tf$count >= 20]
+    if (length(grandes)) plaques <- terra::classify(pa, cbind(grandes, 1), others = NA)
+  }
+  if (!isTRUE(mm[1] < -100) && !isTRUE(mm[2] > 4850) && is.null(plaques)) return(NULL)
+  r <- terra::ifel(r < -100 | r > 4850, NA, r)
+  if (!is.null(plaques)) r <- terra::mask(r, plaques, inverse = TRUE)
   r
 }
 

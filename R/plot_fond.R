@@ -1182,7 +1182,11 @@ apercu_ecran <- function(x, forcer = FALSE) {
   ratio <- tryCatch(x$fondcarto$ratio, error = function(e) NULL) %||% 1
   larg_carte <- min(taille[1], taille[2] / ratio)
   s <- max(0.3, min(5, (16 / 2.54) / larg_carte))
-  res <- 144 / s                               # pixels : 1,5 x ceux de la fenêtre
+  # 240 pixels par pouce de fenêtre (2,5 x un écran classique à 96 ppp) :
+  # net aussi sur écran haute densité ou avec une mise à l'échelle Windows
+  # de 150-200 % (à 144, l'image était agrandie et paraissait pixellisée)
+  dpi <- getOption("fondcarto.apercu_dpi", 240)
+  res <- dpi / s
   id <- etape("Dessin de la carte")
   img <- tryCatch({
     cap <- ragg::agg_capture(width = taille[1] * s, height = taille[2] * s, units = "in",
