@@ -171,8 +171,8 @@ plot_fond(cha, style = "couleur", pos_legende = "haut-droite", exag = 5, titre =
 plot_fond(get_carto(commune("oudon")))
 
 
-caen <- get_carto(commune("caen"), vegetation = T, urbain = T, ville = 3)
-plot_fond(caen, style = "cassini")
+caen <- get_carto(commune("caen"), vegetation = T, urbain = T, ville = 6, voisinage = 2)
+plot_fond(caen, style = "panorama", vieillissement = 0.1, legende = F)
 
 
 library(fondcarto)
@@ -181,10 +181,8 @@ reunion <- get_carto("Chartreuse",
                      villes = F, vegetation = F, urbain = F)
 plot_fond(reunion,style = "cassini", taille_villes = 5, legende = F)
 
-reunion <- get_carto("calvados", 
-                     sommets = 1, 
-                     villes = 15, vegetation = F, urbain = F,eau = F)
-plot_fond(reunion,style = "cassini", taille_villes = 4, legende = F)
+doubs <- get_carto("doubs", sommets = 4, villes = 6, vegetation = T, urbain = T,eau = F)
+plot_fond(doubs,style = "cassini", vieillissement = 1.2, taille_villes = 4, legende = F, titre = T)
 
 u <- paste0("https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature",
             "&TYPENAMES=BDTOPO_V3:cours_d_eau&OUTPUTFORMAT=application/json&SRSNAME=EPSG:5490",
@@ -227,12 +225,23 @@ plot_fond(chartreuse,
           titre = TRUE, 
           legende = FALSE)
 
-calvados <- get_carto("Calvados", 
-                        villes = 3, 
-                        sommets = 1)
-plot_fond(calvados, 
-          taille_villes = 5, 
-          titre = TRUE, 
-          legende = FALSE)
+calvados <- get_carto("rouen", voisinage = 1)
+plot_fond(calvados, style = "cassini")
+
+library(tmap)
+tmap_mode("view")
+tm_fond(calvados)
 
 plot_fond(reunion, taille_villes = 5, legende = FALSE, titre = FALSE, source = FALSE, exporter = "reunion.png", largeur_cm = 20, dpi = 300)
+
+
+library(fondcarto)
+salon <- get_carto(commune(c("salon-de-provence","vernegues"), dep = 13), vegetation = T, routes = T, urbain = F, villes = 5, sommets = 3)
+plot_fond(salon, exag = .5, style = "cassini", vieillissement = 3)
+
+map_int()
+
+
+
+
+

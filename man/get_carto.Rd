@@ -96,8 +96,10 @@ habitants (une petite commune forme un seul IRIS). Attributs \code{code_iris},
 \code{nom_iris}, \code{type_iris} (H habitat, A activité, D divers, Z commune non
 découpée), \code{code_insee}, \code{nom_commune} : de quoi joindre vos données.}
 
-\item{voisinage}{Ajouter les communes voisines : \code{1} = communes qui
+\item{voisinage}{Montrer aussi les communes voisines : \code{1} = communes qui
 touchent la zone, \code{2} = aussi leurs voisines, etc. (0 par défaut).
+L'emprise s'élargit, mais le contour, le titre et le masque restent
+ceux du territoire choisi.
 Se combine avec \code{agglo} (voisines de l'intercommunalité).}
 
 \item{agglo}{\code{TRUE} : étendre la zone à son intercommunalité (métropole,

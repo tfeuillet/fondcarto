@@ -397,3 +397,39 @@ test_that("aperçu écran : une image calculée avec ragg", {
     expect_false(fondcarto:::apercu_ecran(g))       # hors session interactive
   })
 })
+
+test_that("voisinage : emprise élargie, zone inchangée", {
+  avec_faux_ign({
+    z0 <- commune("38015")
+    f0 <- get_carto(z0, mnt = FALSE, eau = FALSE)
+    f1 <- get_carto(z0, voisinage = 1, mnt = FALSE, eau = FALSE)
+    expect_equal(f1$zone$nom, f0$zone$nom)
+    expect_gt(f1$emprise[["xmax"]] - f1$emprise[["xmin"]],
+              f0$emprise[["xmax"]] - f0$emprise[["xmin"]])
+    expect_false(is.null(f1$voisinage))
+  })
+})
+
+test_that("plans d'eau fusionnés, cours d'eau coupés dans l'eau", {
+  crs <- sf::st_crs(2154)
+  carre <- function(x0) sf::st_polygon(list(rbind(c(x0, 0), c(x0 + 10, 0), c(x0 + 10, 10),
+                                                 c(x0, 10), c(x0, 0))))
+  surf <- sf::st_sf(id = 1:2, geometry = sf::st_sfc(carre(0), carre(10), crs = crs))
+  f <- fondcarto:::fusion_eau(surf)
+  expect_equal(nrow(f), 1)
+  riv <- sf::st_sf(classe = "principal", geometry = sf::st_sfc(
+    sf::st_linestring(rbind(c(-10, 5), c(30, 5))), crs = crs))
+  r2 <- fondcarto:::hors_plans_eau(riv, surf)
+  expect_equal(as.numeric(sum(sf::st_length(r2))), 20, tolerance = 1e-6)
+})
+
+test_that("commune(voisinage) : contour sur la commune, voile au-delà des voisines", {
+  avec_faux_ign({
+    z <- commune("38015", voisinage = 1)
+    expect_false(is.null(attr(z, "fondcarto_voisinage")))
+    f <- get_carto(z, mnt = FALSE, eau = FALSE)
+    expect_false(is.null(f$voisinage))
+    expect_lt(as.numeric(sf::st_area(f$zone)), as.numeric(sf::st_area(f$voisinage)))
+    expect_silent(ggplot2::ggplot_build(plot_fond(f)))
+  })
+})

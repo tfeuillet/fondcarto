@@ -39,8 +39,16 @@ nombre_annonce <- function(f) {
   as.numeric(sub(".*:\\s*", "", m))
 }
 
+# Durée maximale de chaque essai : une requête IGN répond d'habitude en
+# quelques secondes ; quand elle reste bloquée, la relancer aussitôt est
+# souvent instantané. Délais courts d'abord, le dernier essai sans limite
+# courte (connexion lente, très grosse page).
+delais_ign <- function(essais, premier = 12) {
+  c(utils::head(c(premier, 2 * premier, 4 * premier), essais - 1), getOption("timeout"))
+}
+
 # Téléchargement d'une URL vers un fichier, avec plusieurs essais
-telecharger <- function(url, fichier, essais = 3, attente = 5, delais = NULL) {
+telecharger <- function(url, fichier, essais = 4, attente = 2, delais = NULL) {
   # delais : durée maximale de chaque essai (s). Une page WFS arrive d'habitude
   # en quelques secondes ; quand le serveur IGN « s'endort » sur une requête
   # (2 minutes et plus), mieux vaut l'abandonner et la relancer tout de suite.
@@ -75,7 +83,9 @@ telecharger <- function(url, fichier, essais = 3, attente = 5, delais = NULL) {
     })
     if (!is.na(d)) options(ancien)
     if (ok) return(invisible(TRUE))
-    if (i < essais) Sys.sleep(attente * i)
+    # délai dépassé : on relance tout de suite (souvent la réponse arrive
+    # alors en une seconde) ; autre erreur : courte pause
+    if (i < essais && !grepl("[Tt]imeout|d\u00e9lai", derniere)) Sys.sleep(attente * i)
   }
   stop("T\u00e9l\u00e9chargement impossible apr\u00e8s ", essais, " essais : ",
        quoi %||% quoi_url(url), ".\n",
@@ -157,7 +167,7 @@ lire_geojson <- function(f) {
 #' refuse la requête.
 #' @noRd
 wfs_ign <- function(couche, bbox_l93 = NULL, cql = NULL, page = 5000,
-                    tri = NULL, verbeux = TRUE, max_objets = Inf, essais = 3,
+                    tri = NULL, verbeux = TRUE, max_objets = Inf, essais = 4,
                     proprietes = NULL) {
   morceaux <- list(); debut <- 0
   t0 <- Sys.time()
@@ -168,11 +178,15 @@ wfs_ign <- function(couche, bbox_l93 = NULL, cql = NULL, page = 5000,
     proprietes <- NULL
   repeat {
     url <- url_getfeature(couche, bbox_l93, cql, page, debut, tri, proprietes)
+    # on dit ce qu'on attend : une requête IGN peut rester muette un moment
+    if (verbeux && debut == 0)
+      message("  IGN ", quoi_court(couche), " : demande envoy\u00e9e au serveur, ",
+              "t\u00e9l\u00e9chargement en cours...")
     f <- tempfile(fileext = ".json")
     on.exit(unlink(f), add = TRUE)
-    # pages WFS : 45 s puis 90 s avant de relancer, le dernier essai sans limite courte
+    # pages WFS : relancées après 12, 24 puis 48 s, le dernier essai sans limite courte
     telecharger(url, f, essais = essais,
-                delais = c(utils::head(c(45, 90), essais - 1), getOption("timeout")))
+                delais = delais_ign(essais))
     x <- lire_geojson(f)
     if (inherits(x, "erreur_wfs") && !is.null(proprietes) && debut == 0) {
       .memo[[paste0("sans_prop_", couche)]] <- TRUE
@@ -284,7 +298,7 @@ mnt_wmsr <- function(bb, res, max_px, couche, terre_seule = FALSE) {
               " (", res, " m)")
       pb <- barre("  relief, dalles", n_tot)
     }
-    telecharger(url, f)
+    telecharger(url, f, delais = delais_ign(4, 20))
     if (file.size(f) != 4 * w * h)
       stop("R\u00e9ponse inattendue du WMS IGN (pas un MNT de ", w, " x ", h,
            " px) :\n", paste(readLines(f, warn = FALSE, n = 5), collapse = "\n"),

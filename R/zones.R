@@ -187,7 +187,12 @@ commune <- function(x, dep = NULL, voisinage = 0, agglo = FALSE) {
     noms <- c(noms, if ("nom" %in% names(g) && !is.na(g$nom[1])) g$nom[1] else v)
   }
   z <- fusionner(do.call(rbind, morceaux), paste(noms, collapse = " + "), "commune")
-  etendre_zone(z, voisinage, agglo)
+  z <- etendre_zone(z, 0, agglo)
+  # voisinage : la commune reste la zone (contour, titre) ; ses voisines sont
+  # gardées à part, pour l'emprise et le voile de get_carto()/plot_fond()
+  verifier_voisinage(voisinage)
+  if (voisinage > 0) attr(z, "fondcarto_voisinage") <- zone_voisinage(z, voisinage)
+  z
 }
 
 # Recherche d'une commune par son nom sans département : filtre CQL sur les
@@ -462,13 +467,18 @@ commune_par_nom_simple <- function(n) {
 # Élargit une zone : à son intercommunalité (agglo = TRUE), puis aux communes
 # voisines jusqu'à l'ordre de contiguïté voulu (voisinage = 1, 2…).
 etendre_zone <- function(zone, voisinage = 0, agglo = FALSE) {
+  verifier_voisinage(voisinage)
+  if (isTRUE(agglo)) zone <- zone_epci(zone)
+  if (voisinage > 0) zone <- zone_voisinage(zone, voisinage)
+  zone
+}
+
+verifier_voisinage <- function(voisinage) {
   if (!is.numeric(voisinage) || length(voisinage) != 1 || is.na(voisinage) ||
       voisinage < 0 || voisinage != round(voisinage))
     stop("voisinage doit être 0, 1, 2… (ordre de contiguïté : 1 = communes ",
          "voisines, 2 = voisines des voisines).", call. = FALSE)
-  if (isTRUE(agglo)) zone <- zone_epci(zone)
-  if (voisinage > 0) zone <- zone_voisinage(zone, voisinage)
-  zone
+  invisible(TRUE)
 }
 
 # Intercommunalité (EPCI : métropole, communauté urbaine, d'agglomération ou
@@ -521,6 +531,7 @@ zone_voisinage <- function(zone, n) {
     rayon <- rayon * 2
   }
   message("Voisinage d'ordre ", n, " de ", zone$nom[1], " : ", sum(sel), " communes")
-  fusionner(com[sel, ], paste0(zone$nom[1], if (n == 1) " et communes voisines" else
+  z <- fusionner(com[sel, ], paste0(zone$nom[1], if (n == 1) " et communes voisines" else
     paste0(" et voisinage (ordre ", n, ")")), "voisinage")
+  z
 }

@@ -146,10 +146,10 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
     carte <- carte + tmap::tm_shape(fond$glaciers, name = "Glaciers") +
       tmap::tm_polygons(fill = "#F7FBFD", fill_alpha = 0.85, col = "#9FBFD6", lwd = 0.3)
   if (a_des(fond$eau_surfaces))
-    carte <- carte + tmap::tm_shape(fond$eau_surfaces, name = "Plans d'eau") +
+    carte <- carte + tmap::tm_shape(fusion_eau(fond$eau_surfaces), name = "Plans d'eau") +
       tmap::tm_polygons(fill = st$eau, col = st$riv, lwd = 0.3)
   if (a_des(fond$eau_lignes)) {
-    riv <- decoupe(hors_mer(fond$eau_lignes, fond$mnt))
+    riv <- decoupe(hors_plans_eau(hors_mer(fond$eau_lignes, fond$mnt), fond$eau_surfaces))
     for (cl in c("ruisseau", "riviere", "principal")) {
       r <- riv[riv$classe == cl, ]
       if (nrow(r) == 0) next

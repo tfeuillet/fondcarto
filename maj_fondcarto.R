@@ -51,5 +51,5 @@ browseURL("fondcarto.html")
 cd ~/fondcarto
 cp vignettes/fondcarto.html docs/index.html
 git add -A
-git commit -m "v0.16.0 : cassini vieux"
+git commit -m "v 0.19.3 : plot"
 git push

@@ -65,8 +65,10 @@
 #'   communauté urbaine, d'agglomération ou de communes, d'après ADMIN
 #'   EXPRESS), par exemple `get_carto("Caen", agglo = TRUE)` pour Caen la Mer.
 #'   Les limites communales sont alors dessinées (sauf `communes = FALSE`).
-#' @param voisinage Ajouter les communes voisines : `1` = communes qui
+#' @param voisinage Montrer aussi les communes voisines : `1` = communes qui
 #'   touchent la zone, `2` = aussi leurs voisines, etc. (0 par défaut).
+#'   L'emprise s'élargit, mais le contour, le titre et le masque restent
+#'   ceux du territoire choisi.
 #'   Se combine avec `agglo` (voisines de l'intercommunalité).
 #' @return Un objet `fondcarto` : une liste avec `zone` (sf), `emprise`
 #'   (bbox Lambert-93), `mnt` (SpatRaster terra), `communes`, `eau_lignes`,
@@ -118,16 +120,25 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   on.exit(options(old), add = TRUE)
   t_debut <- Sys.time()
 
-  zone <- etendre_zone(en_zone(zone), voisinage, agglo)
+  # le territoire cible (éventuellement son intercommunalité) reste la zone :
+  # contour, titre, masque. Le voisinage élargit seulement l'emprise et le
+  # choix des villes et sommets.
+  verifier_voisinage(voisinage)
+  zone <- etendre_zone(en_zone(zone), 0, agglo)
+  v_attr <- attr(zone, "fondcarto_voisinage")
+  etendue <- if (voisinage > 0) zone_voisinage(zone, voisinage) else
+    if (!is.null(v_attr)) v_attr else zone
+  voisinage <- max(voisinage, if (!is.null(attr(zone, "fondcarto_voisinage"))) 1 else 0)
   # outre-mer : projection UTM locale au lieu du Lambert-93
   crs <- crs_local(zone)
   ancien <- .etat$crs; .etat$crs <- crs
   on.exit(.etat$crs <- ancien, add = TRUE)
   if (crs != 2154) {
     zone <- sf::st_transform(zone, crs)
+    etendue <- sf::st_transform(etendue, crs)
     message("(outre-mer : coordonn\u00e9es en EPSG:", crs, ")")
   }
-  bz <- emprise_principale(zone)
+  bz <- emprise_principale(etendue)
   if (is.null(marge_km))
     marge_km <- max(1, round(0.05 * max(bz$xmax - bz$xmin, bz$ymax - bz$ymin) / 1000))
   m <- marge_km * 1000
@@ -153,7 +164,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
     }
     base::message(txt)
   }
-  res <- list(zone = zone, emprise = bb, mnt = NULL, communes = NULL,
+  res <- list(zone = zone, voisinage = if (voisinage > 0) etendue, emprise = bb, mnt = NULL, communes = NULL,
               eau_lignes = NULL, eau_surfaces = NULL, glaciers = NULL, urbain = NULL, routes = NULL,
               villes = NULL, sommets = NULL)
 
@@ -216,7 +227,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   if (!isFALSE(sommets)) {
     message("- sommets (BD TOPO + altim\u00e9trie IGN)")
     n_s <- if (isTRUE(sommets)) 5 else as.integer(sommets)
-    res$sommets <- choisir_sommets(bb, zone, n_s, res$mnt)
+    res$sommets <- choisir_sommets(bb, etendue, n_s, res$mnt)
     if (is.null(res$sommets)) message("  (aucun sommet nomm\u00e9 trouv\u00e9)")
     else message("  ", paste0(res$sommets$nom, " (", res$sommets$altitude, " m)", collapse = ", "))
   }
@@ -230,7 +241,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
       if (is.character(villes)) 0 else as.integer(villes)
     ajout <- c(if (is.character(villes)) villes, ajouter_villes)
     if (!is.null(pts))
-      res$villes <- choisir_villes(pts, zone, bb, n = n_v, ajout = ajout)
+      res$villes <- choisir_villes(pts, etendue, bb, n = n_v, ajout = ajout)
     if (is.null(res$villes)) message("  (aucune ville trouv\u00e9e)")
     else message("  ", paste(res$villes$nom, collapse = ", "))
   }

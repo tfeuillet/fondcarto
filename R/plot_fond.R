@@ -45,7 +45,7 @@ styles_fond <- function() names(.styles)
     foret = "#C3CCBC", courbe = "#9A9A9A", police = "PT Sans"),
   relief = list(
     pal = c("#FFFFFF", "#FFFFFF"),
-    lum = c(0.25, 0.75), transparence = 0, na = "#DDE6EC",
+    lum = c(0.12, 0.88), transparence = 0, na = "#DDE6EC",
     riv = "#6F9CC0", riv_principal = "#3F73A3", eau = "#BFD4E4",
     urbain = "#7A7370", route = "#8C5A46", commune = "grey50", contour = "black",
     foret = "#8FAE86", courbe = "#6B5544", police = "Fira Sans"),
@@ -173,8 +173,12 @@ ombrage <- function(mnt, exag = "auto", alt_lim = NULL) {
   expo  <- terra::terrain(mnt, "aspect", unit = "radians")
   ombre <- terra::app(terra::rast(lapply(c(225, 270, 315, 360), function(d)
     terra::shade(pente, expo, angle = 40, direction = d))), mean)
-  rg <- as.numeric(terra::global(ombre, "range", na.rm = TRUE))
-  ombre <- if (diff(rg) > 0) (ombre - rg[1]) / diff(rg) else ombre * 0 + 1
+  # étirement sur 1 % - 99 % : quelques falaises ou talus très raides ne
+  # tassent plus tout le reste dans les tons moyens (relief peu visible)
+  rg <- as.numeric(terra::global(ombre, function(v)
+    stats::quantile(v, c(0.01, 0.99), na.rm = TRUE)))
+  ombre <- if (all(is.finite(rg)) && diff(rg) > 0)
+    terra::clamp((ombre - rg[1]) / diff(rg), 0, 1) else ombre * 0 + 1
   names(ombre) <- "ombrage"
   ombre
 }
@@ -529,6 +533,9 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   tr <- if (is.null(transparence)) st$transparence else transparence
   bb <- fond$emprise
   zone <- fond$zone
+  # avec voisinage : le voile (ou le blanc) commence au-delà des communes
+  # voisines, le contour reste celui du territoire choisi
+  zone_m <- if (!is.null(fond$voisinage)) fond$voisinage else zone
   aire <- fond$infos$aire_km2 %||% 1000
   # épaisseurs : un peu plus fines sur un grand territoire
   k <- if (aire > 20000) 0.6 else if (aire > 2500) 0.8 else 1
@@ -536,7 +543,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   # tout ce qui est hors zone disparaît si masque = "blanc"
   dans <- function(x) {
     if (is.null(x) || masque != "blanc") return(x)
-    x <- suppressWarnings(sf::st_intersection(x, sf::st_geometry(zone)))
+    x <- suppressWarnings(sf::st_intersection(x, sf::st_geometry(zone_m)))
     x[!sf::st_is_empty(x), ]
   }
 
@@ -562,7 +569,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       fa <- ceiling(max(terra::ncol(m), terra::nrow(m)) / px_max)
       if (fa > 1) m <- terra::aggregate(m, fact = fa, fun = "mean", na.rm = TRUE)
     }
-    if (masque == "blanc") m <- terra::mask(m, terra::vect(zone))
+    if (masque == "blanc") m <- terra::mask(m, terra::vect(zone_m))
     # l'image du relief (ombrage compris) est gardée en mémoire : redessiner
     # la même carte (autre titre, autres couches…) ne la recalcule pas
     cle <- paste(style, tr, format(exag), masque, terra::ncol(m), terra::nrow(m),
@@ -651,6 +658,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       paste0("Courbes de niveau (", eq, " m)") else "Courbes de niveau",
       col = grDevices::adjustcolor(st$courbe, 0.75), lw = 0.3)
   }
+  rouges <- NULL           # villes rouge-brun (Cassini) : les noms les évitent
   if (a_des(fond$urbain) && isTRUE(st$pointille)) {
     # à la Cassini : îlot cerné d'encre, léger lavis rose et pointillé, le
     # relief reste visible dessous
@@ -659,6 +667,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     grande <- as.numeric(sf::st_area(ub)) > max(3e5, cote^2 * 2e-4)
     if (any(grande)) {
       # villes : îlot rouge-brun plein, cerné d'encre (Lyon, Rennes… chez Cassini)
+      rouges <- ub[grande, ]
       p <- p + ggplot2::geom_sf(data = ub[grande, ], fill = st$ville_rouge,
                                 colour = st$encre, alpha = 0.9, linewidth = 0.2 * k)
       items$villes_rouges <- list(type = "surface", label = "Villes",
@@ -701,7 +710,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                            fill = "#F7FBFD", col = "#9FBFD6")
   }
   if (a_des(fond$eau_surfaces)) {
-    p <- p + ggplot2::geom_sf(data = dans(fond$eau_surfaces), fill = st$eau,
+    p <- p + ggplot2::geom_sf(data = dans(fusion_eau(fond$eau_surfaces)), fill = st$eau,
                               colour = st$riv, linewidth = 0.12 * k,
                               alpha = 1 - tr / 2)
     items$surfaces <- list(type = "surface", label = "Plans d'eau",
@@ -710,7 +719,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   if (a_des(fond$eau_lignes)) {
     # cours d'eau fusionnés par classe puis coupés à la côte, gardés en
     # mémoire pour les appels suivants sur le même fond
-    cle_riv <- paste(masque, nrow(fond$eau_lignes), tol,
+    cle_riv <- paste(masque, nrow(fond$eau_lignes), nrow(fond$eau_surfaces) %||% 0, tol,
                      paste(round(sf::st_bbox(fond$eau_lignes)), collapse = ","),
                      if (!is.null(fond$mnt)) paste(terra::ncol(fond$mnt),
                        round(as.vector(terra::ext(fond$mnt)))) else "")
@@ -719,6 +728,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       r0 <- do.call(rbind, lapply(split(r0, r0$classe), function(r)
         cbind(fusion(r), classe = r$classe[1])))
       r0 <- hors_mer(r0, fond$mnt)
+      r0 <- hors_plans_eau(r0, fond$eau_surfaces)
       .memo$riv_cle <- cle_riv; .memo$riv <- r0
       r0
     }
@@ -753,7 +763,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   }
   # voile hors zone, posé sur toutes les couches de fond (eau, routes…)
   if (masque == "voile") {
-    hors <- sf::st_difference(sf::st_as_sfc(bb), sf::st_union(sf::st_geometry(zone)))
+    hors <- sf::st_difference(sf::st_as_sfc(bb), sf::st_union(sf::st_geometry(zone_m)))
     if (length(hors) > 0)
       p <- p + ggplot2::geom_sf(data = hors, fill = st$papier, colour = NA, alpha = 0.45)
   }
@@ -863,8 +873,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       p + ggrepel::geom_text_repel(
         data = df, ggplot2::aes(X, Y, label = nom, fontface = gras),
         size = taille, colour = couleur,
-        # halo clair autour des lettres, sauf sur les cartes anciennes
-        bg.colour = if (isTRUE(st$ancien)) NA else st$papier, bg.r = 0.15,
+        # halo clair autour des lettres (très fin sur les cartes anciennes)
+        bg.colour = st$papier, bg.r = if (isTRUE(st$ancien)) 0.07 else 0.15,
         family = st$police,
         seed = 1, box.padding = 0.3, point.size = 1.6,
         # pas de trait de rappel sur les cartes anciennes
@@ -920,6 +930,21 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
         p <- p + ggplot2::geom_polygon(data = il, ggplot2::aes(x, y, group = id),
                                        fill = st$ville_rouge, colour = st$encre,
                                        linewidth = 0.25, alpha = 0.92, inherit.aes = FALSE)
+        rouges <- sf::st_sf(geometry = sf::st_sfc(lapply(split(il, il$id), function(d)
+          sf::st_polygon(list(rbind(as.matrix(d[, c("x", "y")]), as.matrix(d[1, c("x", "y")]))))),
+          crs = sf::st_crs(zone)))
+      }
+      fant_rouges <- NULL
+      # les noms ne doivent pas tomber sur les villes rouge-brun : points sans
+      # texte semés dans ces îlots, que ggrepel contourne
+      if (!is.null(rouges) && nrow(rouges) > 0 && requireNamespace("ggrepel", quietly = TRUE)) {
+        cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+        n_pts <- min(800, max(20, round(sum(as.numeric(sf::st_area(rouges))) / (cote / 120)^2)))
+        pts <- tryCatch(avec_graine(1757, suppressWarnings(sf::st_coordinates(sf::st_sample(
+          sf::st_union(sf::st_make_valid(rouges)), n_pts, type = "regular")))),
+          error = function(e) NULL)
+        if (!is.null(pts) && nrow(pts) > 0)
+          fant_rouges <- data.frame(nom = "", X = pts[, 1], Y = pts[, 2], gras = "plain")
       }
       if (any(!gr)) {
         cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
@@ -942,6 +967,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
         if (requireNamespace("ggrepel", quietly = TRUE)) vd <- rbind(vd, fantomes) else
           vd$Y[!gr] <- b$Y + 1.05 * s_ic          # sans ggrepel : nom au-dessus du clocher
       }
+      # ajoutés après les icônes (sinon ils recevraient chacun une église)
+      if (!is.null(fant_rouges)) vd <- rbind(vd, fant_rouges)
       p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
     } else if (nrow(v) > 0) {
       xy <- sf::st_coordinates(v)
@@ -1116,10 +1143,18 @@ apercu_ecran <- function(x, forcer = FALSE) {
   ecran <- grDevices::dev.cur()
   taille <- grDevices::dev.size("in")
   if (any(!is.finite(taille)) || any(taille <= 0)) return(FALSE)
-  res <- 144                                   # net, y compris sur écran haute densité
+  # même rendu qu'un export de 16 cm de large (exporter_carte) : la légende,
+  # les textes et l'échelle gardent les mêmes proportions par rapport à la
+  # carte, quelle que soit la taille de la fenêtre. La carte occupe
+  # min(largeur, hauteur / ratio) de la fenêtre ; on dessine à une taille
+  # virtuelle où cela fait 16 cm, puis l'image est ramenée à la fenêtre.
+  ratio <- tryCatch(x$fondcarto$ratio, error = function(e) NULL) %||% 1
+  larg_carte <- min(taille[1], taille[2] / ratio)
+  s <- max(0.3, min(5, (16 / 2.54) / larg_carte))
+  res <- 144 / s                               # pixels : 1,5 x ceux de la fenêtre
   id <- etape("Dessin de la carte")
   img <- tryCatch({
-    cap <- ragg::agg_capture(width = taille[1], height = taille[2], units = "in",
+    cap <- ragg::agg_capture(width = taille[1] * s, height = taille[2] * s, units = "in",
                              res = res, background = "white")
     on.exit(if (grDevices::dev.cur() != ecran && names(grDevices::dev.cur()) == "agg_capture")
       grDevices::dev.off(), add = TRUE)
@@ -1135,6 +1170,37 @@ apercu_ecran <- function(x, forcer = FALSE) {
   grid::grid.raster(img, interpolate = TRUE)
   if (!is.null(id)) cli::cli_progress_done(id)
   TRUE
+}
+
+# Plans d'eau fusionnés : la BD TOPO découpe un fleuve ou un étang en
+# nombreux morceaux, dont les limites internes se voyaient comme des traits
+# en travers de l'eau. Une fois fusionnés, seul le contour extérieur reste.
+# Gardé en mémoire (la fusion d'un grand territoire prend quelques secondes).
+fusion_eau <- function(x) {
+  if (is.null(x) || nrow(x) == 0) return(x)
+  cle <- paste(c("eau", nrow(x), round(as.vector(sf::st_bbox(x)))), collapse = "_")
+  if (!is.null(.memo[[cle]])) return(.memo[[cle]])
+  g <- tryCatch(sf::st_union(sf::st_make_valid(sf::st_geometry(x))),
+                error = function(e) NULL)
+  res <- if (is.null(g)) x else sf::st_sf(geometry = g)
+  .memo[[cle]] <- res
+  res
+}
+
+# Cours d'eau sans leur partie dans les plans d'eau (fleuves larges, lacs) :
+# l'eau est dessinée en surface, on ne doit pas voir l'axe du fleuve dedans
+hors_plans_eau <- function(x, surfaces) {
+  if (is.null(x) || nrow(x) == 0 || is.null(surfaces) || nrow(surfaces) == 0) return(x)
+  eau <- fusion_eau(surfaces)
+  res <- tryCatch({
+    eau <- suppressWarnings(sf::st_set_crs(sf::st_set_crs(eau, NA), sf::st_crs(x)))
+    touche <- lengths(sf::st_intersects(x, eau)) > 0
+    if (!any(touche)) return(x)
+    y <- suppressWarnings(sf::st_difference(x[touche, ], sf::st_geometry(eau)))
+    y <- y[!sf::st_is_empty(y), names(x)]
+    rbind(x[!touche, ], y)
+  }, error = function(e) x)
+  res
 }
 
 sans_alerte_police <- function(expr) withCallingHandlers(expr, warning = function(w)

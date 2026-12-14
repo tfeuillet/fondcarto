@@ -18,7 +18,7 @@ plot_fond(
   taille_legende = 1,
   pos_legende = "auto",
   villes = TRUE,
-  taille_villes = 3.6,
+  taille_villes = 4,
   sommets = TRUE,
   titre = NULL,
   exag = "auto",
