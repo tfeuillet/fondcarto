@@ -110,8 +110,8 @@ installer_police <- function(nom, forcer = FALSE, silencieux = TRUE) {
 
 # Nom de police utilisable pour un style : la police choisie si elle est
 # disponible, sinon celle de R (à empattements pour les styles anciens)
-police_style <- function(nom, ancien = FALSE) {
-  repli <- if (isTRUE(ancien)) "serif" else ""
+police_style <- function(nom, ancien = FALSE, repli = NULL) {
+  repli <- repli %||% if (isTRUE(ancien)) "serif" else ""
   if (is.null(nom) || nom %in% c("", "serif", "sans", "mono")) return(nom %||% "")
   if (isFALSE(getOption("fondcarto.polices", TRUE))) return(repli)
   cle <- paste0("police_", nom)

@@ -207,11 +207,20 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
     args$col <- if (interactif) noir else vapply(leg_s, `[[`, "", "col")
     carte <- carte + do.call(tmap::tm_add_legend, args)
   }
-  if (echelle) carte <- carte + tmap::tm_scalebar(position = c("left", "bottom"))
+  if (echelle) {
+    # barre en trois graduations rondes (0, moitié, longueur), lisible
+    lk <- longueur_echelle(diff(sf::st_bbox(fond$emprise)[c(1, 3)]))
+    carte <- carte + tmap::tm_scalebar(breaks = c(0, lk / 2, lk), text.size = 0.6,
+                                       position = c("left", "bottom"))
+  }
   txt_src <- if (isTRUE(source)) sources_ign(fond) else if (is.character(source)) source
+  # sources sous la carte, hors du cadre : elles ne chevauchent plus
+  # l'échelle ni les noms (en mode "view", dans le coin de la carte)
   if (!is.null(txt_src))
-    carte <- carte + tmap::tm_credits(txt_src, position = c("right", "bottom"),
-                                      size = 0.55, col = "grey35")
+    carte <- carte + tmap::tm_credits(
+      couper_source(txt_src), size = 0.55, col = "grey35",
+      position = if (interactif) c("right", "bottom") else
+        tmap::tm_pos_out("center", "bottom", pos.h = "right"))
   # la flèche du nord n'a pas de sens sur une carte interactive (et s'y
   # affiche mal) : seulement en mode "plot"
   if (nord && !interactif)

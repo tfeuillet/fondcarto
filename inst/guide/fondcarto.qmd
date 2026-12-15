@@ -54,6 +54,15 @@ knitr::opts_chunk$set(eval = en_ligne, collapse = TRUE, comment = "#>",
                       message = FALSE, warning = FALSE, error = TRUE,
                       dpi = 96, dev = "jpeg", dev.args = list(quality = 85),
                       out.width = "100%", cache = TRUE)
+# cartes dessinées avec ragg : les polices des styles (téléchargées par
+# fondcarto) y sont visibles, comme dans les exports
+if (requireNamespace("ragg", quietly = TRUE)) {
+  jpeg_ragg <- function(filename, width, height, ...)
+    ragg::agg_jpeg(filename, width = width, height = height, units = "in",
+                   res = if (is.null(knitr::opts_current$get("dpi"))) 96 else
+                     knitr::opts_current$get("dpi"), quality = 85)
+  knitr::opts_chunk$set(dev = "jpeg_ragg", fig.ext = "jpeg", dev.args = list())
+}
 a_tmap  <- requireNamespace("tmap", quietly = TRUE)
 a_mapsf <- requireNamespace("mapsf", quietly = TRUE)
 # durée de chaque bloc affichée dans la console pendant le rendu (pas dans
@@ -177,6 +186,10 @@ seule zone.
 | `bbox()` | `bbox(c(5.6, 45.2, 6.0, 45.5))`, `bbox(centre = c(5.72, 45.19), rayon_km = 15)` |
 | un objet `sf` | vos polygones, ou vos points (on prend leur emprise) |
 
+Pour une commune, `dep =` lève l'ambiguïté (il y a plusieurs Saint-Martin…)
+et rend la recherche tolérante aux fautes : en cas d'erreur, `fondcarto`
+propose les noms les plus proches.
+
 ::: {.callout-tip}
 ## Outre-mer
 
@@ -193,10 +206,6 @@ reunion <- get_carto("La Réunion", villes = 7, sommets = 3, routes = TRUE)
 plot_fond(reunion, pos_legende = "haut-droite", taille_villes = 4)
 ```
 :::
-
-Pour une commune, `dep =` lève l'ambiguïté (il y a plusieurs Saint-Martin…)
-et rend la recherche tolérante aux fautes : en cas d'erreur, `fondcarto`
-propose les noms les plus proches.
 
 # Choisir les couches
 
@@ -267,18 +276,25 @@ département.
 
 # Les styles
 
-Huit styles : cinq modernes, `"couleur"` (teintes d'altitude), `"publi"`
-(style atlas, crème et sépia, discret sous vos données), `"sobre"` (gris
-neutre), `"relief"` (ombrage seul, contrasté) et `"suisse"` (relief à la
-manière du cartographe suisse Eduard Imhof : lumières chaudes, ombres
-bleutées), et trois anciens, `"ecole"`, `"cassini"` et `"panorama"`
-(détaillés plus bas).
+Onze styles, à choisir avec `style =` :
+
+- cinq modernes : `"couleur"` (teintes d'altitude), `"publi"` (style atlas,
+  crème et sépia, discret sous vos données), `"sobre"` (gris neutre),
+  `"relief"` (ombrage seul, contrasté) et `"suisse"` (relief à la manière du
+  cartographe suisse Eduard Imhof : lumières chaudes, ombres bleutées) ;
+- cinq anciens : `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"` et
+  `"etat_major"` (détaillés plus bas) ;
+- une carte sombre, `"nuit"` : routes lumineuses, eaux cyan, villes
+  éclairées, plus belle avec `routes = TRUE` et `urbain = TRUE`.
+
+Les voici tous sur le même territoire, la Chartreuse (légende retirée pour
+la place) :
 
 ```{r}
 #| label: styles
-#| layout-ncol: 2
-#| fig-width: 5
-#| fig-height: 5.8
+#| layout-ncol: 3
+#| fig-width: 4
+#| fig-height: 4.6
 #| fig-cap:
 #|   - "style = \"couleur\""
 #|   - "style = \"publi\""
@@ -288,16 +304,35 @@ bleutées), et trois anciens, `"ecole"`, `"cassini"` et `"panorama"`
 #|   - "style = \"ecole\""
 #|   - "style = \"cassini\""
 #|   - "style = \"panorama\""
+#|   - "style = \"vidal\""
+#|   - "style = \"etat_major\""
+#|   - "style = \"nuit\""
 for (s in styles_fond())
   print(plot_fond(fond_ch, style = s, legende = FALSE))
 ```
 
+Chaque style a sa police, libre (licence OFL, Google Fonts) : Fira Sans
+(`"couleur"`, `"relief"`, `"nuit"`), Alegreya Sans (`"publi"`), PT Sans
+(`"sobre"`), Fira Sans Condensed (`"suisse"`), Old Standard TT, didone des
+cartes murales (`"ecole"`, `"etat_major"`), IM FELL English, copie des
+caractères gravés du XVII^e^ siècle (`"cassini"`), Crimson Text
+(`"panorama"`) et PT Sans Narrow, lettres bâton étroites (`"vidal"`). Elles
+sont téléchargées toutes seules la première fois (voir `?installer_polices`),
+avec les packages systemfonts et ragg. Pour les voir dans le panneau Plots de
+RStudio, choisissez le moteur graphique AGG (Tools > Global Options > General
+> Graphics > Backend : AGG) ; les fichiers exportés ont toujours la bonne
+police. Pour garder les polices de R : `options(fondcarto.polices = FALSE)`.
+
 ## Styles anciens
+
+Chaque style ancien a son habillage : cadre gradué noir et blanc (`cadre`),
+échelle en blocs ou en ligne graduée, flèche fine ou rose des vents, légende
+à filet d'encre ou à double filet.
 
 `"ecole"` rappelle les cartes murales des écoles des années 1950 : teintes
 d'altitude en aplats sur une échelle fixe en mètres (une plaine reste verte,
 le blanc est réservé aux sommets de plus de 3 000 m), mer bleue soulignée de
-lignes d'eau, villes en rouge.
+lignes d'eau, nom de la mer, villes en rouge.
 
 ```{r}
 #| label: style-ecole
@@ -322,16 +357,6 @@ fond_cassini <- get_carto("Chartreuse", vegetation = 5, urbain = TRUE,
 plot_fond(fond_cassini, style = "cassini", titre = TRUE)
 ```
 
-Chaque style a sa police, libre (licence OFL, Google Fonts) : Fira Sans
-(`"couleur"`, `"relief"`), Alegreya Sans (`"publi"`), PT Sans (`"sobre"`),
-Fira Sans Condensed (`"suisse"`), Old Standard TT, didone des cartes murales
-(`"ecole"`), IM FELL English, copie des caractères gravés du XVII^e^ siècle
-(`"cassini"`), Crimson Text (`"panorama"`) et PT Sans Narrow (`"vidal"`). Elles sont téléchargées toutes
-seules la première fois (voir `?installer_polices`), avec les packages
-systemfonts et ragg ; sous Linux et macOS, redémarrez R une fois pour les voir
-aussi dans le panneau Plots. Pour garder les polices de R :
-`options(fondcarto.polices = FALSE)`.
-
 `"panorama"` reprend les cartes en relief du début du XX^e^ siècle : vallées
 vert-de-gris, versants ocre puis rouille, ombres teintées de rouge sombre,
 lacs turquoise. Il est fait pour la montagne.
@@ -344,39 +369,29 @@ plot_fond(fond_cassini, style = "panorama", titre = TRUE)
 ```
 
 `"vidal"` reprend les cartes murales de Paul Vidal de La Blache (Armand
-Colin) : trois aplats francs (vert sous 200 m, bistre clair jusqu'à 500 m,
-bistre foncé au-dessus, bornes abaissées à des valeurs rondes sur un
-territoire plus bas), mer bleu pâle unie, fleuves bleus épais et noms
-des plus longs en grandes capitales légèrement courbés le long du cours, villes en points
-noirs, lettres bâton sans halo (PT Sans Narrow).
+Colin) : aplats francs d'altitude (vert sous 200 m, bistre clair jusqu'à
+500 m, bistre foncé au-dessus, deux teintes de plus au-delà de 1 000 et
+2 000 m en montagne ; sur un territoire bas, bornes abaissées à des valeurs
+rondes pour que tout ne soit pas vert), mer bleu pâle unie, parallèles et
+méridiens en bleu fin (`graticule`), fleuves bleus épais avec le nom des plus
+longs en grandes capitales, légèrement courbé le long du cours, villes en
+points noirs, lettres bâton sans halo. Ni forêts ni taches urbaines, comme
+sur les cartes murales.
 
-```{r}
-#| label: style-vidal
-#| fig-width: 7
-#| fig-height: 8
-plot_fond(fond_cassini, style = "vidal", titre = TRUE)
-```
-
-`"etat_major"` reprend la carte d'état-major coloriée du XIX^e^ siècle
-(relief en hachures noires, bois verts, routes rouges, bâti rose) et
-`"nuit"` donne une carte sombre aux routes lumineuses et aux eaux cyan, plus
-belle avec `routes = TRUE` et `urbain = TRUE`.
-
-```{r}
-#| eval: false
-plot_fond(fond_cassini, style = "etat_major", titre = TRUE)
-plot_fond(fond_cassini, style = "nuit", titre = TRUE)
-```
-
-Chaque style ancien a aussi son habillage : cadre gradué noir et blanc
-(`cadre`), échelle en blocs ou en ligne graduée, flèche fine ou rose des
-vents, légende à filet d'encre ou à double filet. `"vidal"` ajoute les
-parallèles et méridiens en bleu fin (`graticule`).
-
-Deux couches s'ajoutent dans `get_carto()` : les voies ferrées en service
+Deux couches de `get_carto()` lui vont bien : les voies ferrées en service
 (`voies_ferrees = TRUE`, trait barré de traverses sur les styles anciens) et
 les limites départementales (`departements = TRUE`, dessinées d'office sur
 une région).
+
+```{r}
+#| label: style-vidal
+#| fig-width: 8
+#| fig-height: 5.8
+fond_vidal <- get_carto("Calvados", villes = "prefectures", voies_ferrees = TRUE)
+plot_fond(fond_vidal, style = "vidal", titre = TRUE)
+```
+
+Sur toute une région, avec ses départements :
 
 ```{r}
 #| eval: false
@@ -384,14 +399,19 @@ fond_nor <- get_carto("Normandie", villes = "prefectures", voies_ferrees = TRUE)
 plot_fond(fond_nor, style = "vidal", titre = TRUE)
 ```
 
-Les styles anciens sont vieillis sur toute la carte, textes et
-légende compris : jaunissement irrégulier, taches de rousseur, auréole,
-encre délavée par endroits, coins usés. La texture est calculée (aucune image
+`"etat_major"` reprend la carte d'état-major coloriée du XIX^e^ siècle :
+relief en hachures noires, bois verts, routes rouges, bâti rose (voir la
+galerie plus haut).
+
+Les styles anciens sont vieillis sur toute la carte, textes et légende
+compris : jaunissement irrégulier, taches de rousseur, auréole, encre
+délavée par endroits, coins usés. La texture est calculée (aucune image
 externe) et reste la même d'un appel à l'autre. L'argument `vieillissement`
-en règle l'intensité, de 0 (aucune) à 3 (très usée) : 1 pour `"cassini"`,
-0,3 (léger) pour `"ecole"` et `"panorama"`, et 0 pour les styles modernes (où on peut
-aussi l'ajouter) ; `pliures = TRUE` ajoute les traces, irrégulières, d'une
-carte pliée.
+en règle l'intensité, de 0 (aucune) à 3 (très usée). Par défaut : 1 pour
+`"cassini"`, 0,35 pour `"etat_major"`, 0,3 pour `"ecole"` et `"panorama"`,
+0,15 pour `"vidal"`, et 0 pour les autres styles (où on peut aussi
+l'ajouter). `pliures = TRUE` ajoute les traces, irrégulières, d'une carte
+pliée.
 
 ```{r}
 #| eval: false
@@ -432,7 +452,7 @@ plot_fond(fond, exag = 1)
 
 | Argument | Rôle | Valeurs |
 |---|---|---|
-| `style` | palette | `"couleur"`, `"publi"`, `"sobre"`, `"relief"` |
+| `style` | style de la carte | `"couleur"`, `"publi"`, `"sobre"`, `"relief"`, `"suisse"`, `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"`, `"etat_major"`, `"nuit"` (liste : `styles_fond()`) |
 | `masque` | hors de la zone | `"voile"` (tout est pâli), `"blanc"` (rien n'est dessiné), `"aucun"` |
 | `transparence` | éclaircit tout le fond | 0 à 1 |
 | `legende`, `pos_legende` | légende dans la carte | `"bas-droite"`, `"haut-gauche"`… |
@@ -449,6 +469,8 @@ plot_fond(fond, exag = 1)
 | `cours_eau` | cours d'eau dessinés | `"tous"`, `"rivieres"` (sans les ruisseaux), `"principaux"` |
 | `source` | mention des sources sous la carte | `TRUE` (par défaut : « Sources : IGN (RGE ALTI, BD TOPO…), 2026 », selon les couches), `FALSE`, ou un texte |
 | `px_max` | taille de l'image du relief | `1500` pixels (par défaut), `NULL` pour la pleine résolution |
+| `cadre`, `graticule`, `mers` | cadre gradué, parallèles et méridiens, noms des mers | `TRUE` / `FALSE` (par défaut : selon le style) |
+| `vieillissement`, `pliures` | papier vieilli, carte pliée | 0 à 3 ; `TRUE` / `FALSE` |
 | `exporter`, `largeur_cm`, `dpi` | enregistrement immédiat | `"png"`, `"pdf"`, `"svg"`…, `"gpkg"` (données pour QGIS) ou un nom de fichier |
 
 :::
@@ -581,6 +603,13 @@ projection : Lambert-93 (EPSG:2154) en métropole, UTM locale outre-mer
 | `routes` | sf | `importance` (1 à 5), `nom` |
 | `villes` | sf (points) | `nom`, `population`, `rang` |
 | `sommets` | sf (points) | `nom`, `altitude` (m), `rang` |
+| `vegetation` | sf | forêts et bois |
+| `courbes` | sf | `altitude` (m), `maitresse` (une courbe sur cinq) |
+| `iris` | sf | `code_iris`, `nom_iris`, `type_iris`, `code_insee`, `nom_commune` |
+| `departements` | sf | `nom`, `code` |
+| `voies_ferrees` | sf | `nature`, `tunnel` |
+
+Chaque couche n'est présente que si elle a été demandée à `get_carto()`.
 
 Deux fonctions aident à reproduire le relief de `fondcarto` dans n'importe quel
 outil : `ombrage(fond$mnt)` (ombrage de 0 à 1, à poser en transparence
@@ -600,7 +629,7 @@ au-dessus des altitudes) et `palette_altitude()` (les teintes d'altitude).
 library(tmap)
 tm_shape(fond_ch$mnt) +
   tm_raster(col.scale = tm_scale_continuous(values = palette_altitude(100),
-                                            label.format = list(digits = 0)),
+                                            label.format = list(digits = 0, big.mark = " ")),
             col.legend = tm_legend(title = "Altitude (m)")) +
   tm_shape(ombrage(fond_ch$mnt)) +
   tm_raster(col.scale = tm_scale_continuous(values = grey.colors(100, 0, 1)),
@@ -736,7 +765,7 @@ tm_shape(ombrage(fond_dep$mnt)) +
   tm_polygons(fill = "densite", fill_alpha = 0.8, col = "grey35", lwd = 0.5,
               fill.scale = tm_scale_intervals(breaks = classes,
                                               values = "brewer.yl_or_rd",
-                                              label.format = list(digits = 0)),
+                                              label.format = list(digits = 0, big.mark = " ")),
               fill.legend = tm_legend(title = "Habitants / km²")) +
   tm_shape(fond_dep$zone) + tm_borders(lwd = 1.5) +
   tm_scalebar(position = c("left", "bottom")) +

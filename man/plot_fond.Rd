@@ -39,21 +39,39 @@ plot_fond(
 \arguments{
 \item{fond}{Un objet renvoyé par \code{\link[=get_carto]{get_carto()}}.}
 
-\item{style}{Un des \code{\link[=styles_fond]{styles_fond()}} : \code{"couleur"}, \code{"publi"}, \code{"sobre"},
-\code{"relief"}, \code{"suisse"} (relief à la manière d'Imhof : lumières chaudes,
-ombres bleutées), \code{"ecole"} (carte murale d'école des années 1950 :
-teintes en paliers, lignes d'eau le long des côtes), \code{"cassini"} (relief en hachures,
-papier vieilli, forêts en petits arbres, villes pointillées ; plus beau
-avec \code{vegetation = TRUE} et \code{urbain = TRUE} dans \code{\link[=get_carto]{get_carto()}}) et
-\code{"panorama"} (cartes en relief du début du XXe siècle : vallées vertes,
-versants ocre et rouille, ombres rouge sombre) et \code{"vidal"} (carte
-murale de Vidal de La Blache : vert sous 200 m, bistre clair jusqu'à
-500 m, bistre foncé au-dessus ; bornes abaissées à des valeurs rondes
-sur un territoire plus bas, pour que la plaine ne soit pas toute verte ; fleuves bleus épais et leurs noms en
-grandes capitales, villes en points noirs), \code{"etat_major"} (carte
-d'état-major du XIXe siècle : hachures noires, bois verts, routes
-rouges, bâti rose) et \code{"nuit"} (bleu nuit, routes lumineuses, eaux
-cyan ; plus beau avec \code{routes = TRUE} et \code{urbain = TRUE}).}
+\item{style}{Nom du style (liste : \code{\link[=styles_fond]{styles_fond()}}).
+
+\strong{Modernes}
+\itemize{
+\item \code{"couleur"} (par défaut) : teintes d'altitude et ombrage.
+\item \code{"publi"} : style atlas, crème et sépia, discret sous vos données.
+\item \code{"sobre"} : gris neutre légèrement ombré.
+\item \code{"relief"} : ombrage seul, contrasté.
+\item \code{"suisse"} : relief à la manière d'Imhof, lumières chaudes et ombres
+bleutées.
+}
+
+\strong{Anciens}
+\itemize{
+\item \code{"ecole"} : carte murale d'école des années 1950, teintes en paliers,
+lignes d'eau le long des côtes.
+\item \code{"cassini"} : XVIIIe siècle, relief en hachures, papier vieilli,
+forêts en petits arbres, villes rouge-brun (plus beau avec
+\code{vegetation = TRUE} et \code{urbain = TRUE} dans \code{\link[=get_carto]{get_carto()}}).
+\item \code{"panorama"} : carte en relief du début du XXe siècle, vallées vertes,
+versants ocre et rouille ; fait pour la montagne.
+\item \code{"vidal"} : carte murale de Vidal de La Blache, aplats vert et bistre
+(bornes adaptées au territoire), fleuves épais et leurs noms en
+capitales, villes en points noirs.
+\item \code{"etat_major"} : XIXe siècle, hachures noires, bois verts, routes
+rouges, bâti rose.
+}
+
+\strong{Sombre}
+\itemize{
+\item \code{"nuit"} : bleu nuit, routes lumineuses, eaux cyan (plus beau avec
+\code{routes = TRUE} et \code{urbain = TRUE}).
+}}
 
 \item{transparence}{Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
 très pâle). Par défaut, celle du style.}

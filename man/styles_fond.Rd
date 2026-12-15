@@ -10,14 +10,13 @@ styles_fond()
 Les noms des styles.
 }
 \description{
-\itemize{
-\item \code{"couleur"} : teintes d'altitude (vert, beige, gris clair) et ombrage.
-\item \code{"publi"} : style « atlas », relief crème et sépia, eau gris-bleu, sans
-teintes vertes : un fond discret qui fait ressortir vos propres données.
-\item \code{"sobre"} : fond gris neutre légèrement ombré, eau gris-bleu.
-\item \code{"relief"} : ombrage seul, en niveaux de gris, bien contrasté.
-\item \code{"suisse"}, \code{"ecole"}, \code{"cassini"}, \code{"panorama"}, \code{"vidal"},
-\code{"etat_major"} : styles inspirés de cartes anciennes ; \code{"nuit"} : carte
-sombre aux routes lumineuses (voir \code{\link[=plot_fond]{plot_fond()}}).
+Onze styles, détaillés dans l'aide de \code{\link[=plot_fond]{plot_fond()}} (argument \code{style}) :
+}
+\details{
+\tabular{ll}{
+   Famille \tab Styles \cr
+   Modernes \tab \code{"couleur"}, \code{"publi"}, \code{"sobre"}, \code{"relief"}, \code{"suisse"} \cr
+   Anciens \tab \code{"ecole"}, \code{"cassini"}, \code{"panorama"}, \code{"vidal"}, \code{"etat_major"} \cr
+   Sombre \tab \code{"nuit"} \cr
 }
 }

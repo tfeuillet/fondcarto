@@ -14,14 +14,13 @@ palette_altitude <- function(n = 100, style = "couleur") {
 
 #' Styles disponibles
 #'
-#' - `"couleur"` : teintes d'altitude (vert, beige, gris clair) et ombrage.
-#' - `"publi"` : style « atlas », relief crème et sépia, eau gris-bleu, sans
-#'   teintes vertes : un fond discret qui fait ressortir vos propres données.
-#' - `"sobre"` : fond gris neutre légèrement ombré, eau gris-bleu.
-#' - `"relief"` : ombrage seul, en niveaux de gris, bien contrasté.
-#' - `"suisse"`, `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"`,
-#'   `"etat_major"` : styles inspirés de cartes anciennes ; `"nuit"` : carte
-#'   sombre aux routes lumineuses (voir [plot_fond()]).
+#' Onze styles, détaillés dans l'aide de [plot_fond()] (argument `style`) :
+#'
+#' | Famille | Styles |
+#' |---|---|
+#' | Modernes | `"couleur"`, `"publi"`, `"sobre"`, `"relief"`, `"suisse"` |
+#' | Anciens | `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"`, `"etat_major"` |
+#' | Sombre | `"nuit"` |
 #'
 #' @return Les noms des styles.
 #' @export
@@ -109,7 +108,8 @@ styles_fond <- function() names(.styles)
   # villes en points noirs, lettres bâton sans halo
   vidal = list(
     bornes = c(0, 200, 500),
-    pal = c("#45A85E", "#F3DFCB", "#E9967A"),
+    # deux teintes de plus pour la montagne (bornes 1000 et 2000 m)
+    pal = c("#45A85E", "#F3DFCB", "#E9967A", "#C7735A", "#9C5643"),
     lum = c(0.86, 0.18), transparence = 0, na = "#D3E8F3",
     riv = "#2E6DB4", riv_principal = "#1F5DA8", eau = "#9CC8E6",
     urbain = "#8C8C8C", route = "#8E3B2C", commune = "#555555", contour = "#111111",
@@ -121,7 +121,9 @@ styles_fond <- function() names(.styles)
     noms_fleuves = TRUE, villes_points = TRUE, lty_contour = "6323",
     legende_classes = TRUE, bornes_auto = TRUE, lissage = 0.012, cadre = TRUE, type_echelle = "blocs", type_nord = "fine",
     cadre_legende = "encre", titre_legende = "L\u00e9gende", graticule = TRUE,
-    couleur_graticule = "#3D7CC0", noms_mers = TRUE),
+    couleur_graticule = "#3D7CC0", noms_mers = TRUE,
+    # ni forêts ni taches urbaines sur les cartes murales : villes en points
+    forets = FALSE, bati = FALSE, repli = "sans"),
   # carte d'état-major (XIXe siècle, version coloriée) : relief en hachures
   # noires sur papier clair, bois verts, routes rouges, bâti rose, eaux bleues
   etat_major = list(
@@ -152,7 +154,7 @@ styles_fond <- function() names(.styles)
 .non_couleurs <- c("lum", "transparence", "police", "grain", "paliers", "hachures",
                    "lignes_eau", "arbres", "pointille", "ancien", "bornes", "cours_eau",
                    "vieillissement", "cime", "ep_riv", "ep_routes", "halo", "noms_fleuves",
-                   "villes_points", "lty_contour", "legende_classes", "lissage", "cadre", "cadre_legende", "titre_legende", "graticule", "noms_mers", "bornes_auto", "sombre", "lueur",
+                   "villes_points", "lty_contour", "legende_classes", "lissage", "cadre", "cadre_legende", "titre_legende", "graticule", "noms_mers", "bornes_auto", "sombre", "lueur", "forets", "bati", "repli",
                    "type_echelle", "type_nord")
 style_complet <- function(st) {
   defaut <- list(papier = "white", encre = "grey10", ville = st$encre %||% "grey10",
@@ -606,21 +608,33 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #' `plot_fond(fond) + geom_sf(data = mes_points)`.
 #'
 #' @param fond Un objet renvoyé par [get_carto()].
-#' @param style Un des [styles_fond()] : `"couleur"`, `"publi"`, `"sobre"`,
-#'   `"relief"`, `"suisse"` (relief à la manière d'Imhof : lumières chaudes,
-#'   ombres bleutées), `"ecole"` (carte murale d'école des années 1950 :
-#'   teintes en paliers, lignes d'eau le long des côtes), `"cassini"` (relief en hachures,
-#'   papier vieilli, forêts en petits arbres, villes pointillées ; plus beau
-#'   avec `vegetation = TRUE` et `urbain = TRUE` dans [get_carto()]) et
-#'   `"panorama"` (cartes en relief du début du XXe siècle : vallées vertes,
-#'   versants ocre et rouille, ombres rouge sombre) et `"vidal"` (carte
-#'   murale de Vidal de La Blache : vert sous 200 m, bistre clair jusqu'à
-#'   500 m, bistre foncé au-dessus ; bornes abaissées à des valeurs rondes
-#'   sur un territoire plus bas, pour que la plaine ne soit pas toute verte ; fleuves bleus épais et leurs noms en
-#'   grandes capitales, villes en points noirs), `"etat_major"` (carte
-#'   d'état-major du XIXe siècle : hachures noires, bois verts, routes
-#'   rouges, bâti rose) et `"nuit"` (bleu nuit, routes lumineuses, eaux
-#'   cyan ; plus beau avec `routes = TRUE` et `urbain = TRUE`).
+#' @param style Nom du style (liste : [styles_fond()]).
+#'
+#'   **Modernes**
+#'   - `"couleur"` (par défaut) : teintes d'altitude et ombrage.
+#'   - `"publi"` : style atlas, crème et sépia, discret sous vos données.
+#'   - `"sobre"` : gris neutre légèrement ombré.
+#'   - `"relief"` : ombrage seul, contrasté.
+#'   - `"suisse"` : relief à la manière d'Imhof, lumières chaudes et ombres
+#'     bleutées.
+#'
+#'   **Anciens**
+#'   - `"ecole"` : carte murale d'école des années 1950, teintes en paliers,
+#'     lignes d'eau le long des côtes.
+#'   - `"cassini"` : XVIIIe siècle, relief en hachures, papier vieilli,
+#'     forêts en petits arbres, villes rouge-brun (plus beau avec
+#'     `vegetation = TRUE` et `urbain = TRUE` dans [get_carto()]).
+#'   - `"panorama"` : carte en relief du début du XXe siècle, vallées vertes,
+#'     versants ocre et rouille ; fait pour la montagne.
+#'   - `"vidal"` : carte murale de Vidal de La Blache, aplats vert et bistre
+#'     (bornes adaptées au territoire), fleuves épais et leurs noms en
+#'     capitales, villes en points noirs.
+#'   - `"etat_major"` : XIXe siècle, hachures noires, bois verts, routes
+#'     rouges, bâti rose.
+#'
+#'   **Sombre**
+#'   - `"nuit"` : bleu nuit, routes lumineuses, eaux cyan (plus beau avec
+#'     `routes = TRUE` et `urbain = TRUE`).
 #' @param transparence Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
 #'   très pâle). Par défaut, celle du style.
 #' @param masque Hors de la zone : `"voile"` (légèrement blanchi),
@@ -735,7 +749,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
                                           "haut-droite", "haut-gauche"))
   st <- style_complet(.styles[[style]])
   if (cours_eau_defaut && !is.null(st$cours_eau)) cours_eau <- st$cours_eau
-  st$police <- police_style(st$police, ancien = st$ancien)
+  st$police <- police_style(st$police, ancien = st$ancien, repli = st$repli)
   # vieillissement : 0 = neuf ; 1 = réglage du style cassini ; jusqu'à 2
   v_style <- st$vieillissement %||% 0
   if (!is.null(vieillissement)) {
@@ -799,7 +813,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     }
     if (masque == "blanc") m <- terra::mask(m, terra::vect(zone_m))
     if (isTRUE(st$bornes_auto) && !is.null(st$bornes))
-      st$bornes <- bornes_territoire(m, st$bornes)
+      st$bornes <- bornes_territoire(m, st$bornes, n_max = length(st$pal))
     if (!is.null(st$cime) && is.null(st$bornes) && length(st$pal) > 2) {
       # relief modeste : la teinte la plus claire (sommets) est remplacée par
       # un mélange avec la précédente, sans blanc sur les collines
@@ -885,6 +899,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   }
 
 
+  if (isFALSE(st$forets)) fond$vegetation <- NULL
+  if (isFALSE(st$bati)) fond$urbain <- NULL
   if (a_des(fond$vegetation) && isTRUE(st$arbres)) {
     vg <- dans(fond$vegetation)
     p <- p + ggplot2::geom_sf(data = vg, fill = st$foret, colour = NA, alpha = 0.22)
@@ -1018,11 +1034,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       ggplot2::geom_sf(data = riv[riv$classe == "principal", ],
                        colour = st$riv_principal, linewidth = 0.75 * k * st$ep_riv,
                        lineend = "round")
-    if (isTRUE(st$noms_fleuves)) {
-      cote_f <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
-      noms_fl <- noms_fleuves(dans(fond$eau_lignes), 6, cote_f, taille_villes,
-                              (bb[["xmax"]] - bb[["xmin"]]) / 160)
-    }
+    # noms des fleuves : calculés plus bas, une fois la légende placée
+    noms_fl_a_faire <- isTRUE(st$noms_fleuves)
   }
   if (a_des(fond$routes)) {
     ro <- dans(fond$routes)
@@ -1264,7 +1277,10 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       p <- p + ggplot2::geom_point(data = sd, ggplot2::aes(X, Y), shape = 24,
                                    fill = st$encre, colour = st$papier, size = 2, stroke = 0.4,
                                    inherit.aes = FALSE)
-      p <- etiquettes(p, sd, "italic", taille_villes * 0.85, st$encre, -0.3)
+      # italique fine : encre plus soutenue pour rester lisible sur les
+      # hachures et le papier vieilli des styles anciens
+      p <- etiquettes(p, sd, "italic", taille_villes * 0.85,
+                      if (isTRUE(st$ancien)) encre_foncee(st$encre) else st$encre, -0.3)
     }
   }
   if (villes && a_des(fond$villes)) {
@@ -1405,20 +1421,76 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
       }
     }
   }
-  if (exists("noms_fl", inherits = FALSE) && !is.null(noms_fl) && nrow(noms_fl) > 0) {
+  noms_fl <- NULL
+  if (exists("noms_fl_a_faire", inherits = FALSE) && noms_fl_a_faire) {
+    # les noms évitent les villes, les sommets, la légende et l'échelle
+    pas_e <- min(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]]) / 30
+    grille_e <- function(x1, x2, y1, y2)
+      as.matrix(expand.grid(seq(x1, x2, length.out = max(2, ceiling((x2 - x1) / pas_e))),
+                            seq(y1, y2, length.out = max(2, ceiling((y2 - y1) / pas_e)))))
+    ev <- rbind(
+      if (villes && a_des(fond$villes)) sf::st_coordinates(dans(fond$villes))[, 1:2, drop = FALSE],
+      if (sommets && a_des(fond$sommets)) sf::st_coordinates(dans(fond$sommets))[, 1:2, drop = FALSE],
+      if (!is.null(zone_legende)) grille_e(zone_legende[1], zone_legende[2],
+                                           zone_legende[3], zone_legende[4]),
+      if (echelle) grille_e(bb[["xmin"]], bb[["xmin"]] + 0.08 * (bb[["xmax"]] - bb[["xmin"]]) +
+                              long_km * 1000, bb[["ymin"]],
+                            bb[["ymin"]] + 0.1 * (bb[["ymax"]] - bb[["ymin"]])))
+    cote_f <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+    noms_fl <- noms_fleuves(dans(fond$eau_lignes), 6, cote_f, taille_villes,
+                            (bb[["xmax"]] - bb[["xmin"]]) / 160, bb = bb, eviter = ev)
+  }
+  if (!is.null(noms_fl) && nrow(noms_fl) > 0) {
     # noms des fleuves en grandes capitales, lettre par lettre le long de
     # leur cours ; des points sans texte sous chaque lettre écartent les
     # noms des villes
-    p <- p + ggplot2::geom_text(
-      data = noms_fl, ggplot2::aes(X, Y, label = nom, angle = angle),
-      size = noms_fl$taille, fontface = "bold", family = st$police, colour = st$encre,
-      alpha = 0.92, inherit.aes = FALSE)
+    p <- p + ggplot2::annotation_custom(
+      fleuves_grob(attr(noms_fl, "courbes"), bb, police = st$police, encre = st$encre),
+      xmin = bb[["xmin"]], xmax = bb[["xmax"]], ymin = bb[["ymin"]], ymax = bb[["ymax"]])
     if (requireNamespace("ggrepel", quietly = TRUE))
-      lab[[length(lab) + 1]] <- data.frame(nom = "", X = noms_fl$X, Y = noms_fl$Y,
-                                           gras = "plain", taille = taille_villes,
-                                           coul = st$encre, vj = 0)
+      lab[[length(lab) + 1]] <- local({
+        # trois points par lettre (milieu, haut, bas de la lettre)
+        u_l <- (bb[["xmax"]] - bb[["xmin"]]) / 160 * noms_fl$taille * 0.4
+        a <- noms_fl$angle * pi / 180
+        data.frame(nom = "", X = c(noms_fl$X, noms_fl$X - sin(a) * u_l, noms_fl$X + sin(a) * u_l),
+                   Y = c(noms_fl$Y, noms_fl$Y + cos(a) * u_l, noms_fl$Y - cos(a) * u_l),
+                   gras = "plain", taille = taille_villes, coul = st$encre, vj = 0)
+      })
   }
-  if (length(lab) > 0) p <- poser_etiquettes(p, do.call(rbind, lab))
+  if (length(lab) > 0 && requireNamespace("ggrepel", quietly = TRUE)) {
+    # cartouches (échelle, nord, légende) : des points sans texte posés sur
+    # toute leur surface, que ggrepel contourne ; un nom de ville proche du
+    # bord n'est plus caché sous l'échelle ou la légende
+    dx <- bb[["xmax"]] - bb[["xmin"]]; dy <- bb[["ymax"]] - bb[["ymin"]]
+    d <- min(dx, dy); pas <- d / 45
+    grille_boite <- function(x1, x2, y1, y2) {
+      g <- expand.grid(X = seq(x1, x2, length.out = max(2, ceiling((x2 - x1) / pas) + 1)),
+                       Y = seq(y1, y2, length.out = max(2, ceiling((y2 - y1) / pas) + 1)))
+      data.frame(nom = "", X = g$X, Y = g$Y, gras = "plain", taille = taille_villes,
+                 coul = st$encre, vj = 0)
+    }
+    boites <- list()
+    if (echelle) {
+      te <- taille_echelle * 0.8; L <- long_km * 1000
+      x0 <- if (echelle_a_droite) bb[["xmax"]] - 0.04 * dx - L - 0.075 * d * te else
+        bb[["xmin"]] + 0.04 * dx
+      boites$e <- grille_boite(max(bb[["xmin"]], x0 - 0.025 * d * te),
+                               min(bb[["xmax"]], x0 + L + 0.10 * d * te),
+                               bb[["ymin"]], bb[["ymin"]] + 0.04 * dy + 4.6 * 0.016 * d * te)
+    }
+    if (nord) {
+      fl <- 0.05 * d
+      fx <- if (legende && pos_legende == "haut-droite") bb[["xmin"]] + 0.05 * dx else
+        bb[["xmax"]] - 0.05 * dx
+      boites$n <- grille_boite(fx - 0.35 * fl, fx + 0.35 * fl,
+                               bb[["ymax"]] - 0.05 * dy - 1.4 * fl, bb[["ymax"]] - 0.05 * dy)
+    }
+    if (!is.null(zone_legende))
+      boites$l <- grille_boite(zone_legende[1], zone_legende[2], zone_legende[3], zone_legende[4])
+    lab <- c(lab, boites)
+  }
+  if (length(lab) > 0 && any(nzchar(do.call(rbind, lab)$nom)))
+    p <- poser_etiquettes(p, do.call(rbind, lab))
 
   avancer(pb)
   # vieillissement de toute la carte, par-dessus tout le reste
@@ -1447,8 +1519,8 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
     ggplot2::coord_sf(crs = sf::st_crs(zone), xlim = bb[c("xmin", "xmax")],
                       ylim = bb[c("ymin", "ymax")], expand = FALSE, datum = NA) +
     ggplot2::labs(title = titre,
-                  caption = if (isTRUE(source)) sources_ign(fond) else
-                    if (is.character(source)) source else NULL) +
+                  caption = couper_source(if (isTRUE(source)) sources_ign(fond) else
+                    if (is.character(source)) source else NULL)) +
     ggplot2::theme_void(base_size = 10, base_family = st$police) +
     ggplot2::theme(panel.border = ggplot2::element_rect(fill = NA, colour = "grey30",
                                                         linewidth = 0.5),
@@ -1482,7 +1554,7 @@ plot_fond <- function(fond, style = "couleur", transparence = NULL,
   p$fondcarto <- list(ratio = as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
                                            (bb[["xmax"]] - bb[["xmin"]])),
                       nom = zone$nom[1], police = st$police,
-                      repli = if (isTRUE(st$ancien)) "serif" else "")
+                      repli = st$repli %||% if (isTRUE(st$ancien)) "serif" else "")
   p <- remonter_habillage(p)
   # exporter = "png", "gpkg", c("png", "gpkg"), "figures/carte.pdf"...
   for (ex in exporter) {
@@ -1738,7 +1810,8 @@ exporter_carte <- function(carte, fichier = "png", largeur_cm = 16, hauteur_cm =
   if (is.null(hauteur_cm)) {
     hauteur_cm <- largeur_cm * info$ratio
     if (!is.null(carte$labels$title)) hauteur_cm <- hauteur_cm + 0.8
-    if (!is.null(carte$labels$caption)) hauteur_cm <- hauteur_cm + 0.4
+    if (!is.null(carte$labels$caption))
+      hauteur_cm <- hauteur_cm + 0.4 * (1 + lengths(regmatches(carte$labels$caption, gregexpr("\n", carte$labels$caption))))
     pos <- carte$theme$legend.position
     esth <- c("fill", "colour", "color", "size", "shape", "linewidth", "alpha", "linetype")
     a_legende <- any(vapply(carte$layers, function(l) any(names(l$mapping) %in% esth),
@@ -1950,7 +2023,8 @@ traverses <- function(lignes, pas, long) {
 # long de leur cours (légèrement courbés, comme sur les cartes murales), posés
 # sur la partie la plus droite du cours d'eau, lisibles de gauche à droite
 # (style « vidal »). u_mm : mètres de carte par millimètre (carte de 16 cm).
-noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160) {
+noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160, bb = NULL,
+                         eviter = NULL) {
   if (is.null(rl) || nrow(rl) == 0 || is.null(rl$nom)) return(NULL)
   rl <- rl[!is.na(rl$nom) & nzchar(rl$nom) & rl$classe %in% c("principal", "riviere"), ]
   if (nrow(rl) == 0) return(NULL)
@@ -1960,7 +2034,10 @@ noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160) {
   noms <- utils::head(names(lg), n)
   out <- lapply(seq_along(noms), function(j) {
     g <- sf::st_geometry(rl[rl$nom == noms[j], ])
-    l <- tryCatch(suppressWarnings(sf::st_cast(sf::st_line_merge(sf::st_union(g)), "LINESTRING")),
+    # st_line_merge() n'accepte que des multilignes : un cours d'eau d'un
+    # seul tenant (une seule ligne après union) y est d'abord converti
+    l <- tryCatch(suppressWarnings(sf::st_cast(sf::st_line_merge(
+      sf::st_cast(sf::st_union(g), "MULTILINESTRING")), "LINESTRING")),
                   error = function(e) NULL)
     if (is.null(l) || !length(l)) return(NULL)
     l <- l[which.max(as.numeric(sf::st_length(l)))]
@@ -1990,16 +2067,44 @@ noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160) {
     }
     sx <- lis(px); sy <- lis(py)
     # partie la plus droite, à l'écart des extrémités
-    cand <- seq(max(0.25, Ltxt / 2 / L + 0.02), min(0.75, 1 - Ltxt / 2 / L - 0.02),
-                length.out = 9)
+    cand <- seq(max(0.12, Ltxt / 2 / L + 0.02), min(0.88, 1 - Ltxt / 2 / L - 0.02),
+                length.out = 15)
     if (any(!is.finite(cand)) || length(cand) < 1) return(NULL)
     pos <- function(s) cbind(stats::approx(t, sx, s, rule = 2)$y,
                              stats::approx(t, sy, s, rule = 2)$y)
-    droit <- vapply(cand, function(f) {
+    # meilleure place : partie droite du cours, plutôt horizontale (un nom
+    # presque vertical se lit mal), et loin des bords de la carte
+    marge <- 1.2 * Ltxt / 2 + 3 * tl * u_mm
+    # score de chaque place, au-dessus (1) ou au-dessous (2) du cours d'eau
+    droit <- t(vapply(cand, function(f) {
       e <- pos(c(f * L - Ltxt / 2, f * L + Ltxt / 2))
-      sqrt(sum((e[2, ] - e[1, ])^2)) / Ltxt
-    }, numeric(1))
-    f <- cand[which.max(droit)]
+      if (e[2, 1] < e[1, 1]) e <- e[2:1, ]
+      corde <- sqrt(sum((e[2, ] - e[1, ])^2))
+      s <- corde / Ltxt - 0.5 * abs((e[2, 2] - e[1, 2]) / max(corde, 1e-9))^2
+      m <- colMeans(e)
+      if (!is.null(bb) &&
+          (m[1] < bb[["xmin"]] + marge || m[1] > bb[["xmax"]] - marge ||
+           m[2] < bb[["ymin"]] + 0.6 * marge || m[2] > bb[["ymax"]] - 0.6 * marge)) s <- s - 10
+      s <- c(s, s)
+      if (!is.null(eviter) && nrow(eviter)) {
+        # loin des villes et des sommets, dont le nom serait caché : points
+        # tombant dans le rectangle du nom (élargi de la place d'un nom de ville)
+        dr <- (e[2, ] - e[1, ]) / max(corde, 1e-9); nr <- c(-dr[2], dr[1])
+        uu_ <- (eviter[, 1] - m[1]) * dr[1] + (eviter[, 2] - m[2]) * dr[2]
+        vv_ <- (eviter[, 1] - m[1]) * nr[1] + (eviter[, 2] - m[2]) * nr[2]
+        pad <- 2.5 * tl * u_mm
+        dans_u <- abs(uu_) < Ltxt / 2 + pad
+        haut <- (1.4 * tl + 1.2) * u_mm + pad / 2
+        s[1] <- s[1] - sum(dans_u & vv_ > -pad / 3 & vv_ < haut)
+        s[2] <- s[2] - sum(dans_u & vv_ < pad / 3 & vv_ > -haut)
+      }
+      s[2] <- s[2] - 0.05                      # à égalité : au-dessus
+      s
+    }, numeric(2)))
+    if (max(droit) < -5) return(NULL)          # nom qui sortirait de la carte
+    k_best <- which(droit == max(droit), arr.ind = TRUE)[1, ]
+    f <- cand[k_best[1]]
+    cote_nom <- if (k_best[2] == 1) 1 else -1
     # courbe douce : parabole ajustée au cours d'eau dans le repère de la
     # corde du nom, avec une flèche limitée (nom « légèrement » courbé)
     e <- pos(c(f * L - Ltxt / 2, f * L + Ltxt / 2))
@@ -2024,14 +2129,83 @@ noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160) {
     ul <- stats::approx(arc, uu, centres, rule = 2)$y
     # au-dessus du cours d'eau, pas sur lui : décalé d'un peu plus d'une
     # demi-hauteur de lettre (et de la demi-épaisseur du trait)
-    vl <- c0 + b1 * ul + a2 * ul^2 + (0.5 * tl + 1.2) * u_mm
+    vl <- c0 + b1 * ul + a2 * ul^2 + cote_nom * (0.5 * tl + 1.2) * u_mm
     pt <- cbind(ctr[1] + ul * dir[1] + vl * nrm[1], ctr[2] + ul * dir[2] + vl * nrm[2])
-    ang <- (th + atan(b1 + 2 * a2 * ul)) * 180 / pi
-    data.frame(nom = lettres, X = pt[, 1], Y = pt[, 2], angle = ang, rang = j,
-               taille = tl, mot = j)
+    ang <- pmax(-90, pmin(90, (th + atan(b1 + 2 * a2 * ul)) * 180 / pi))   # jamais à l'envers
+    # courbe de base (sur le cours d'eau) gardée pour le dessin : les lettres
+    # y sont placées au moment du dessin, d'après leur vraie largeur
+    uc <- seq(-1.6 * h, 1.6 * h, length.out = 120)
+    vc <- c0 + b1 * uc + a2 * uc^2
+    res <- data.frame(nom = lettres, X = pt[, 1], Y = pt[, 2], angle = ang, rang = j,
+                      taille = tl, mot = j)
+    attr(res, "courbe") <- list(x = ctr[1] + uc * dir[1] + vc * nrm[1],
+                                y = ctr[2] + uc * dir[2] + vc * nrm[2],
+                                texte = nom, taille = tl, cote = cote_nom)
+    res
   })
+  out <- Filter(Negate(is.null), out)
+  courbes <- lapply(out, attr, "courbe")
   out <- do.call(rbind, out)
-  if (is.null(out) || nrow(out) == 0) NULL else out[out$nom != " ", ]
+  if (is.null(out) || nrow(out) == 0) return(NULL)
+  out <- out[out$nom != " ", ]
+  attr(out, "courbes") <- courbes
+  out
+}
+
+# Noms des fleuves dessinés le long de leur courbe : grob dont les lettres
+# sont placées au moment du dessin, en millimètres, d'après leur vraie
+# largeur dans la police utilisée. L'espacement reste juste quelle que soit
+# la taille de la figure (vignette, panneau Plots, export).
+fleuves_grob <- function(courbes, bb, police = "", encre = "black", alpha = 0.92) {
+  grid::gTree(courbes = courbes, bb = bb,
+              gp = grid::gpar(fontfamily = police, fontface = "bold", col = encre,
+                              alpha = alpha),
+              cl = "fondcarto_fleuves")
+}
+
+#' @importFrom grid makeContent
+#' @export
+makeContent.fondcarto_fleuves <- function(x) {
+  bb <- x$bb
+  wmm <- grid::convertWidth(grid::unit(1, "npc"), "mm", valueOnly = TRUE)
+  hmm <- grid::convertHeight(grid::unit(1, "npc"), "mm", valueOnly = TRUE)
+  if (!is.finite(wmm) || wmm <= 0) return(x)
+  enfants <- lapply(x$courbes, function(cb) {
+    cx <- (cb$x - bb[["xmin"]]) / (bb[["xmax"]] - bb[["xmin"]]) * wmm
+    cy <- (cb$y - bb[["ymin"]]) / (bb[["ymax"]] - bb[["ymin"]]) * hmm
+    arc <- c(0, cumsum(sqrt(diff(cx)^2 + diff(cy)^2)))
+    if (max(arc) <= 0) return(NULL)
+    lettres <- strsplit(cb$texte, "")[[1]]
+    fs <- cb$taille * ggplot2::.pt
+    larg_de <- function(fs) vapply(lettres, function(l) grid::convertWidth(
+      grid::grobWidth(grid::textGrob(if (l == " ") "n" else l, gp = grid::gpar(fontsize = fs))),
+      "mm", valueOnly = TRUE), numeric(1))
+    larg <- larg_de(fs)
+    em <- fs / 72.27 * 25.4
+    larg <- larg + 0.12 * em                      # capitales un peu espacées
+    tot <- sum(larg)
+    if (tot > 0.9 * max(arc)) {                   # trop long : plus petit
+      k <- 0.9 * max(arc) / tot
+      if (k < 0.6) return(NULL)
+      fs <- fs * k; em <- em * k; larg <- larg * k; tot <- tot * k
+    }
+    s <- max(arc) / 2 + cumsum(larg) - larg / 2 - tot / 2
+    px <- stats::approx(arc, cx, s)$y; py <- stats::approx(arc, cy, s)$y
+    d <- 0.01 * max(arc)
+    tx <- stats::approx(arc, cx, pmin(s + d, max(arc)))$y - stats::approx(arc, cx, pmax(s - d, 0))$y
+    ty <- stats::approx(arc, cy, pmin(s + d, max(arc)))$y - stats::approx(arc, cy, pmax(s - d, 0))$y
+    nt <- sqrt(tx^2 + ty^2); nt[nt == 0] <- 1
+    # au-dessus du cours d'eau : décalé d'une demi-hauteur de lettre et un peu plus
+    dec <- 0.5 * 0.72 * em + 1.1
+    dec <- dec * (cb$cote %||% 1)
+    px <- px - ty / nt * dec; py <- py + tx / nt * dec
+    garde <- lettres != " "
+    grid::textGrob(lettres[garde], x = grid::unit(px[garde], "mm"), y = grid::unit(py[garde], "mm"),
+                   rot = pmax(-90, pmin(90, atan2(ty, tx) * 180 / pi))[garde],
+                   gp = grid::gpar(fontsize = fs))
+  })
+  enfants <- Filter(Negate(is.null), enfants)
+  grid::setChildren(x, do.call(grid::gList, enfants))
 }
 
 # Parallèles et méridiens ronds dans l'emprise (3 à 8 lignes environ dans
@@ -2085,14 +2259,22 @@ trait_cote <- function(zone, mnt, tol) {
   res
 }
 
-# Bornes des trois teintes adaptées au territoire (style « vidal ») : les
-# bornes murales 200 et 500 m en montagne ; sur un territoire plus bas, des
+# Bornes des teintes adaptées au territoire (style « vidal ») : les bornes
+# murales 200 et 500 m, plus 1000 et 2000 m en montagne ; sur un territoire plus bas, des
 # valeurs rondes proches des 40e et 80e centiles des altitudes,
 # pour que la plaine ne soit pas verte partout
-bornes_territoire <- function(mnt, defaut = c(0, 200, 500)) {
+bornes_territoire <- function(mnt, defaut = c(0, 200, 500), n_max = 3) {
   q <- tryCatch(as.numeric(terra::global(mnt, function(v)
-    stats::quantile(v[v > 0], c(0.4, 0.8), na.rm = TRUE))), error = function(e) NULL)
-  if (is.null(q) || any(!is.finite(q)) || q[2] >= defaut[3]) return(defaut)
+    stats::quantile(v[v > 0], c(0.4, 0.8, 0.95), na.rm = TRUE))), error = function(e) NULL)
+  if (is.null(q) || any(!is.finite(q))) return(defaut)
+  if (q[2] >= defaut[3]) {
+    # montagne : deux classes de plus au-dessus de 1000 et 2000 m (si la
+    # palette du style les prévoit), sinon tout serait d'une seule teinte
+    b <- defaut
+    if (q[3] >= 1000) b <- c(b, 1000)
+    if (q[3] >= 2000) b <- c(b, 2000)
+    return(b[seq_len(min(length(b), max(n_max, length(defaut))))])
+  }
   rond <- function(x) {
     p <- 10^floor(log10(max(x, 1)))
     cands <- p * c(1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
@@ -2101,4 +2283,11 @@ bornes_territoire <- function(mnt, defaut = c(0, 200, 500)) {
   b2 <- rond(q[1]); b3 <- rond(q[2])
   if (b3 <= b2) b3 <- rond(b2 * 1.6)
   c(0, b2, b3)
+}
+
+# Mention des sources sur deux lignes si elle est longue (sinon elle déborde
+# de la carte sur une figure étroite)
+couper_source <- function(txt) {
+  if (is.null(txt) || nchar(txt[1]) <= 75) return(txt)
+  sub(" ; ", "\n", txt[1], fixed = TRUE)
 }
