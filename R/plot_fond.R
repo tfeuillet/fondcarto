@@ -899,6 +899,14 @@ plot_fond <- function(fond, style = "couleur",
     if (isTRUE(st$hachures)) {
       ha <- hachures_relief(m)
       avancer(pb)
+      # en image (une seule couche raster) : des milliers de segments à
+      # redessiner faisaient ramer, voire bloquer, le panneau Plots (Windows)
+      img_h <- if (!is.null(ha)) raster_hachures(ha, e, st$encre, k) else NULL
+      if (!is.null(img_h)) {
+        p <- p + ggplot2::annotation_raster(img_h, xmin = e[1], xmax = e[2],
+                                            ymin = e[3], ymax = e[4], interpolate = TRUE)
+        ha <- NULL
+      }
       if (!is.null(ha))
         for (cl in 1:4) {
           d <- ha[ha$classe == cl, ]
@@ -1294,7 +1302,7 @@ plot_fond <- function(fond, style = "couleur",
         bg.r = st$halo %||% if (isTRUE(st$ancien)) 0.03 else 0.15,
         family = st$police,
         seed = 1, box.padding = 0.3, point.padding = 0.15,
-        max.iter = 1e5, max.time = 5, force = 1, force_pull = 3,
+        max.iter = 1e5, max.time = 3, force = 1, force_pull = 3,
         # pas de trait de rappel sur les cartes anciennes
         min.segment.length = if (isTRUE(st$ancien)) Inf else 0.3,
         segment.colour = "grey40", segment.size = 0.25, max.overlaps = Inf,
@@ -2433,4 +2441,42 @@ cote_mnt <- function(mnt, tol, crs) {
                                                     crs = sf::st_crs(mer))))
   suppressWarnings(sf::st_difference(sf::st_boundary(mer),
                                      sf::st_buffer(cadre, max(terra::res(r)) * 1.5)))
+}
+
+
+# Hachures du relief dessinées une fois en image transparente (ragg), à la
+# taille d'une carte de 16 cm (mêmes épaisseurs qu'en vectoriel), environ
+# 2 400 px de large : la carte s'affiche ensuite aussi vite qu'un relief
+# ombré. NULL sans ragg (repli : segments).
+raster_hachures <- function(ha, e, encre, k = 1, px = 2400) {
+  if (!requireNamespace("ragg", quietly = TRUE) || is.null(ha) || !nrow(ha)) return(NULL)
+  ratio <- (e[4] - e[3]) / (e[2] - e[1])
+  if (!is.finite(ratio) || ratio <= 0) return(NULL)
+  larg_in <- 16 / 2.54
+  res <- px / larg_in
+  # le hasard de l'utilisateur n'est pas touché (le périphérique en tire)
+  graine <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv()) else NULL
+  on.exit(if (!is.null(graine)) assign(".Random.seed", graine, globalenv()), add = TRUE)
+  tryCatch({
+    ecran <- grDevices::dev.cur()
+    cap <- ragg::agg_capture(width = larg_in, height = larg_in * ratio, units = "in",
+                             res = res, background = "transparent")
+    on.exit({
+      if (names(grDevices::dev.cur()) == "agg_capture") grDevices::dev.off()
+      if (ecran > 1) grDevices::dev.set(ecran)
+    }, add = TRUE)
+    grid::grid.newpage()
+    grid::pushViewport(grid::viewport(xscale = e[1:2], yscale = e[3:4]))
+    for (cl in 1:4) {
+      d <- ha[ha$classe == cl, ]
+      if (!nrow(d)) next
+      grid::grid.segments(d$x0, d$y0, d$x1, d$y1, default.units = "native",
+                          gp = grid::gpar(col = grDevices::adjustcolor(encre, c(0.35, 0.55, 0.75, 0.9)[cl]),
+                                          lwd = c(0.08, 0.13, 0.2, 0.28)[cl] * k * ggplot2::.pt,
+                                          lineend = "round"))
+    }
+    im <- cap(native = FALSE)
+    grDevices::dev.off()
+    im
+  }, error = function(err) NULL)
 }
