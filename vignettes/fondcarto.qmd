@@ -572,6 +572,37 @@ La légende du fond est dessinée pour une carte d'au moins 12 cm de large ;
 en dessous, préférez `legende = FALSE`.
 :::
 
+## Imprimer en grand : posters A0 à A3
+
+Avec `format = "A0"`, `"A1"`, `"A2"` ou `"A3"`, `exporter_carte()` prépare
+une affiche murale. La carte occupe toute la feuille, en paysage ou en
+portrait selon sa forme. Titre, noms, traits, légende et échelle sont
+agrandis dans les mêmes proportions qu'à l'écran, et le relief est
+recalculé plus finement. Vos propres couches et la mention des sources IGN
+sont gardées.
+
+- En PNG ou TIFF, l'image a la taille réelle de la feuille à 300 dpi
+  (9 933 x 7 016 pixels en A1, autour de 50 Mo).
+- En PDF, la carte reste vectorielle, avec ses polices incluses : elle
+  s'agrandit sans perte (imprimer en « ajuster à la page »).
+
+Pour un relief net sur une grande feuille, téléchargez un MNT plus fin :
+25 m pour un département, 5 m pour une commune ou un petit massif.
+`exporter_carte()` le conseille quand le relief est trop grossier pour le
+format demandé.
+
+```{r}
+#| label: poster
+#| eval: false
+fond_poster <- get_carto("Calvados", villes = "prefectures", routes = TRUE,
+                         voies_ferrees = TRUE, res_mnt = 25)
+carte <- plot_fond(fond_poster, style = "cassini", titre = "Calvados")
+
+exporter_carte(carte, "png", format = "A1")             # poster_A1_calvados.png
+exporter_carte(carte, "calvados.pdf", format = "A0")    # vectoriel
+exporter_carte(carte, "png", format = "A2", orientation = "portrait")
+```
+
 # Faire son propre rendu
 
 `get_carto()` renvoie une liste d'objets ordinaires, tous dans la même

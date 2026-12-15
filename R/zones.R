@@ -425,6 +425,11 @@ territoire_un <- function(v) {
                                           paste(sort(unique(com$dep)), collapse = ", "), ")"),
          ". Pr\u00e9cisez le d\u00e9partement : \u00ab ", v, " (",
          com$dep[!is.na(com$dep)][1] %||% "dd", ") \u00bb.", call. = FALSE)
+  # recherche complète de commune(), plus tolérante (second avis)
+  if (is.null(com)) {
+    z <- tryCatch(suppressMessages(commune(v)), error = function(e) NULL)
+    if (!is.null(z) && nrow(z) >= 1) return(dit("commune", z))
+  }
   # morceau d'un nom de département ou de région
   z <- tryCatch(dep(v), error = function(e) NULL)
   if (!is.null(z)) return(dit("d\u00e9partement", z))
@@ -444,8 +449,10 @@ commune_par_nom_simple <- function(n) {
   # v2 : les versions précédentes gardaient aussi en cache les échecs dus à
   # une panne passagère du serveur (« introuvable » ensuite pour toujours)
   # v3 : recherche insensible à la casse (« caen » était « introuvable »)
-  f <- fichier_cache(paste("commune_nom_simple_v3", normaliser(n), sep = "_"))
-  en_cache(f, garder_vide = TRUE, calcul = function() {
+  # v4 : plus de résultat négatif en cache (une réponse vide passagère du
+  # serveur rendait une commune « introuvable » pour toujours)
+  f <- fichier_cache(paste("commune_nom_simple_v4", normaliser(n), sep = "_"))
+  en_cache(f, garder_vide = FALSE, calcul = function() {
     # une erreur du serveur remonte (rien n'est mis en cache) ; seul un vrai
     # « aucune commune de ce nom » est retenu
     x <- wfs_ign(couches_admin("commune")[1], cql = cql_nom_commune(n),

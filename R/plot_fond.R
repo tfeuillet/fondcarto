@@ -757,6 +757,9 @@ plot_fond <- function(fond, style = "couleur",
                       vieillissement = NULL, pliures = FALSE,
                       # enregistrement
                       exporter = NULL, largeur_cm = 16, dpi = 300) {
+  # tous les arguments, gardés pour redessiner la carte en grand (poster)
+  appel <- as.list(environment())
+  appel$exporter <- NULL
   if (!inherits(fond, "fondcarto"))
     stop("fond doit venir de get_carto().", call. = FALSE)
   style <- match.arg(style, names(.styles))
@@ -901,7 +904,8 @@ plot_fond <- function(fond, style = "couleur",
       # hachures gravées dans l'image du relief (une seule image opaque) :
       # des milliers de segments, ou une grande image transparente par-dessus,
       # faisaient ramer le panneau Plots sous Windows
-      img_h <- if (!is.null(ha)) raster_hachures(ha, e, st$encre, k, fond_img = img) else NULL
+      img_h <- if (!is.null(ha)) raster_hachures(ha, e, st$encre, k, fond_img = img,
+                                                 px = min(4000, max(1500, px_max %||% 1500))) else NULL
       if (!is.null(img_h)) { img <- img_h; ha <- NULL }
     }
     p <- p + ggplot2::annotation_raster(img, xmin = e[1], xmax = e[2],
@@ -1662,7 +1666,12 @@ plot_fond <- function(fond, style = "couleur",
   p$fondcarto <- list(ratio = as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
                                            (bb[["xmax"]] - bb[["xmin"]])),
                       nom = zone$nom[1], police = st$police,
-                      repli = st$repli %||% if (isTRUE(st$ancien)) "serif" else "")
+                      repli = st$repli %||% if (isTRUE(st$ancien)) "serif" else "",
+                      papier = if (isTRUE(st$ancien) || isTRUE(st$sombre)) st$papier else "white",
+                      appel = appel)
+  # couches du fond marquées : celles ajoutées ensuite par l'utilisateur se
+  # reconnaissent (reprises dans un poster redessiné)
+  for (l in p$layers) l$fondcarto_fond <- TRUE
   p <- remonter_habillage(p)
   # exporter = "png", "gpkg", c("png", "gpkg"), "figures/carte.pdf"...
   for (ex in exporter) {
@@ -1852,7 +1861,8 @@ police_visible <- function(pol) {
   if (grepl("^agg", dev)) return(TRUE)
   if (identical(Sys.getenv("RSTUDIO"), "1") && dev %in% c("null device", "RStudioGD") &&
       identical(getOption("RStudioGD.backend"), "ragg")) return(TRUE)
-  if (grepl("pdf|postscript", dev, ignore.case = TRUE)) return(FALSE)
+  # pdf() ne connaît que ses polices ; cairo_pdf / svg passent par fontconfig
+  if (grepl("^pdf$|postscript", dev, ignore.case = TRUE)) return(FALSE)
   if (!requireNamespace("systemfonts", quietly = TRUE)) return(FALSE)
   sys <- tryCatch(systemfonts::system_fonts()$family, error = function(e) character(0))
   pol %in% sys
@@ -1901,6 +1911,15 @@ choose_ops_fondcarto <- function(x, y, mx, my, cl, reverse) inherits(x, "fondcar
 #' @param hauteur_cm Hauteur en cm ; par défaut, d'après les proportions de
 #'   la carte (plus un peu de place pour le titre et une légende du bas).
 #' @param dpi Résolution des formats image.
+#' @param format Format de poster : `"A0"`, `"A1"`, `"A2"`, `"A3"` ou `"A4"`.
+#'   La carte occupe alors toute la feuille, textes, traits et cartouches
+#'   agrandis dans les mêmes proportions qu'à l'écran, et le relief est
+#'   recalculé plus finement. `largeur_cm` et `hauteur_cm` sont ignorés.
+#'   En PNG ou TIFF (300 dpi), l'image a la taille réelle de la feuille ;
+#'   en PDF, la carte reste vectorielle et s'agrandit sans perte (imprimer
+#'   en « ajuster à la page »).
+#' @param orientation `"auto"` (paysage si la carte est plus large que
+#'   haute), `"paysage"` ou `"portrait"`.
 #' @return Invisiblement, le chemin du fichier.
 #' @examples
 #' \dontrun{
@@ -1908,10 +1927,16 @@ choose_ops_fondcarto <- function(x, y, mx, my, cl, reverse) inherits(x, "fondcar
 #' exporter_carte(carte, "png")
 #' exporter_carte(carte, "figures/carte.pdf", largeur_cm = 12)
 #' exporter_carte(carte, "figures/png")   # nom automatique dans figures/
+#' # poster A1 (59,4 x 84,1 cm) à 300 dpi
+#' exporter_carte(carte, "poster.png", format = "A1")
 #' }
 #' @export
 exporter_carte <- function(carte, fichier = "png", largeur_cm = 16, hauteur_cm = NULL,
-                           dpi = 300) {
+                           dpi = 300, format = NULL,
+                           orientation = c("auto", "paysage", "portrait")) {
+  orientation <- match.arg(orientation)
+  if (!is.null(format))
+    return(exporter_poster(carte, fichier, format, orientation, dpi))
   formats <- c("png", "pdf", "svg", "jpg", "jpeg", "tiff")
   info <- carte$fondcarto %||% list(ratio = 1, nom = "carte")
   if (tolower(basename(fichier)) %in% formats) {
@@ -1942,7 +1967,8 @@ exporter_carte <- function(carte, fichier = "png", largeur_cm = 16, hauteur_cm =
   id <- etape(paste0("Enregistrement de ", basename(fichier), " (", round(largeur_cm, 1),
                      " cm, ", dpi, " dpi)"))
   ggplot2::ggsave(fichier, carte, width = largeur_cm, height = hauteur_cm, units = "cm",
-                  dpi = dpi, bg = "white", limitsize = FALSE)
+                  dpi = dpi, bg = "white", limitsize = FALSE,
+                  device = if (ext %in% c("pdf", "svg")) device_vectoriel(ext))
   if (!is.null(id)) cli::cli_progress_done(id)
   message("Carte enregistr\u00e9e : ", normalizePath(fichier))
   invisible(fichier)
@@ -2508,4 +2534,95 @@ raster_hachures <- function(ha, e, encre, k = 1, px = 1500, fond_img = NULL) {
     }
     cap(native = FALSE)
   }, error = function(err) NULL)
+}
+
+
+# --- Posters ---------------------------------------------------------------------
+
+.formats_papier <- list(A0 = c(84.1, 118.9), A1 = c(59.4, 84.1), A2 = c(42, 59.4),
+                        A3 = c(29.7, 42), A4 = c(21, 29.7))
+
+# Carte sur une feuille A0…A4 : dessinée à sa taille habituelle (16 cm de
+# large environ), puis agrandie d'un seul facteur (images : résolution
+# multipliée d'autant ; PDF : vectoriel). Le relief est recalculé plus fin.
+exporter_poster <- function(carte, fichier, format, orientation = "auto", dpi = 300) {
+  format <- toupper(format)
+  if (!format %in% names(.formats_papier))
+    stop("format doit \u00eatre ", paste(names(.formats_papier), collapse = ", "), ".",
+         call. = FALSE)
+  info <- carte$fondcarto %||% list(ratio = 1, nom = "carte")
+  dims <- .formats_papier[[format]]
+  paysage <- if (orientation == "auto") (info$ratio %||% 1) < 1.2 else orientation == "paysage"
+  W <- if (paysage) dims[2] else dims[1]
+  H <- if (paysage) dims[1] else dims[2]
+  formats <- c("png", "pdf", "svg", "jpg", "jpeg", "tiff")
+  if (tolower(basename(fichier)) %in% formats) {
+    nom <- gsub("-+", "_", gsub("[^a-z0-9]+", "-", tolower(normaliser_fichier(info$nom))))
+    auto <- paste0("poster_", format, "_", gsub("^_|_$", "", nom), ".", tolower(basename(fichier)))
+    fichier <- if (dirname(fichier) == ".") auto else file.path(dirname(fichier), auto)
+  }
+  ext <- tolower(tools::file_ext(fichier))
+  if (!ext %in% formats)
+    stop("Format non reconnu : ", fichier, " (", paste(formats, collapse = ", "), ")",
+         call. = FALSE)
+  vectoriel <- ext %in% c("pdf", "svg")
+  # relief recalculé pour environ 150 points par pouce sur la feuille
+  appel <- info$appel
+  px_vise <- min(6000, round(W / 2.54 * 150))
+  if (!is.null(appel) && px_vise > (appel$px_max %||% 1500)) {
+    mnt <- appel$fond$mnt
+    if (!is.null(mnt)) {
+      cases <- max(terra::ncol(mnt), terra::nrow(mnt))
+      if (cases < 0.6 * px_vise) {
+        res <- appel$fond$infos$res_mnt
+        cote_km <- cases * (res %||% 75) / 1000
+        conseil <- if (cote_km < 20) 5 else 25
+        if (is.null(res) || res > conseil)
+          message("Relief : ", cases, " cases de ", res %||% "?", " m pour un poster ", format,
+                  " (environ ", px_vise, " pixels utiles). Pour un relief plus net, refaites le fond ",
+                  "avec get_carto(..., res_mnt = ", conseil, ") (plus long \u00e0 t\u00e9l\u00e9charger).")
+      }
+    }
+    appel$px_max <- px_vise
+    carte2 <- tryCatch(suppressMessages(do.call(plot_fond, appel)), error = function(e) NULL)
+    if (!is.null(carte2)) carte <- ajouter_couches_utilisateur(carte, carte2)
+  }
+  # dessin à la taille habituelle (16 cm de large), agrandi d'un seul facteur
+  f <- W / (appel$largeur_cm %||% 16)
+  dir.create(dirname(fichier), recursive = TRUE, showWarnings = FALSE)
+  id <- etape(paste0("Poster ", format, " (", W, " x ", H, " cm",
+                     if (!vectoriel) paste0(", ", dpi, " dpi"), ") : ", basename(fichier)))
+  fond_page <- info$papier %||% "white"
+  if (vectoriel) {
+    ggplot2::ggsave(fichier, carte, width = W / f, height = H / f, units = "cm",
+                    bg = fond_page, limitsize = FALSE, device = device_vectoriel(ext))
+  } else {
+    ggplot2::ggsave(fichier, carte, width = W / f, height = H / f, units = "cm",
+                    dpi = dpi * f, bg = fond_page, limitsize = FALSE)
+  }
+  if (!is.null(id)) cli::cli_progress_done(id)
+  message("Poster ", format, " enregistr\u00e9 : ", normalizePath(fichier),
+          if (vectoriel) " (vectoriel : imprimer en \u00ab ajuster \u00e0 la page \u00bb)" else
+            paste0(" (", round(W / 2.54 * dpi), " x ", round(H / 2.54 * dpi), " pixels)"))
+  invisible(fichier)
+}
+
+# Carte redessinée (poster) + couches et réglages que l'utilisateur avait
+# ajoutés à la carte d'origine (couches sans la marque fondcarto_fond)
+ajouter_couches_utilisateur <- function(origine, nouvelle) {
+  a_soi <- vapply(origine$layers, function(l) isTRUE(tryCatch(l$fondcarto_fond,
+                                                             error = function(e) NULL)), TRUE)
+  for (l in origine$layers[!a_soi]) nouvelle <- nouvelle + l
+  for (sc in origine$scales$scales)
+    if (!nouvelle$scales$has_scale(sc$aesthetics)) nouvelle$scales$add(sc)
+  nouvelle$labels <- utils::modifyList(nouvelle$labels, origine$labels)
+  nouvelle$theme <- origine$theme
+  nouvelle$fondcarto <- origine$fondcarto
+  nouvelle
+}
+
+# PDF/SVG avec cairo (polices des styles incluses) quand R le permet
+device_vectoriel <- function(ext) {
+  if (!isTRUE(capabilities("cairo"))) return(NULL)
+  if (ext == "pdf") grDevices::cairo_pdf else if (ext == "svg") grDevices::svg else NULL
 }

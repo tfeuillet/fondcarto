@@ -9,7 +9,9 @@ exporter_carte(
   fichier = "png",
   largeur_cm = 16,
   hauteur_cm = NULL,
-  dpi = 300
+  dpi = 300,
+  format = NULL,
+  orientation = c("auto", "paysage", "portrait")
 )
 }
 \arguments{
@@ -24,6 +26,17 @@ exporter_carte(
 la carte (plus un peu de place pour le titre et une légende du bas).}
 
 \item{dpi}{Résolution des formats image.}
+
+\item{format}{Format de poster : \code{"A0"}, \code{"A1"}, \code{"A2"}, \code{"A3"} ou \code{"A4"}.
+La carte occupe alors toute la feuille, textes, traits et cartouches
+agrandis dans les mêmes proportions qu'à l'écran, et le relief est
+recalculé plus finement. \code{largeur_cm} et \code{hauteur_cm} sont ignorés.
+En PNG ou TIFF (300 dpi), l'image a la taille réelle de la feuille ;
+en PDF, la carte reste vectorielle et s'agrandit sans perte (imprimer
+en « ajuster à la page »).}
+
+\item{orientation}{\code{"auto"} (paysage si la carte est plus large que
+haute), \code{"paysage"} ou \code{"portrait"}.}
 }
 \value{
 Invisiblement, le chemin du fichier.
@@ -39,5 +52,7 @@ carte <- plot_fond(fond) + ggplot2::geom_sf(data = mes_points)
 exporter_carte(carte, "png")
 exporter_carte(carte, "figures/carte.pdf", largeur_cm = 12)
 exporter_carte(carte, "figures/png")   # nom automatique dans figures/
+# poster A1 (59,4 x 84,1 cm) à 300 dpi
+exporter_carte(carte, "poster.png", format = "A1")
 }
 }

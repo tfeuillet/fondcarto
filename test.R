@@ -256,4 +256,9 @@ calvados <- get_carto("loire atlantique", villes = "prefectures",
 plot_fond(calvados, taille_legende = 1, 
           style = "vidal", fond_echelle = F, taille_villes = 8)
 
+library(fondcarto)
+
+arg <- get_carto(commune("Saint-Julien-de-Concelles"), voisinage = 2, routes = T, urbain = T, villes = F)
+plot_fond(arg, style = "nuit", legende = F, contour = F, echelle = F, source = F, masque = "aucun")
+
 

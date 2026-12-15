@@ -232,7 +232,10 @@ test_that("une panne passagère n'est pas gardée comme « commune introuvable �
       if (panne && grepl("nom_officiel%3D", url)) stop("HTTP 503")
       faux_telecharger(url, ...)
     }, .package = "fondcarto")
-  expect_error(territoire("Commune 6"), "pas r\u00e9pondu")
+  # pendant la panne : message clair, ou commune trouvée par commune()
+  r <- tryCatch(territoire("Commune 6"), error = function(e) e)
+  expect_true(if (inherits(r, "error")) grepl("pas r\u00e9pondu", conditionMessage(r)) else
+    identical(r$nom[1], "Commune 6"))
   panne <- FALSE
   expect_equal(territoire("Commune 6")$nom, "Commune 6")
 })
