@@ -1498,15 +1498,31 @@ plot_fond <- function(fond, style = "couleur",
     ev_lim <- tryCatch(points_le_long(sf::st_boundary(sf::st_union(suppressWarnings(
       sf::st_simplify(sf::st_geometry(zone), dTolerance = pas_e / 4)))), pas_e / 2, bb),
       error = function(e) NULL)
+    # villes et sommets : nuage de points couvrant toutes les places
+    # possibles de leur nom autour du point (ggrepel le posera dans l'une)
+    u_e <- (bb[["xmax"]] - bb[["xmin"]]) / 160
+    nuage_noms <- function(g, noms, lignes = 1) {
+      xy <- sf::st_coordinates(g)[, 1:2, drop = FALSE]
+      if (!nrow(xy)) return(NULL)
+      do.call(rbind, lapply(seq_len(nrow(xy)), function(i) {
+        dx <- max(3, nchar(noms[i] %||% "")) * taille_villes * 0.3 * u_e
+        dy <- (1.1 * lignes) * taille_villes * u_e
+        as.matrix(expand.grid(xy[i, 1] + seq(-dx, dx, length.out = 5),
+                              xy[i, 2] + seq(-dy, dy, length.out = 3)))
+      }))
+    }
+    ev_noms <- rbind(
+      if (villes && a_des(fond$villes)) { v_ <- dans(fond$villes); nuage_noms(v_, v_$nom) },
+      if (sommets && a_des(fond$sommets)) { s_ <- dans(fond$sommets); nuage_noms(s_, s_$nom, 2) })
     ev <- rbind(
-      if (villes && a_des(fond$villes)) sf::st_coordinates(dans(fond$villes))[, 1:2, drop = FALSE],
-      if (sommets && a_des(fond$sommets)) sf::st_coordinates(dans(fond$sommets))[, 1:2, drop = FALSE],
+      ev_noms,
       if (!is.null(zone_legende)) grille_e(zone_legende[1], zone_legende[2],
                                            zone_legende[3], zone_legende[4]),
       if (echelle) grille_e(bb[["xmin"]], bb[["xmin"]] + 0.08 * (bb[["xmax"]] - bb[["xmin"]]) +
                               long_km * 1000, bb[["ymin"]],
                             bb[["ymin"]] + 0.1 * (bb[["ymax"]] - bb[["ymin"]])))
-    poids_ev <- c(rep(2, NROW(ev)), rep(0.3, NROW(ev_lim)))
+    # légende et échelle : poids 100, un nom de fleuve n'y passe jamais dessous
+    poids_ev <- c(rep(6, NROW(ev_noms)), rep(100, NROW(ev) - NROW(ev_noms)), rep(0.3, NROW(ev_lim)))
     ev <- rbind(ev, ev_lim)
     if (!is.null(ev)) attr(ev, "poids") <- poids_ev
     cote_f <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
@@ -1718,7 +1734,16 @@ print.fondcarto_gg <- function(x, ...) {
         "ont, eux, la bonne police.")
     }
   }
-  sans_alerte_police(NextMethod())
+  # « pas de méthode pour 'depth' » : état grid du périphérique perdu (vu
+  # dans le panneau Plots sous Windows) ; page neuve et nouvel essai
+  ok <- tryCatch({ sans_alerte_police(NextMethod()); TRUE }, error = function(e) {
+    if (!grepl("depth", conditionMessage(e))) stop(e)
+    FALSE
+  })
+  if (!ok) {
+    grid::grid.newpage()
+    sans_alerte_police(ggplot2::ggplot_gtable(ggplot2::ggplot_build(x)) |> grid::grid.draw())
+  }
   invisible(x)
 }
 
@@ -2461,22 +2486,24 @@ raster_hachures <- function(ha, e, encre, k = 1, px = 2400) {
     ecran <- grDevices::dev.cur()
     cap <- ragg::agg_capture(width = larg_in, height = larg_in * ratio, units = "in",
                              res = res, background = "transparent")
+    dev_img <- grDevices::dev.cur()
     on.exit({
-      if (names(grDevices::dev.cur()) == "agg_capture") grDevices::dev.off()
-      if (ecran > 1) grDevices::dev.set(ecran)
+      if (dev_img %in% grDevices::dev.list()) grDevices::dev.off(dev_img)
+      if (ecran > 1 && ecran %in% grDevices::dev.list() && grDevices::dev.cur() != ecran)
+        grDevices::dev.set(ecran)
     }, add = TRUE)
-    grid::grid.newpage()
-    grid::pushViewport(grid::viewport(xscale = e[1:2], yscale = e[3:4]))
+    # graphiques de base (pas grid) : l'état grid du panneau Plots n'est
+    # jamais touché
+    graphics::par(mar = c(0, 0, 0, 0), xaxs = "i", yaxs = "i")
+    graphics::plot.new()
+    graphics::plot.window(xlim = e[1:2], ylim = e[3:4])
     for (cl in 1:4) {
       d <- ha[ha$classe == cl, ]
       if (!nrow(d)) next
-      grid::grid.segments(d$x0, d$y0, d$x1, d$y1, default.units = "native",
-                          gp = grid::gpar(col = grDevices::adjustcolor(encre, c(0.35, 0.55, 0.75, 0.9)[cl]),
-                                          lwd = c(0.08, 0.13, 0.2, 0.28)[cl] * k * ggplot2::.pt,
-                                          lineend = "round"))
+      graphics::segments(d$x0, d$y0, d$x1, d$y1,
+                         col = grDevices::adjustcolor(encre, c(0.35, 0.55, 0.75, 0.9)[cl]),
+                         lwd = c(0.08, 0.13, 0.2, 0.28)[cl] * k * ggplot2::.pt, lend = "round")
     }
-    im <- cap(native = FALSE)
-    grDevices::dev.off()
-    im
+    cap(native = FALSE)
   }, error = function(err) NULL)
 }
