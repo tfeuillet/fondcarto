@@ -260,7 +260,7 @@ Avec `detail = "auto"` (par défaut) :
 - **moins de 2500 km² d'emprise** (une commune, un PNR) : tout le détail,
   tous les ruisseaux, toutes les zones d'habitation ;
 - **au-delà** (un département, une région) : version allégée, seulement les
-  cours d'eau nommés, les plans d'eau de plus de quelques hectares, les
+  rivières principales (sur tout leur cours), les plans d'eau de plus de quelques hectares, les
   grandes zones d'habitation et les routes principales.
 
 Pour les routes, on peut choisir soi-même les niveaux d'importance de la
@@ -294,21 +294,10 @@ la place) :
 #| label: styles
 #| layout-ncol: 3
 #| fig-width: 4
-#| fig-height: 4.6
-#| fig-cap:
-#|   - "style = \"couleur\""
-#|   - "style = \"publi\""
-#|   - "style = \"sobre\""
-#|   - "style = \"relief\""
-#|   - "style = \"suisse\""
-#|   - "style = \"ecole\""
-#|   - "style = \"cassini\""
-#|   - "style = \"panorama\""
-#|   - "style = \"vidal\""
-#|   - "style = \"etat_major\""
-#|   - "style = \"nuit\""
+#| fig-height: 4.8
 for (s in styles_fond())
-  print(plot_fond(fond_ch, style = s, legende = FALSE))
+  print(plot_fond(fond_ch, style = s, legende = FALSE, taille_villes = 3.2,
+                  titre = paste0("Chartreuse, style \u00ab ", s, " \u00bb")))
 ```
 
 Chaque style a sa police, libre (licence OFL, Google Fonts) : Fira Sans
@@ -338,7 +327,7 @@ lignes d'eau, nom de la mer, villes en rouge.
 #| label: style-ecole
 #| fig-width: 8
 #| fig-height: 5.8
-plot_fond(fond, style = "ecole", titre = TRUE)
+plot_fond(fond, style = "ecole", titre = "Calvados, style ecole")
 ```
 
 `"cassini"` s'inspire de la carte de Cassini (XVIII^e^ siècle) : relief en
@@ -354,7 +343,7 @@ seules les rivières sont tracées, sans les ruisseaux.
 #| fig-height: 8
 fond_cassini <- get_carto("Chartreuse", vegetation = 5, urbain = TRUE,
                           villes = 4, sommets = 3)
-plot_fond(fond_cassini, style = "cassini", titre = TRUE)
+plot_fond(fond_cassini, style = "cassini", titre = "Chartreuse, style cassini")
 ```
 
 `"panorama"` reprend les cartes en relief du début du XX^e^ siècle : vallées
@@ -365,7 +354,7 @@ lacs turquoise. Il est fait pour la montagne.
 #| label: style-panorama
 #| fig-width: 7
 #| fig-height: 8
-plot_fond(fond_cassini, style = "panorama", titre = TRUE)
+plot_fond(fond_cassini, style = "panorama", titre = "Chartreuse, style panorama")
 ```
 
 `"vidal"` reprend les cartes murales de Paul Vidal de La Blache (Armand
@@ -388,7 +377,7 @@ une région).
 #| fig-width: 8
 #| fig-height: 5.8
 fond_vidal <- get_carto("Calvados", villes = "prefectures", voies_ferrees = TRUE)
-plot_fond(fond_vidal, style = "vidal", titre = TRUE)
+plot_fond(fond_vidal, style = "vidal", titre = "Calvados, style vidal")
 ```
 
 Sur toute une région, avec ses départements :
@@ -399,9 +388,9 @@ fond_nor <- get_carto("Normandie", villes = "prefectures", voies_ferrees = TRUE)
 plot_fond(fond_nor, style = "vidal", titre = TRUE)
 ```
 
-`"etat_major"` reprend la carte d'état-major coloriée du XIX^e^ siècle :
-relief en hachures noires, bois verts, routes rouges, bâti rose (voir la
-galerie plus haut).
+`"etat_major"` reprend la carte d'état-major du XIX^e^ siècle : relief en
+hachures noires, bois verts, bâti rose, routes en deux traits noirs
+parallèles, noms noirs et gras (voir la galerie plus haut).
 
 Les styles anciens sont vieillis sur toute la carte, textes et légende
 compris : jaunissement irrégulier, taches de rousseur, auréole, encre

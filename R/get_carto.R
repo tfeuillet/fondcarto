@@ -18,7 +18,9 @@
 #'   découpée), `code_insee`, `nom_commune` : de quoi joindre vos données.
 #' @param mnt Relief (MNT RGE ALTI, résolution adaptée à la taille de la zone).
 #' @param eau Cours d'eau et plans d'eau (BD TOPO). Sur un grand territoire
-#'   (plus de 2500 km² d'emprise), seuls les cours d'eau nommés sont gardés.
+#'   (plus de 2500 km² d'emprise), seules les rivières d'une certaine
+#'   importance sont gardées (ordre de Strahler de la BD TOPO : 5 et plus sur
+#'   un département, 6 et plus sur une région), sur tout leur cours.
 #' @param urbain Zones d'habitation (BD TOPO).
 #' @param routes Routes (BD TOPO). `TRUE` : niveaux choisis selon la taille
 #'   du territoire (seules les plus importantes sur un grand territoire). Un
@@ -87,13 +89,15 @@
 #' plot_fond(fond)
 #' }
 #' @export
-get_carto <- function(zone, communes = FALSE, mnt = TRUE, eau = TRUE,
-                      urbain = FALSE, routes = FALSE, villes = FALSE,
-                      sommets = FALSE, courbes = FALSE, vegetation = FALSE,
-                      ajouter_villes = NULL, marge_km = NULL,
-                      res_mnt = "auto", detail = c("auto", "fin", "grossier"),
-                      iris = FALSE, voisinage = 0, agglo = FALSE,
-                      voies_ferrees = FALSE, departements = "auto") {
+get_carto <- function(zone, agglo = FALSE, voisinage = 0, marge_km = NULL,
+                      # couches
+                      mnt = TRUE, eau = TRUE, vegetation = FALSE, courbes = FALSE,
+                      urbain = FALSE, routes = FALSE, voies_ferrees = FALSE,
+                      communes = FALSE, departements = "auto", iris = FALSE,
+                      # noms
+                      villes = FALSE, ajouter_villes = NULL, sommets = FALSE,
+                      # précision
+                      detail = c("auto", "fin", "grossier"), res_mnt = "auto") {
   # une agglomération ou un voisinage se lit mieux avec ses limites communales
   if (missing(communes) && (isTRUE(agglo) || (is.numeric(voisinage) && any(voisinage > 0))))
     communes <- TRUE
@@ -264,9 +268,9 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
 
   # --- Eau ------------------------------------------------------------------
   if (isTRUE(eau)) {
-    message("- cours d'eau (BD TOPO", if (grand) ", cours d'eau nomm\u00e9s", ")")
+    message("- cours d'eau (BD TOPO", if (grand) ", rivi\u00e8res principales", ")")
     res$eau_lignes <- en_cache(
-      fichier_cache("hydro", bb, suffixe = if (grand) "nommes" else "tous"),
+      fichier_cache("hydro", bb, suffixe = if (grand) "strahler4" else "tous"),
       function() telecharger_rivieres(bb, grand))
     seuil_m2 <- max(5000, aire_km2 * 1e6 * if (grand) 3e-5 else 2e-6)
     message("- plans d'eau (BD TOPO, > ", signif(seuil_m2 / 1e4, 2), " ha)")
@@ -380,6 +384,67 @@ decouper <- function(x, bb) {
 # (grande zone). Colonnes : nom, classe (principal / riviere / ruisseau).
 telecharger_rivieres <- function(bb, grand) {
   if (grand) {
+    # Grand territoire : tronçons d'ordre 5 ou plus (6 sur une région ; la
+    # BD TOPO numérote l'Orne 7), filtrés côté serveur. La couche cours_d_eau ne convient pas :
+    # sa géométrie saute les passages où la rivière est une surface d'eau
+    # (tronçons « fictifs »), si bien que l'Orne ou la Truyère n'y sont plus
+    # que des morceaux épars.
+    aire <- (bb[["xmax"]] - bb[["xmin"]]) * (bb[["ymax"]] - bb[["ymin"]]) / 1e6
+    ordre_min <- if (aire > 25000) 6 else 5
+    # numero_d_ordre est un texte côté serveur : « >= 5 » écarterait « 10 »
+    # (la Loire), d'où une liste de valeurs
+    cql <- sprintf("numero_d_ordre IN (%s) AND BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')",
+                   paste0("'", ordre_min:20, "'", collapse = ","), bb[["xmin"]], bb[["ymin"]], bb[["xmax"]], bb[["ymax"]],
+                   crs_travail())
+    x <- tryCatch(wfs_ign("BDTOPO_V3:troncon_hydrographique", cql = cql,
+                          proprietes = c("cleabs", "cpx_toponyme_de_cours_d_eau",
+                                         "classe_de_largeur", "numero_d_ordre", "type_de_bras",
+                                         "geometrie")),
+                  error = function(e) {
+                    if (grepl("T\u00e9l\u00e9chargement impossible", conditionMessage(e))) stop(e)
+                    NULL
+                  })
+    if (!is.null(x) && nrow(x) > 0) {
+      x <- x[sf::st_dimension(x) == 1, ]
+      nom <- col_texte(x, c("cpx_toponyme_de_cours_d_eau", "toponyme", "nom"))
+      larg <- col_texte(x, "classe_de_largeur")
+      ordre <- suppressWarnings(as.integer(as.character(x$numero_d_ordre)))
+      ordre[is.na(ordre)] <- ordre_min
+      if (length(ordre) != nrow(x)) ordre <- rep(ordre_min, nrow(x))
+      if (length(nom) != nrow(x)) nom <- rep(NA_character_, nrow(x))
+      if (length(larg) != nrow(x)) larg <- rep(NA_character_, nrow(x))
+      larg[is.na(larg)] <- ""
+      # « Fleuve la Loire », « Rivière l'Èvre » : même nom que le cours lui-même
+      nom <- sub("^(Fleuve|Rivi\u00e8re|Ruisseau)\\s+", "", nom)
+      # aqueducs (souterrains pour l'essentiel) : hors de la carte
+      garder <- !grepl("^Aqueduc", nom)
+      x <- x[garder, ]; nom <- nom[garder]; larg <- larg[garder]; ordre <- ordre[garder]
+      artificiel <- grepl("^(Canal|Rigole|Bief|Foss\u00e9|D\u00e9rivation)", nom)
+      classe <- ifelse(grepl("Plus de 50|50 m et plus", larg), "principal",
+                       ifelse(ordre >= 6 | grepl("5 et 15|15 et 50", larg), "riviere", "ruisseau"))
+      # un cours d'eau nommé garde la même classe sur toute sa longueur (pas
+      # de rivière qui change d'épaisseur en chemin) ; les plus longs du
+      # territoire (au moins 60 % du plus long, et 40 km) sont « principaux »
+      a_nom <- !is.na(nom)
+      if (any(a_nom)) {
+        rang <- c(ruisseau = 1, riviere = 2, principal = 3)
+        r <- unname(rang[classe])
+        lg <- tapply(as.numeric(sf::st_length(x))[a_nom], nom[a_nom], sum) / 1000
+        mx <- tapply(r[a_nom], nom[a_nom], max)
+        classe[a_nom] <- names(rang)[mx[nom[a_nom]]]
+        longs <- names(lg)[lg >= max(40, 0.6 * max(lg))]
+        classe[a_nom & nom %in% longs & !artificiel] <- "principal"
+        classe[artificiel & classe == "principal"] <- "riviere"
+      }
+      # bras principal (le nom des fleuves suit ce bras, sans les bras
+      # secondaires autour des îles)
+      bras <- col_texte(x, "type_de_bras")
+      if (length(bras) != nrow(x)) bras <- rep(NA_character_, nrow(x))
+      return(sf::st_sf(nom = nom, classe = classe,
+                       bras_principal = is.na(bras) | grepl("^Principal", bras),
+                       geometry = sf::st_geometry(x)))
+    }
+    message("  (filtre serveur refus\u00e9 : couche cours_d_eau)")
     x <- tryCatch(wfs_ign("BDTOPO_V3:cours_d_eau", bb,
                           proprietes = c("cleabs", "toponyme", "importance", "geometrie")),
                   error = function(e) NULL)

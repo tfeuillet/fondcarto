@@ -7,33 +7,33 @@
 plot_fond(
   fond,
   style = "couleur",
+  couleurs = NULL,
   transparence = NULL,
+  exag = "auto",
+  cours_eau = c("tous", "rivieres", "principaux"),
+  px_max = 1500,
   masque = c("voile", "blanc", "aucun"),
   contour = TRUE,
-  echelle = TRUE,
-  taille_echelle = 1,
-  nord = TRUE,
-  fond_echelle = TRUE,
+  titre = NULL,
+  villes = TRUE,
+  taille_villes = NULL,
+  sommets = TRUE,
+  mers = NULL,
   legende = TRUE,
   taille_legende = 1,
   pos_legende = "auto",
-  villes = TRUE,
-  taille_villes = 4,
-  sommets = TRUE,
-  titre = NULL,
-  exag = "auto",
-  exporter = NULL,
-  largeur_cm = 16,
-  dpi = 300,
-  couleurs = NULL,
-  cours_eau = c("tous", "rivieres", "principaux"),
-  px_max = 1500,
+  echelle = TRUE,
+  taille_echelle = 1,
+  fond_echelle = TRUE,
+  nord = TRUE,
+  cadre = NULL,
+  graticule = NULL,
   source = TRUE,
   vieillissement = NULL,
   pliures = FALSE,
-  cadre = NULL,
-  graticule = NULL,
-  mers = NULL
+  exporter = NULL,
+  largeur_cm = 16,
+  dpi = 300
 )
 }
 \arguments{
@@ -63,8 +63,8 @@ versants ocre et rouille ; fait pour la montagne.
 \item \code{"vidal"} : carte murale de Vidal de La Blache, aplats vert et bistre
 (bornes adaptées au territoire), fleuves épais et leurs noms en
 capitales, villes en points noirs.
-\item \code{"etat_major"} : XIXe siècle, hachures noires, bois verts, routes
-rouges, bâti rose.
+\item \code{"etat_major"} : XIXe siècle, hachures noires, bois verts, bâti rose,
+routes en deux traits noirs parallèles, noms noirs et gras.
 }
 
 \strong{Sombre}
@@ -73,8 +73,27 @@ rouges, bâti rose.
 \code{routes = TRUE} et \code{urbain = TRUE}).
 }}
 
+\item{couleurs}{Pour modifier le style choisi : une liste de couleurs qui
+remplacent celles du style, par exemple \code{list(urbain = "#E8A87C", route = "black")}. Éléments : \code{urbain}, \code{route}, \code{riv} (cours d'eau),
+\code{riv_principal}, \code{eau} (plans d'eau), \code{foret}, \code{courbe}, \code{commune},
+\code{contour} (limite de la zone), \code{departement}, \code{rail} (voies ferrées),
+\code{na} (mer et hors MNT), \code{pal} (palette
+des altitudes, plusieurs couleurs). Voir \code{\link[=couleurs_style]{couleurs_style()}}.}
+
 \item{transparence}{Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
 très pâle). Par défaut, celle du style.}
+
+\item{exag}{Exagération verticale de l'ombrage : \code{"auto"} (plus forte
+pour les reliefs doux) ou un nombre (1 = aucune).}
+
+\item{cours_eau}{Cours d'eau dessinés : \code{"tous"} (par défaut),
+\code{"rivieres"} (sans les ruisseaux) ou \code{"principaux"}. Le style
+\code{"cassini"} ne garde par défaut que les rivières, comme la carte
+d'origine.}
+
+\item{px_max}{Taille maximale de l'image du relief, en pixels sur le plus
+grand côté (1500 par défaut : net à l'écran et à l'impression, et
+léger pour RStudio). \code{NULL} garde toute la résolution du MNT.}
 
 \item{masque}{Hors de la zone : \code{"voile"} (légèrement blanchi),
 \code{"blanc"} (rien n'est dessiné hors de la zone) ou \code{"aucun"}.}
@@ -83,19 +102,21 @@ très pâle). Par défaut, celle du style.}
 couleur : \code{contour = "red"}. Pour les limites communales :
 \code{couleurs = list(commune = "#555555")}.}
 
-\item{echelle}{Barre d'échelle : \code{TRUE} (longueur ronde choisie selon la
-carte), \code{FALSE}, ou une longueur en km (\code{echelle = 10}).}
+\item{titre}{Titre de la carte (\code{NULL} ou \code{FALSE} = aucun, \code{TRUE} = nom de la zone).}
 
-\item{taille_echelle}{Agrandit (> 1) ou réduit (< 1) toute la barre
-d'échelle (longueur, épaisseur, texte, cartouche) en gardant ses
-proportions. La longueur reste un nombre rond de km : elle suit donc
-\code{taille_echelle} au plus près. Avec \code{echelle = 10}, la longueur est
-imposée et seul le reste change de taille.}
+\item{villes}{Étiqueter les villes choisies par
+\code{get_carto(villes = TRUE)}. Utilise \pkg{ggrepel} s'il est installé
+(étiquettes qui ne se chevauchent pas).}
 
-\item{nord}{Flèche du nord.}
+\item{taille_villes}{Taille du texte des villes (points ggplot2). Par
+défaut 4, un peu plus pour \code{"vidal"} (4,8) et \code{"etat_major"} (4,4).}
 
-\item{fond_echelle}{Cartouche blanc sous la barre d'échelle, pour la
-rendre lisible sur le relief.}
+\item{sommets}{Étiqueter les sommets choisis par
+\code{get_carto(sommets = ...)} (triangle, nom et altitude).}
+
+\item{mers}{Écrire le nom des mers et golfes (« MANCHE », « Baie de
+Seine »…) au large, là où la carte montre la mer. Par défaut (\code{NULL}),
+selon le style : oui pour \code{"vidal"} et \code{"ecole"}.}
 
 \item{legende}{Légende dans la carte (couches présentes et altitudes).}
 
@@ -107,46 +128,32 @@ Dessinée à part, elle ne gêne pas les légendes de vos propres couches.}
 sommets et de villes), \code{"bas-droite"}, \code{"bas-gauche"}, \code{"haut-droite"}
 ou \code{"haut-gauche"}.}
 
-\item{villes}{Étiqueter les villes choisies par
-\code{get_carto(villes = TRUE)}. Utilise \pkg{ggrepel} s'il est installé
-(étiquettes qui ne se chevauchent pas).}
+\item{echelle}{Barre d'échelle : \code{TRUE} (longueur ronde choisie selon la
+carte), \code{FALSE}, ou une longueur en km (\code{echelle = 10}).}
 
-\item{taille_villes}{Taille du texte des villes (points ggplot2).}
+\item{taille_echelle}{Agrandit (> 1) ou réduit (< 1) toute la barre
+d'échelle (longueur, épaisseur, texte, cartouche) en gardant ses
+proportions. La longueur reste un nombre rond de km : elle suit donc
+\code{taille_echelle} au plus près. Avec \code{echelle = 10}, la longueur est
+imposée et seul le reste change de taille.}
 
-\item{sommets}{Étiqueter les sommets choisis par
-\code{get_carto(sommets = ...)} (triangle, nom et altitude).}
+\item{fond_echelle}{Cartouche blanc sous la barre d'échelle, pour la
+rendre lisible sur le relief.}
 
-\item{titre}{Titre de la carte (\code{NULL} ou \code{FALSE} = aucun, \code{TRUE} = nom de la zone).}
+\item{nord}{Flèche du nord.}
 
-\item{exag}{Exagération verticale de l'ombrage : \code{"auto"} (plus forte
-pour les reliefs doux) ou un nombre (1 = aucune).}
+\item{cadre}{Cadre gradué autour de la carte : bande de segments
+alternés noirs et blancs, un segment par intervalle rond de longitude
+ou de latitude (degrés ou minutes, selon l'étendue). Par défaut
+(\code{NULL}), celui du style : oui pour \code{"ecole"}, \code{"panorama"} et
+\code{"vidal"}. L'échelle et la flèche du nord suivent aussi le style :
+barre divisée en blocs (école, vidal), ligne graduée (cassini,
+panorama), rose des vents (cassini, panorama), flèche fine (école,
+vidal).}
 
-\item{exporter}{Pour enregistrer la carte en même temps : un format
-(\code{"png"}, \code{"pdf"}, \code{"svg"}, \code{"jpg"}, \code{"tiff"}), le fichier s'appelant alors
-\verb{carte_<zone>.<format>} dans le dossier de travail, ou un nom de fichier
-(\code{"figures/calvados.pdf"}). \code{"gpkg"} exporte les données elles-mêmes
-pour QGIS (voir \code{\link[=exporter_gpkg]{exporter_gpkg()}}). Plusieurs à la fois :
-\code{c("png", "gpkg")}. Pour exporter après avoir ajouté vos couches,
-utilisez \code{\link[=exporter_carte]{exporter_carte()}}.}
-
-\item{largeur_cm, dpi}{Largeur et résolution de l'export ; la hauteur suit
-les proportions de la carte.}
-
-\item{couleurs}{Pour modifier le style choisi : une liste de couleurs qui
-remplacent celles du style, par exemple \code{list(urbain = "#E8A87C", route = "black")}. Éléments : \code{urbain}, \code{route}, \code{riv} (cours d'eau),
-\code{riv_principal}, \code{eau} (plans d'eau), \code{foret}, \code{courbe}, \code{commune},
-\code{contour} (limite de la zone), \code{departement}, \code{rail} (voies ferrées),
-\code{na} (mer et hors MNT), \code{pal} (palette
-des altitudes, plusieurs couleurs). Voir \code{\link[=couleurs_style]{couleurs_style()}}.}
-
-\item{cours_eau}{Cours d'eau dessinés : \code{"tous"} (par défaut),
-\code{"rivieres"} (sans les ruisseaux) ou \code{"principaux"}. Le style
-\code{"cassini"} ne garde par défaut que les rivières, comme la carte
-d'origine.}
-
-\item{px_max}{Taille maximale de l'image du relief, en pixels sur le plus
-grand côté (1500 par défaut : net à l'écran et à l'impression, et
-léger pour RStudio). \code{NULL} garde toute la résolution du MNT.}
+\item{graticule}{Parallèles et méridiens en traits fins (degrés ou
+fractions de degré ronds). Par défaut (\code{NULL}), celui du style : oui
+pour \code{"vidal"}, en bleu fin. Couleur : \code{couleurs = list(couleur_graticule = ...)}.}
 
 \item{source}{Écrire sous la carte la mention des sources (IGN : RGE
 ALTI, BD TOPO, ADMIN EXPRESS… selon les couches présentes, avec
@@ -166,22 +173,16 @@ Texture calculée (aucune image externe) ; même rendu à chaque appel.}
 en 2 dans la hauteur (\code{FALSE} par défaut). Seulement avec un
 vieillissement supérieur à 0.}
 
-\item{cadre}{Cadre gradué autour de la carte : bande de segments
-alternés noirs et blancs, un segment par intervalle rond de longitude
-ou de latitude (degrés ou minutes, selon l'étendue). Par défaut
-(\code{NULL}), celui du style : oui pour \code{"ecole"}, \code{"panorama"} et
-\code{"vidal"}. L'échelle et la flèche du nord suivent aussi le style :
-barre divisée en blocs (école, vidal), ligne graduée (cassini,
-panorama), rose des vents (cassini, panorama), flèche fine (école,
-vidal).}
+\item{exporter}{Pour enregistrer la carte en même temps : un format
+(\code{"png"}, \code{"pdf"}, \code{"svg"}, \code{"jpg"}, \code{"tiff"}), le fichier s'appelant alors
+\verb{carte_<zone>.<format>} dans le dossier de travail, ou un nom de fichier
+(\code{"figures/calvados.pdf"}). \code{"gpkg"} exporte les données elles-mêmes
+pour QGIS (voir \code{\link[=exporter_gpkg]{exporter_gpkg()}}). Plusieurs à la fois :
+\code{c("png", "gpkg")}. Pour exporter après avoir ajouté vos couches,
+utilisez \code{\link[=exporter_carte]{exporter_carte()}}.}
 
-\item{graticule}{Parallèles et méridiens en traits fins (degrés ou
-fractions de degré ronds). Par défaut (\code{NULL}), celui du style : oui
-pour \code{"vidal"}, en bleu fin. Couleur : \code{couleurs = list(couleur_graticule = ...)}.}
-
-\item{mers}{Écrire le nom des mers et golfes (« MANCHE », « Baie de
-Seine »…) au large, là où la carte montre la mer. Par défaut (\code{NULL}),
-selon le style : oui pour \code{"vidal"} et \code{"ecole"}.}
+\item{largeur_cm, dpi}{Largeur et résolution de l'export ; la hauteur suit
+les proportions de la carte.}
 }
 \value{
 Un objet \code{ggplot}, en Lambert-93.

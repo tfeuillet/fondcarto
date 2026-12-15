@@ -6,24 +6,24 @@
 \usage{
 get_carto(
   zone,
-  communes = FALSE,
+  agglo = FALSE,
+  voisinage = 0,
+  marge_km = NULL,
   mnt = TRUE,
   eau = TRUE,
+  vegetation = FALSE,
+  courbes = FALSE,
   urbain = FALSE,
   routes = FALSE,
-  villes = FALSE,
-  sommets = FALSE,
-  courbes = FALSE,
-  vegetation = FALSE,
-  ajouter_villes = NULL,
-  marge_km = NULL,
-  res_mnt = "auto",
-  detail = c("auto", "fin", "grossier"),
-  iris = FALSE,
-  voisinage = 0,
-  agglo = FALSE,
   voies_ferrees = FALSE,
-  departements = "auto"
+  communes = FALSE,
+  departements = "auto",
+  iris = FALSE,
+  villes = FALSE,
+  ajouter_villes = NULL,
+  sommets = FALSE,
+  detail = c("auto", "fin", "grossier"),
+  res_mnt = "auto"
 )
 }
 \arguments{
@@ -33,12 +33,39 @@ s'il s'agit de points), ou directement un nom : \code{"Calvados"},
 \code{"Normandie"}, \code{"Bayeux"}, \code{"Valence (26)"}, \code{"Chartreuse"}… Le type
 de territoire est reconnu tout seul (voir \code{\link[=territoire]{territoire()}}).}
 
-\item{communes}{Limites des communes (ADMIN EXPRESS).}
+\item{agglo}{\code{TRUE} : étendre la zone à son intercommunalité (métropole,
+communauté urbaine, d'agglomération ou de communes, d'après ADMIN
+EXPRESS), par exemple \code{get_carto("Caen", agglo = TRUE)} pour Caen la Mer.
+Les limites communales sont alors dessinées (sauf \code{communes = FALSE}).}
+
+\item{voisinage}{Montrer aussi les communes voisines : \code{1} = communes qui
+touchent la zone, \code{2} = aussi leurs voisines, etc. (0 par défaut).
+L'emprise s'élargit, mais le contour, le titre et le masque restent
+ceux du territoire choisi.
+Se combine avec \code{agglo} (voisines de l'intercommunalité).}
+
+\item{marge_km}{Marge autour de la zone, en km. Par défaut (\code{NULL}), 5 \%
+du plus grand côté de la zone (1 km au minimum) : environ 1 km pour une
+commune, 5 km pour un département.}
 
 \item{mnt}{Relief (MNT RGE ALTI, résolution adaptée à la taille de la zone).}
 
 \item{eau}{Cours d'eau et plans d'eau (BD TOPO). Sur un grand territoire
-(plus de 2500 km² d'emprise), seuls les cours d'eau nommés sont gardés.}
+(plus de 2500 km² d'emprise), seules les rivières d'une certaine
+importance sont gardées (ordre de Strahler de la BD TOPO : 5 et plus sur
+un département, 6 et plus sur une région), sur tout leur cours.}
+
+\item{vegetation}{Forêts et bois (BD TOPO, zones de végétation) : \code{TRUE}
+ou une surface minimale en hectares (\code{vegetation = 100}). Avec \code{TRUE},
+le seuil suit la taille du territoire : les bois de plus de 2 ha
+sur une commune ou un PNR, les massifs de plus de 50 ha environ sur un
+département (la couche complète est très lourde).}
+
+\item{courbes}{Courbes de niveau calculées sur le MNT : \code{FALSE} (par
+défaut), \code{TRUE} (équidistance choisie selon le relief, une quinzaine de
+courbes : 10 m en plaine, 100 m ou plus en montagne) ou une équidistance
+en mètres (\code{courbes = 50}). Une courbe sur cinq est une courbe maîtresse,
+plus épaisse.}
 
 \item{urbain}{Zones d'habitation (BD TOPO).}
 
@@ -50,6 +77,21 @@ nombre de 1 à 5 : toutes les routes jusqu'à ce niveau d'importance
 nationales), 2 = liaisons entre grandes villes, 3 = liaisons entre
 villes moyennes, 4 = desserte locale, 5 = petites routes et chemins.}
 
+\item{voies_ferrees}{Voies ferrées en service (BD TOPO : voies
+principales et lignes à grande vitesse), \code{FALSE} par défaut.}
+
+\item{communes}{Limites des communes (ADMIN EXPRESS).}
+
+\item{departements}{Limites départementales (ADMIN EXPRESS). \code{"auto"}
+(défaut) : dessinées quand le territoire est une région ; \code{TRUE} ou
+\code{FALSE} pour choisir.}
+
+\item{iris}{Limites des IRIS (Contours IRIS, INSEE et IGN) : les
+quartiers d'environ 2 000 habitants des communes de plus de 5 000
+habitants (une petite commune forme un seul IRIS). Attributs \code{code_iris},
+\code{nom_iris}, \code{type_iris} (H habitat, A activité, D divers, Z commune non
+découpée), \code{code_insee}, \code{nom_commune} : de quoi joindre vos données.}
+
 \item{villes}{Villes à étiqueter : \code{TRUE} (les 8 plus peuplées de la zone,
 12 sur un grand territoire), un nombre, \code{FALSE}, ou des noms de
 communes (\code{villes = c("Bayeux", "Honfleur")} : exactement celles-là),
@@ -58,32 +100,12 @@ possible dans \code{ajouter_villes}).
 Un point est placé au chef-lieu de chaque commune ; préfectures et
 sous-préfectures ont leur propre symbole (dessinés par \code{\link[=plot_fond]{plot_fond()}}).}
 
-\item{sommets}{Sommets à étiqueter (nom et altitude) : \code{TRUE} (les 5 plus
-hauts de la zone), un nombre, ou \code{FALSE}. Sommets nommés de la BD TOPO ;
-altitude précise donnée par le service d'altimétrie de l'IGN (RGE ALTI).}
-
-\item{courbes}{Courbes de niveau calculées sur le MNT : \code{FALSE} (par
-défaut), \code{TRUE} (équidistance choisie selon le relief, une quinzaine de
-courbes : 10 m en plaine, 100 m ou plus en montagne) ou une équidistance
-en mètres (\code{courbes = 50}). Une courbe sur cinq est une courbe maîtresse,
-plus épaisse.}
-
-\item{vegetation}{Forêts et bois (BD TOPO, zones de végétation) : \code{TRUE}
-ou une surface minimale en hectares (\code{vegetation = 100}). Avec \code{TRUE},
-le seuil suit la taille du territoire : les bois de plus de 2 ha
-sur une commune ou un PNR, les massifs de plus de 50 ha environ sur un
-département (la couche complète est très lourde).}
-
 \item{ajouter_villes}{Communes à étiqueter en plus des plus peuplées
 (noms ou codes INSEE) : \verb{villes = 5, ajouter_villes = "Honfleur"}.}
 
-\item{marge_km}{Marge autour de la zone, en km. Par défaut (\code{NULL}), 5 \%
-du plus grand côté de la zone (1 km au minimum) : environ 1 km pour une
-commune, 5 km pour un département.}
-
-\item{res_mnt}{Résolution du MNT en mètres, ou \code{"auto"} (environ 2000
-pixels sur le plus grand côté : 5 m pour une commune, 75 m pour un
-département).}
+\item{sommets}{Sommets à étiqueter (nom et altitude) : \code{TRUE} (les 5 plus
+hauts de la zone), un nombre, ou \code{FALSE}. Sommets nommés de la BD TOPO ;
+altitude précise donnée par le service d'altimétrie de l'IGN (RGE ALTI).}
 
 \item{detail}{Niveau de détail des couches. \code{"auto"} (par défaut) vaut
 \code{"fin"} quand l'emprise fait moins de 2500 km² (une commune, un PNR) et
@@ -92,29 +114,9 @@ plans d'eau de plus de quelques hectares, grandes zones d'habitation,
 routes principales. \code{"fin"} force tout le détail (long sur un grand
 territoire).}
 
-\item{iris}{Limites des IRIS (Contours IRIS, INSEE et IGN) : les
-quartiers d'environ 2 000 habitants des communes de plus de 5 000
-habitants (une petite commune forme un seul IRIS). Attributs \code{code_iris},
-\code{nom_iris}, \code{type_iris} (H habitat, A activité, D divers, Z commune non
-découpée), \code{code_insee}, \code{nom_commune} : de quoi joindre vos données.}
-
-\item{voisinage}{Montrer aussi les communes voisines : \code{1} = communes qui
-touchent la zone, \code{2} = aussi leurs voisines, etc. (0 par défaut).
-L'emprise s'élargit, mais le contour, le titre et le masque restent
-ceux du territoire choisi.
-Se combine avec \code{agglo} (voisines de l'intercommunalité).}
-
-\item{agglo}{\code{TRUE} : étendre la zone à son intercommunalité (métropole,
-communauté urbaine, d'agglomération ou de communes, d'après ADMIN
-EXPRESS), par exemple \code{get_carto("Caen", agglo = TRUE)} pour Caen la Mer.
-Les limites communales sont alors dessinées (sauf \code{communes = FALSE}).}
-
-\item{voies_ferrees}{Voies ferrées en service (BD TOPO : voies
-principales et lignes à grande vitesse), \code{FALSE} par défaut.}
-
-\item{departements}{Limites départementales (ADMIN EXPRESS). \code{"auto"}
-(défaut) : dessinées quand le territoire est une région ; \code{TRUE} ou
-\code{FALSE} pour choisir.}
+\item{res_mnt}{Résolution du MNT en mètres, ou \code{"auto"} (environ 2000
+pixels sur le plus grand côté : 5 m pour une commune, 75 m pour un
+département).}
 }
 \value{
 Un objet \code{fondcarto} : une liste avec \code{zone} (sf), \code{emprise}
