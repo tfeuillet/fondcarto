@@ -244,4 +244,16 @@ map_int()
 
 
 
+salon <- get_carto("chambéry", voisinage = 2, routes = T, villes = 4, sommets = 2, courbes = F)
+plot_fond(salon, taille_legende = 0.7, style = "ecole", pos_legende = "bas-droite", legende = F)
+
+packageVersion("fondcarto")
+
+
+
+calvados <- get_carto("loire atlantique", villes = "prefectures", 
+                      sommets = 1, urbain = T, routes = T)
+plot_fond(calvados, taille_legende = 1, 
+          style = "vidal", fond_echelle = F, taille_villes = 8)
+
 

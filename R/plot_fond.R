@@ -894,19 +894,19 @@ plot_fond <- function(fond, style = "couleur",
       }
     }
     e <- as.vector(terra::ext(m))
-    p <- p + ggplot2::annotation_raster(img, xmin = e[1], xmax = e[2],
-                                        ymin = e[3], ymax = e[4])
+    ha <- NULL
     if (isTRUE(st$hachures)) {
       ha <- hachures_relief(m)
       avancer(pb)
-      # en image (une seule couche raster) : des milliers de segments à
-      # redessiner faisaient ramer, voire bloquer, le panneau Plots (Windows)
-      img_h <- if (!is.null(ha)) raster_hachures(ha, e, st$encre, k) else NULL
-      if (!is.null(img_h)) {
-        p <- p + ggplot2::annotation_raster(img_h, xmin = e[1], xmax = e[2],
-                                            ymin = e[3], ymax = e[4], interpolate = TRUE)
-        ha <- NULL
-      }
+      # hachures gravées dans l'image du relief (une seule image opaque) :
+      # des milliers de segments, ou une grande image transparente par-dessus,
+      # faisaient ramer le panneau Plots sous Windows
+      img_h <- if (!is.null(ha)) raster_hachures(ha, e, st$encre, k, fond_img = img) else NULL
+      if (!is.null(img_h)) { img <- img_h; ha <- NULL }
+    }
+    p <- p + ggplot2::annotation_raster(img, xmin = e[1], xmax = e[2],
+                                        ymin = e[3], ymax = e[4])
+    if (isTRUE(st$hachures)) {
       if (!is.null(ha))
         for (cl in 1:4) {
           d <- ha[ha$classe == cl, ]
@@ -2473,7 +2473,7 @@ cote_mnt <- function(mnt, tol, crs) {
 # taille d'une carte de 16 cm (mêmes épaisseurs qu'en vectoriel), environ
 # 2 400 px de large : la carte s'affiche ensuite aussi vite qu'un relief
 # ombré. NULL sans ragg (repli : segments).
-raster_hachures <- function(ha, e, encre, k = 1, px = 2400) {
+raster_hachures <- function(ha, e, encre, k = 1, px = 1500, fond_img = NULL) {
   if (!requireNamespace("ragg", quietly = TRUE) || is.null(ha) || !nrow(ha)) return(NULL)
   ratio <- (e[4] - e[3]) / (e[2] - e[1])
   if (!is.finite(ratio) || ratio <= 0) return(NULL)
@@ -2485,7 +2485,7 @@ raster_hachures <- function(ha, e, encre, k = 1, px = 2400) {
   tryCatch({
     ecran <- grDevices::dev.cur()
     cap <- ragg::agg_capture(width = larg_in, height = larg_in * ratio, units = "in",
-                             res = res, background = "transparent")
+                             res = res, background = if (is.null(fond_img)) "transparent" else "white")
     dev_img <- grDevices::dev.cur()
     on.exit({
       if (dev_img %in% grDevices::dev.list()) grDevices::dev.off(dev_img)
@@ -2497,6 +2497,8 @@ raster_hachures <- function(ha, e, encre, k = 1, px = 2400) {
     graphics::par(mar = c(0, 0, 0, 0), xaxs = "i", yaxs = "i")
     graphics::plot.new()
     graphics::plot.window(xlim = e[1:2], ylim = e[3:4])
+    if (!is.null(fond_img))
+      graphics::rasterImage(grDevices::as.raster(fond_img), e[1], e[3], e[2], e[4], interpolate = TRUE)
     for (cl in 1:4) {
       d <- ha[ha$classe == cl, ]
       if (!nrow(d)) next
