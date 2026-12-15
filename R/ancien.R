@@ -193,6 +193,15 @@ bruit_lisse <- function(nr, nc, g) {
 # disque : tout est calculé, à la taille de la carte. Graine fixe : la même
 # carte vieillit toujours de la même façon.
 texture_vieillissement <- function(ratio, force, papier, pliures = FALSE, px = 1400) {
+  # mémorisée pendant la session : même carte redessinée = texture prête
+  cle <- paste(round(ratio, 4), force, papier, pliures, px)
+  if (identical(.memo$texture_cle, cle)) return(.memo$texture)
+  tx <- texture_vieillissement_calcul(ratio, force, papier, pliures, px)
+  .memo$texture_cle <- cle; .memo$texture <- tx
+  tx
+}
+
+texture_vieillissement_calcul <- function(ratio, force, papier, pliures = FALSE, px = 1400) {
   if (ratio >= 1) { nr <- px; nc <- max(2, round(px / ratio)) } else {
     nc <- px; nr <- max(2, round(px * ratio)) }
   avec_graine(1951, {

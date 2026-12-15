@@ -326,12 +326,13 @@ echelle_nord <- function(bb, long_km, echelle = TRUE, nord = TRUE,
     # barre d'échelle en bas à gauche (à droite si la légende y est), sur
     # un cartouche blanc
     h <- 0.016 * d * taille; L <- long_km * 1000
-    x0 <- if (echelle_droite) bb[["xmax"]] - 0.04 * dx - L - 0.075 * d * taille else
+    deb <- debord_echelle(long_km, taille, dx)
+    x0 <- if (echelle_droite) bb[["xmax"]] - 0.04 * dx - L - deb else
       bb[["xmin"]] + 0.04 * dx
     y0 <- bb[["ymin"]] + 0.04 * dy
     if (fond_echelle)
       out <- c(out, list(ann(
-        "rect", xmin = x0 - 0.025 * d * taille, xmax = x0 + L + 0.10 * d * taille,
+        "rect", xmin = x0 - 3 * taille * dx / 160, xmax = x0 + L + deb,
         ymin = y0 - 0.025 * d * taille, ymax = y0 + 4.6 * h,
         fill = papier, alpha = 0.85,
         colour = if (type_echelle == "barre") "grey60" else encre,
@@ -898,7 +899,10 @@ plot_fond <- function(fond, style = "couleur",
     }
     e <- as.vector(terra::ext(m))
     ha <- NULL
-    if (isTRUE(st$hachures)) {
+    cle_h <- paste(cle, "hachures", st$encre, k, px_max)
+    if (isTRUE(st$hachures) && identical(.memo$hachures_cle, cle_h)) {
+      img <- .memo$hachures_img                  # même carte redessinée
+    } else if (isTRUE(st$hachures)) {
       ha <- hachures_relief(m)
       avancer(pb)
       # hachures gravées dans l'image du relief (une seule image opaque) :
@@ -906,7 +910,10 @@ plot_fond <- function(fond, style = "couleur",
       # faisaient ramer le panneau Plots sous Windows
       img_h <- if (!is.null(ha)) raster_hachures(ha, e, st$encre, k, fond_img = img,
                                                  px = min(4000, max(1500, px_max %||% 1500))) else NULL
-      if (!is.null(img_h)) { img <- img_h; ha <- NULL }
+      if (!is.null(img_h)) {
+        img <- img_h; ha <- NULL
+        .memo$hachures_cle <- cle_h; .memo$hachures_img <- img_h
+      }
     }
     p <- p + ggplot2::annotation_raster(img, xmin = e[1], xmax = e[2],
                                         ymin = e[3], ymax = e[4])
@@ -1416,7 +1423,11 @@ plot_fond <- function(fond, style = "couleur",
     } else if (nrow(v) > 0) {
       xy <- sf::st_coordinates(v)
       cat_v <- categorie_ville(v$statut, nrow(v))
-      grande_v <- v$rang <= 3 | cat_v == "pref"
+      # beaucoup de villes (région, France) : gras pour les plus grandes
+      # seulement, et noms un peu plus petits
+      beaucoup <- nrow(v) > 30
+      grande_v <- v$rang <= 3 | (cat_v == "pref" & !beaucoup) |
+        (beaucoup & v$rang <= 12)
       vd <- data.frame(nom = v$nom, X = xy[, 1], Y = xy[, 2],
                        gras = ifelse(grande_v | isTRUE(st$villes_gras), "bold", "plain"))
       # préfecture : carré plein ; sous-préfecture : rond plein ; autres : rond blanc
@@ -1448,7 +1459,8 @@ plot_fond <- function(fond, style = "couleur",
       # villes secondaires : un peu plus petites que les préfectures et les
       # plus grandes villes, mais d'une encre plus soutenue pour rester lisibles
       sec <- !grande_v
-      vd$taille <- ifelse(sec, taille_villes * 0.85, taille_villes)
+      vd$taille <- ifelse(sec, taille_villes * 0.85, taille_villes) *
+        max(0.62, min(1, sqrt(30 / nrow(v))))
       vd$coul <- ifelse(sec, if (isTRUE(st$sombre)) st$encre else encre_foncee(st$encre),
                         st$encre)
       p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
@@ -1570,10 +1582,10 @@ plot_fond <- function(fond, style = "couleur",
     boites <- list()
     if (echelle) {
       te <- taille_echelle * 0.8; L <- long_km * 1000
-      x0 <- if (echelle_a_droite) bb[["xmax"]] - 0.04 * dx - L - 0.075 * d * te else
+      x0 <- if (echelle_a_droite) bb[["xmax"]] - 0.04 * dx - L - debord_echelle(long_km, te, dx) else
         bb[["xmin"]] + 0.04 * dx
       boites$e <- grille_boite(max(bb[["xmin"]], x0 - 0.025 * d * te),
-                               min(bb[["xmax"]], x0 + L + 0.10 * d * te),
+                               min(bb[["xmax"]], x0 + L + debord_echelle(long_km, te, dx)),
                                bb[["ymin"]], bb[["ymin"]] + 0.04 * dy + 4.6 * 0.016 * d * te)
     }
     if (nord) {
@@ -1609,7 +1621,9 @@ plot_fond <- function(fond, style = "couleur",
     tx <- texture_vieillissement(as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
                                               (bb[["xmax"]] - bb[["xmin"]])),
                                  st$vieillissement, if (isTRUE(st$ancien)) st$papier else "#EDE1C4",
-                                 pliures = isTRUE(pliures))
+                                 pliures = isTRUE(pliures),
+                                 # 1000 px suffisent (texture floue) ; plus fin en poster
+                                 px = if ((px_max %||% 1500) > 1500) 1600 else 1000)
     p <- p + habillage(lapply(tx, function(m) ggplot2::annotation_raster(
       m, xmin = bb[["xmin"]], xmax = bb[["xmax"]], ymin = bb[["ymin"]],
       ymax = bb[["ymax"]], interpolate = TRUE)))
@@ -1636,7 +1650,7 @@ plot_fond <- function(fond, style = "couleur",
     ggplot2::theme(panel.border = ggplot2::element_rect(fill = NA, colour = "grey30",
                                                         linewidth = 0.5),
                    plot.title = ggplot2::element_text(face = "bold", hjust = 0.5,
-                                                      margin = ggplot2::margin(b = 4)),
+                                                      margin = ggplot2::margin(t = 4, b = 4)),
                    plot.caption = ggplot2::element_text(size = 6.5, colour = "grey35",
                                                         hjust = 1,
                                                         margin = ggplot2::margin(t = 3)))
@@ -2122,6 +2136,11 @@ encre_foncee <- function(col, f = 0.35) {
 # côtes ni le bord extérieur de l'ensemble
 limites_internes <- function(x, tol) {
   if (is.null(x) || nrow(x) < 2) return(NULL)
+  # limites communes à deux entités, d'après leurs sommets partagés (ADMIN
+  # EXPRESS est topologique) : rapide même sur la France entière ; calcul
+  # géométrique (lent) seulement en secours
+  r <- tryCatch(limites_partagees(x, tol), error = function(e) NULL)
+  if (!is.null(r)) return(r)
   tryCatch({
     # contours d'abord allégés (invisible à l'échelle de la carte) : sans
     # cela, une côte très découpée (Bretagne) rend le calcul interminable
@@ -2625,4 +2644,37 @@ ajouter_couches_utilisateur <- function(origine, nouvelle) {
 device_vectoriel <- function(ext) {
   if (!isTRUE(capabilities("cairo"))) return(NULL)
   if (ext == "pdf") grDevices::cairo_pdf else if (ext == "svg") grDevices::svg else NULL
+}
+
+# Place à droite de la barre d'échelle pour son libellé (« 20 km », ancré
+# aux 35 % de sa largeur) plus une petite marge, en unités de carte (carte
+# de 16 cm : 1 mm = largeur / 160)
+debord_echelle <- function(long_km, taille, dx) {
+  n <- nchar(paste(format(long_km), "km"))
+  (0.65 * n * 0.55 * 3.2 + 2.5) * taille * dx / 160
+}
+
+# Traits partagés par au moins deux polygones : sommets communs (à 10 cm
+# près), gardés une seule fois (par l'entité de plus petit rang)
+limites_partagees <- function(x, tol) {
+  xy <- sf::st_coordinates(suppressWarnings(sf::st_cast(sf::st_geometry(x), "MULTIPOLYGON")))
+  ent <- xy[, "L3"]
+  anneau <- xy[, "L3"] * 1e6 + xy[, "L2"] * 1e3 + xy[, "L1"]
+  key <- round(xy[, 1] * 10) * 1e8 + round(xy[, 2] * 10)
+  kid <- match(key, unique(key))
+  u <- !duplicated(kid * 1e4 + ent)
+  n_prop <- tabulate(kid[u], nbins = max(kid))
+  o <- order(kid[u], ent[u])
+  k_u <- kid[u][o]; e_u <- ent[u][o]
+  min_prop <- numeric(max(kid)); min_prop[k_u[!duplicated(k_u)]] <- e_u[!duplicated(k_u)]
+  garde <- n_prop[kid] >= 2 & min_prop[kid] == ent
+  n <- nrow(xy)
+  seg <- garde[-n] & garde[-1] & anneau[-n] == anneau[-1]
+  r <- rle(c(seg, FALSE))
+  fin <- cumsum(r$lengths); debut <- fin - r$lengths + 1
+  lignes <- lapply(which(r$values), function(k)
+    sf::st_linestring(xy[debut[k]:(fin[k] + 1), 1:2, drop = FALSE]))
+  if (!length(lignes)) return(NULL)
+  g <- sf::st_sfc(lignes, crs = sf::st_crs(x))
+  sf::st_sf(geometry = suppressWarnings(sf::st_simplify(g, dTolerance = tol)))
 }

@@ -31,14 +31,16 @@ get_carto(
 \code{\link[=bbox]{bbox()}}, un objet \code{sf} quelconque (on prend son contour, ou l'emprise
 s'il s'agit de points), ou directement un nom : \code{"Calvados"},
 \code{"Normandie"}, \code{"Bayeux"}, \code{"Valence (26)"}, \code{"Chartreuse"}… Le type
-de territoire est reconnu tout seul (voir \code{\link[=territoire]{territoire()}}).}
+de territoire est reconnu tout seul (voir \code{\link[=territoire]{territoire()}}) ; \code{"France"} donne
+la France métropolitaine (\code{\link[=france]{france()}}).}
 
 \item{agglo}{\code{TRUE} : étendre la zone à son intercommunalité (métropole,
 communauté urbaine, d'agglomération ou de communes, d'après ADMIN
 EXPRESS), par exemple \code{get_carto("Caen", agglo = TRUE)} pour Caen la Mer.
 Les limites communales sont alors dessinées (sauf \code{communes = FALSE}).}
 
-\item{voisinage}{Montrer aussi les communes voisines : \code{1} = communes qui
+\item{voisinage}{Montrer aussi les communes voisines (départements
+voisins autour d'un département ou d'une région) : \code{1} = communes qui
 touchent la zone, \code{2} = aussi leurs voisines, etc. (0 par défaut).
 L'emprise s'élargit, mais le contour, le titre et le masque restent
 ceux du territoire choisi.
@@ -67,7 +69,10 @@ courbes : 10 m en plaine, 100 m ou plus en montagne) ou une équidistance
 en mètres (\code{courbes = 50}). Une courbe sur cinq est une courbe maîtresse,
 plus épaisse.}
 
-\item{urbain}{Zones d'habitation (BD TOPO).}
+\item{urbain}{Zones d'habitation (BD TOPO) : \code{TRUE}, ou \code{"centre"} pour
+ne garder que le bâti continu de la ville choisie (centre et
+agglomération qui la prolonge), sans les taches des bourgs voisins.
+Utile avec \code{voisinage}.}
 
 \item{routes}{Routes (BD TOPO). \code{TRUE} : niveaux choisis selon la taille
 du territoire (seules les plus importantes sur un grand territoire). Un
@@ -95,8 +100,9 @@ découpée), \code{code_insee}, \code{nom_commune} : de quoi joindre vos donnée
 \item{villes}{Villes à étiqueter : \code{TRUE} (les 8 plus peuplées de la zone,
 12 sur un grand territoire), un nombre, \code{FALSE}, ou des noms de
 communes (\code{villes = c("Bayeux", "Honfleur")} : exactement celles-là),
-ou \code{"prefectures"} (préfecture et sous-préfectures de la zone ; aussi
-possible dans \code{ajouter_villes}).
+ou \code{"prefectures"} (préfecture et sous-préfectures de la zone,
+préfectures seules au-delà de 6 départements ; aussi possible dans
+\code{ajouter_villes}).
 Un point est placé au chef-lieu de chaque commune ; préfectures et
 sous-préfectures ont leur propre symbole (dessinés par \code{\link[=plot_fond]{plot_fond()}}).}
 

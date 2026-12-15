@@ -167,9 +167,20 @@ get_carto(c("Calvados", "Manche"))
 get_carto("Caen", agglo = TRUE)   # son intercommunalité (Caen la Mer)
 get_carto("Bayeux", voisinage = 1)  # Bayeux et ses communes voisines
 get_carto("Bayeux", voisinage = 2)  # ... et les voisines des voisines
+get_carto("Calvados", voisinage = 1)  # le Calvados et les départements voisins
+get_carto("France", villes = "prefectures")  # France métropolitaine (ou france())
+# bâti de Caen et de son agglomération continue, sans les bourgs voisins
+get_carto("Caen", voisinage = 2, urbain = "centre")
 ```
 
-Avec `agglo` ou `voisinage`, les limites communales sont dessinées.
+Avec `agglo` ou `voisinage`, les limites communales sont dessinées ;
+autour d'un département ou d'une région, `voisinage` ajoute les départements
+contigus, avec leurs limites. Pour la France entière, comptez environ une
+minute de téléchargement la première fois : relief à 1 km, grands cours
+d'eau seulement, préfectures pour les villes. Avec
+`urbain = "centre"`, seul le bâti continu de la ville choisie est dessiné :
+le centre et les quartiers qui le prolongent, même au-delà de ses limites,
+sans les petites taches des bourgs alentour.
 
 Pour être explicite, ou en cas d'ambiguïté, les fonctions ci-dessous
 choisissent le type de territoire. Les noms s'écrivent avec ou sans accents,
@@ -224,7 +235,7 @@ plot_fond(fond_ch, titre = TRUE)
 | `eau = TRUE` | cours d'eau et plans d'eau | BD TOPO |
 | `communes` | limites communales | ADMIN EXPRESS |
 | `iris` | limites des IRIS (quartiers INSEE), avec `code_iris`, `nom_iris`, `code_insee` pour joindre vos données | Contours IRIS |
-| `urbain` | zones d'habitation | BD TOPO |
+| `urbain` | zones d'habitation (`"centre"` : bâti continu de la ville choisie) | BD TOPO |
 | `routes` | routes : `TRUE` (selon la taille du territoire), un niveau d'importance maximal (`routes = 3`) ou des niveaux précis (`routes = c(1, 3)`) | BD TOPO |
 | `villes` | villes les plus peuplées, étiquetées (`TRUE`, un nombre, des noms, ou `"prefectures"` pour la préfecture et les sous-préfectures) ; préfectures et sous-préfectures ont leur symbole | ADMIN EXPRESS |
 | `ajouter_villes` | communes à étiqueter en plus (`ajouter_villes = "Honfleur"`) | ADMIN EXPRESS |
@@ -297,7 +308,7 @@ la place) :
 #| fig-height: 4.8
 for (s in styles_fond())
   print(plot_fond(fond_ch, style = s, legende = FALSE, taille_villes = 3.2,
-                  titre = paste0("Chartreuse, style \u00ab ", s, " \u00bb")))
+                  titre = paste0("Chartreuse\nstyle \u00ab ", s, " \u00bb")))
 ```
 
 Chaque style a sa police, libre (licence OFL, Google Fonts) : Fira Sans

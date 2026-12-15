@@ -9,7 +9,8 @@
 #'   [bbox()], un objet `sf` quelconque (on prend son contour, ou l'emprise
 #'   s'il s'agit de points), ou directement un nom : `"Calvados"`,
 #'   `"Normandie"`, `"Bayeux"`, `"Valence (26)"`, `"Chartreuse"`… Le type
-#'   de territoire est reconnu tout seul (voir [territoire()]).
+#'   de territoire est reconnu tout seul (voir [territoire()]) ; `"France"` donne
+#'   la France métropolitaine ([france()]).
 #' @param communes Limites des communes (ADMIN EXPRESS).
 #' @param iris Limites des IRIS (Contours IRIS, INSEE et IGN) : les
 #'   quartiers d'environ 2 000 habitants des communes de plus de 5 000
@@ -21,7 +22,10 @@
 #'   (plus de 2500 km² d'emprise), seules les rivières d'une certaine
 #'   importance sont gardées (ordre de Strahler de la BD TOPO : 5 et plus sur
 #'   un département, 6 et plus sur une région), sur tout leur cours.
-#' @param urbain Zones d'habitation (BD TOPO).
+#' @param urbain Zones d'habitation (BD TOPO) : `TRUE`, ou `"centre"` pour
+#'   ne garder que le bâti continu de la ville choisie (centre et
+#'   agglomération qui la prolonge), sans les taches des bourgs voisins.
+#'   Utile avec `voisinage`.
 #' @param routes Routes (BD TOPO). `TRUE` : niveaux choisis selon la taille
 #'   du territoire (seules les plus importantes sur un grand territoire). Un
 #'   nombre de 1 à 5 : toutes les routes jusqu'à ce niveau d'importance
@@ -37,8 +41,9 @@
 #' @param villes Villes à étiqueter : `TRUE` (les 8 plus peuplées de la zone,
 #'   12 sur un grand territoire), un nombre, `FALSE`, ou des noms de
 #'   communes (`villes = c("Bayeux", "Honfleur")` : exactement celles-là),
-#'   ou `"prefectures"` (préfecture et sous-préfectures de la zone ; aussi
-#'   possible dans `ajouter_villes`).
+#'   ou `"prefectures"` (préfecture et sous-préfectures de la zone,
+#'   préfectures seules au-delà de 6 départements ; aussi possible dans
+#'   `ajouter_villes`).
 #'   Un point est placé au chef-lieu de chaque commune ; préfectures et
 #'   sous-préfectures ont leur propre symbole (dessinés par [plot_fond()]).
 #' @param ajouter_villes Communes à étiqueter en plus des plus peuplées
@@ -72,7 +77,8 @@
 #'   communauté urbaine, d'agglomération ou de communes, d'après ADMIN
 #'   EXPRESS), par exemple `get_carto("Caen", agglo = TRUE)` pour Caen la Mer.
 #'   Les limites communales sont alors dessinées (sauf `communes = FALSE`).
-#' @param voisinage Montrer aussi les communes voisines : `1` = communes qui
+#' @param voisinage Montrer aussi les communes voisines (départements
+#'   voisins autour d'un département ou d'une région) : `1` = communes qui
 #'   touchent la zone, `2` = aussi leurs voisines, etc. (0 par défaut).
 #'   L'emprise s'élargit, mais le contour, le titre et le masque restent
 #'   ceux du territoire choisi.
@@ -100,7 +106,7 @@ get_carto <- function(zone, agglo = FALSE, voisinage = 0, marge_km = NULL,
                       detail = c("auto", "fin", "grossier"), res_mnt = "auto") {
   # une agglomération ou un voisinage se lit mieux avec ses limites communales
   if (missing(communes) && (isTRUE(agglo) || (is.numeric(voisinage) && any(voisinage > 0))))
-    communes <- TRUE
+    communes <- "auto"     # limites communales, sauf autour d'un département ou d'une région
   # sf avertit (min/max sans valeur) quand une couche est vide après
   # découpage : sans conséquence, on masque ces avertissements-là seulement
   tryCatch(withCallingHandlers(
@@ -132,16 +138,25 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
   old <- options(timeout = max(900, getOption("timeout")))
   on.exit(options(old), add = TRUE)
   t_debut <- Sys.time()
+  # urbain = "centre" : seulement le bâti continu de la ville choisie
+  urbain_centre <- identical(urbain, "centre")
+  if (!isTRUE(urbain) && !isFALSE(urbain) && !urbain_centre)
+    stop("urbain : TRUE, FALSE ou \"centre\" (bâti de la ville choisie et de son ",
+         "agglomération continue).", call. = FALSE)
+  urbain <- isTRUE(urbain) || urbain_centre
 
   # le territoire cible (éventuellement son intercommunalité) reste la zone :
   # contour, titre, masque. Le voisinage élargit seulement l'emprise et le
   # choix des villes et sommets.
   verifier_voisinage(voisinage)
   zone <- etendre_zone(en_zone(zone), 0, agglo)
+  grand_niveau <- isTRUE(zone$type[1] %in% c("departement", "region"))
+  if (identical(communes, "auto")) communes <- !grand_niveau
   if (identical(departements, "auto"))
-    departements <- isTRUE(zone$type[1] == "region")
+    departements <- isTRUE(zone$type[1] == "region") || (grand_niveau && voisinage > 0)
   v_attr <- attr(zone, "fondcarto_voisinage")
-  etendue <- if (voisinage > 0) zone_voisinage(zone, voisinage) else
+  etendue <- if (voisinage > 0 && grand_niveau) zone_voisinage_dep(zone, voisinage) else
+    if (voisinage > 0) zone_voisinage(zone, voisinage) else
     if (!is.null(v_attr)) v_attr else zone
   voisinage <- max(voisinage, if (!is.null(attr(zone, "fondcarto_voisinage"))) 1 else 0)
   # outre-mer : projection UTM locale au lieu du Lambert-93
@@ -314,6 +329,7 @@ get_carto_calcul <- function(zone, communes, mnt, eau, urbain, routes, villes,
     if (!is.null(res$urbain)) {
       seuil_m2 <- if (grand) 2e5 else 2e4      # 20 ha ou 2 ha
       res$urbain <- res$urbain[as.numeric(sf::st_area(res$urbain)) > seuil_m2, ]
+      if (urbain_centre) res$urbain <- bati_continu(res$urbain, zone)
     }
   }
 
@@ -390,7 +406,9 @@ telecharger_rivieres <- function(bb, grand) {
     # (tronçons « fictifs »), si bien que l'Orne ou la Truyère n'y sont plus
     # que des morceaux épars.
     aire <- (bb[["xmax"]] - bb[["xmin"]]) * (bb[["ymax"]] - bb[["ymin"]]) / 1e6
-    ordre_min <- if (aire > 25000) 6 else 5
+    # ordre de Strahler minimal selon la taille : France entière = grands
+    # cours d'eau seulement
+    ordre_min <- if (aire > 400000) 8 else if (aire > 150000) 7 else if (aire > 25000) 6 else 5
     # numero_d_ordre est un texte côté serveur : « >= 5 » écarterait « 10 »
     # (la Loire), d'où une liste de valeurs
     cql <- sprintf("numero_d_ordre IN (%s) AND BBOX(geometrie,%.0f,%.0f,%.0f,%.0f,'EPSG:%d')",
@@ -643,6 +661,9 @@ choisir_villes <- function(com, zone, bb, n, ajout = NULL) {
   if (any(normaliser(ajout) == "prefectures")) {
     st <- categorie_ville(pts$statut, nrow(pts))
     pf <- which(st != "autre" & dans)
+    # grand territoire (plus de 6 préfectures : région, France) : préfectures
+    # seules, les sous-préfectures chargeraient trop la carte
+    if (sum(st[pf] == "pref") > 6) pf <- pf[st[pf] == "pref"]
     pf <- pf[order(st[pf] != "pref", -ifelse(is.na(pts$population[pf]), 0, pts$population[pf]))]
     ordre <- unique(c(pf, ordre))
     ajout <- ajout[normaliser(ajout) != "prefectures"]
@@ -915,4 +936,25 @@ emprise_principale <- function(zone) {
           " \u00e9loign\u00e9", if (sum(!garde) > 1) "s", " de la commune laiss\u00e9",
           if (sum(!garde) > 1) "s", " hors du cadre)")
   sf::st_bbox(parts[garde])
+}
+
+
+# Bâti continu d'une ville : taches reliées entre elles (écart de moins de
+# 120 m : une rue, une voie ferrée, une petite rivière) et touchant la zone
+bati_continu <- function(u, zone, ecart = 120) {
+  if (is.null(u) || !nrow(u)) return(u)
+  z <- sf::st_union(sf::st_transform(sf::st_geometry(zone), sf::st_crs(u)))
+  amas <- suppressWarnings(sf::st_cast(sf::st_union(sf::st_buffer(sf::st_geometry(u), ecart / 2)),
+                                       "POLYGON"))
+  amas <- amas[lengths(sf::st_intersects(amas, z)) > 0]
+  if (!length(amas)) return(u[0, ])
+  # une seule tache : l'agglomération qui couvre le plus la ville choisie
+  commun <- vapply(seq_along(amas), function(i)
+    sum(as.numeric(sf::st_area(suppressWarnings(sf::st_intersection(amas[i], z))))), 0)
+  amas <- amas[which.max(commun)]
+  garde <- u[lengths(sf::st_intersects(u, amas)) > 0, ]
+  # taches réunies (les rues entre deux quartiers comblées puis rendues)
+  g <- sf::st_union(sf::st_buffer(sf::st_union(sf::st_geometry(garde)), ecart / 2))
+  g <- sf::st_buffer(g, -ecart / 2)
+  sf::st_sf(geometry = sf::st_sfc(g, crs = sf::st_crs(u)))
 }

@@ -258,7 +258,7 @@ plot_fond(calvados, taille_legende = 1,
 
 library(fondcarto)
 
-arg <- get_carto(commune("Saint-Julien-de-Concelles"), voisinage = 2, routes = T, urbain = T, villes = F)
-plot_fond(arg, style = "nuit", legende = F, contour = F, echelle = F, source = F, masque = "aucun")
+arg <- get_carto("caen", voisinage = 2, routes = T, urbain = F, villes = 1, voies_ferrees = T)
+plot_fond(arg, style = "etat_major", legende = F, contour = F, echelle = F, source = F, masque = "aucun")
 
 

@@ -4,6 +4,7 @@
 \alias{zones}
 \alias{dep}
 \alias{region}
+\alias{france}
 \alias{commune}
 \alias{pnr}
 \alias{parc_national}
@@ -13,6 +14,8 @@
 dep(x)
 
 region(x)
+
+france()
 
 commune(x, dep = NULL, voisinage = 0, agglo = FALSE)
 

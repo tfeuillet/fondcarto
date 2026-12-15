@@ -141,6 +141,14 @@ region <- function(x) {
 }
 
 #' @rdname zones
+#' @export
+france <- function() {
+  z <- region(regions$code[!regions$code %in% c("01", "02", "03", "04", "06")])
+  z$nom <- "France m\u00e9tropolitaine"
+  z
+}
+
+#' @rdname zones
 #' @param voisinage,agglo Élargir à l'intercommunalité (`agglo = TRUE`) et/ou
 #'   aux communes voisines (`voisinage = 1`, `2`…) : voir [get_carto()].
 #' @export
@@ -391,6 +399,8 @@ territoire_un <- function(v) {
   m <- regmatches(v, regexec("^\\s*(.+?)\\s*\\(\\s*([0-9]{1,3}|2[AB])\\s*\\)\\s*$", v))[[1]]
   if (length(m) == 3) return(dit("commune", commune(m[2], dep = m[3])))
   n <- normaliser(v)
+  if (n %in% normaliser(c("France", "France m\u00e9tropolitaine", "M\u00e9tropole")))
+    return(dit("France m\u00e9tropolitaine", france()))
   if (n %in% normaliser(departements$nom)) return(dit("d\u00e9partement", dep(v)))
   if (n %in% normaliser(regions$nom)) return(dit("r\u00e9gion", region(v)))
   # sans l'article : « Réunion » = « La Réunion », « Vosges » = « Les Vosges »…
@@ -541,4 +551,32 @@ zone_voisinage <- function(zone, n) {
   z <- fusionner(com[sel, ], paste0(zone$nom[1], if (n == 1) " et communes voisines" else
     paste0(" et voisinage (ordre ", n, ")")), "voisinage")
   z
+}
+
+
+# Voisinage d'un département ou d'une région : départements contigus
+# (ordre 1), puis leurs voisins (ordre 2)…
+zone_voisinage_dep <- function(zone, n) {
+  g <- sf::st_union(sf::st_geometry(zone))
+  rayon <- 120000 * n
+  for (essai in 1:3) {
+    bb <- sf::st_bbox(sf::st_buffer(g, rayon))
+    d <- departements_emprise(bb)
+    if (is.null(d) || !nrow(d)) stop("D\u00e9partements voisins introuvables (serveur IGN).",
+                                     call. = FALSE)
+    d <- sf::st_transform(d, sf::st_crs(g))
+    d <- d[!is.na(d$code) & !grepl("^97", d$code), ]
+    pts <- suppressWarnings(sf::st_point_on_surface(sf::st_geometry(d)))
+    sel <- lengths(sf::st_intersects(pts, g)) > 0
+    for (k in seq_len(n)) {
+      u <- sf::st_buffer(sf::st_union(sf::st_geometry(d)[sel]), 500)
+      sel <- sel | lengths(sf::st_intersects(d, u)) > 0
+    }
+    bord <- sf::st_cast(sf::st_as_sfc(bb), "LINESTRING")
+    if (!any(lengths(sf::st_intersects(d[sel, ], sf::st_buffer(bord, 500))) > 0)) break
+    rayon <- rayon * 2
+  }
+  message("Voisinage d'ordre ", n, " de ", zone$nom[1], " : ", sum(sel), " d\u00e9partements (",
+          paste(sort(d$nom[sel]), collapse = ", "), ")")
+  fusionner(d[sel, ], paste0(zone$nom[1], " et d\u00e9partements voisins"), "voisinage")
 }
