@@ -20,7 +20,9 @@ exporter_carte(
 \item{fichier}{Un nom de fichier (\code{"carte.pdf"}), ou seulement un format
 (\code{"png"}) : le fichier s'appelle alors \verb{carte_<zone>.png}.}
 
-\item{largeur_cm}{Largeur en cm.}
+\item{largeur_cm}{Largeur en cm. Toute la carte (textes, légende,
+échelle) est agrandie ou réduite dans les mêmes proportions que
+l'aperçu : 50 cm donne la même carte que le zoom, en plus grand.}
 
 \item{hauteur_cm}{Hauteur en cm ; par défaut, d'après les proportions de
 la carte (plus un peu de place pour le titre et une légende du bas).}

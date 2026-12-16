@@ -653,6 +653,31 @@ exporter_carte(carte, "calvados.pdf", format = "A0")    # vectoriel
 exporter_carte(carte, "png", format = "A2", orientation = "portrait")
 ```
 
+## Plusieurs cartes sur une planche
+
+`planche()` réunit plusieurs cartes sur une même feuille (A4 à A0), en
+grille, toutes de la même taille et bien alignées. Chaque carte est
+recadrée autour de son centre aux proportions de sa case puis redessinée à
+la résolution de la feuille. L'ordre des cartes est l'ordre de lecture,
+ligne par ligne, et le fond de page reprend le papier de la première carte.
+
+```{r}
+#| eval: false
+nuit <- function(fond, titre)
+  plot_fond(fond, style = "nuit", legende = FALSE, contour = FALSE, echelle = FALSE,
+            source = FALSE, masque = "aucun", titre = titre, taille_titre = 1.6)
+nantes <- nuit(get_carto("Nantes", voisinage = 1, routes = TRUE, urbain = "centre",
+                         villes = "Nantes", marge_km = 15), "Nantes")
+rodez  <- nuit(get_carto("Rodez", voisinage = 1, routes = TRUE, urbain = "centre",
+                         villes = "Rodez", marge_km = 10), "Rodez")
+planche(nantes, rodez, fichier = "planche.png", format = "A3",
+        orientation = "paysage", titre = "Mes villes")
+```
+
+`ncol` fixe le nombre de colonnes (2 par défaut), `ecart_cm` et `marge_cm`
+l'espace entre les cartes et autour, `fichier` le format (PNG, JPEG, TIFF ou
+PDF, à 300 dpi par défaut).
+
 # Faire son propre rendu
 
 `get_carto()` renvoie une liste d'objets ordinaires, tous dans la même

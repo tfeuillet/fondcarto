@@ -2085,7 +2085,9 @@ choose_ops_fondcarto <- function(x, y, mx, my, cl, reverse) inherits(x, "fondcar
 #' @param carte Une carte renvoyée par [plot_fond()].
 #' @param fichier Un nom de fichier (`"carte.pdf"`), ou seulement un format
 #'   (`"png"`) : le fichier s'appelle alors `carte_<zone>.png`.
-#' @param largeur_cm Largeur en cm.
+#' @param largeur_cm Largeur en cm. Toute la carte (textes, légende,
+#'   échelle) est agrandie ou réduite dans les mêmes proportions que
+#'   l'aperçu : 50 cm donne la même carte que le zoom, en plus grand.
 #' @param hauteur_cm Hauteur en cm ; par défaut, d'après les proportions de
 #'   la carte (plus un peu de place pour le titre et une légende du bas).
 #' @param dpi Résolution des formats image.
@@ -2127,6 +2129,23 @@ exporter_carte <- function(carte, fichier = "png", largeur_cm = 16, hauteur_cm =
   if (!ext %in% formats)
     stop("Format non reconnu : ", fichier, " (", paste(formats, collapse = ", "), ")",
          call. = FALSE)
+  # la carte est dessinée à sa largeur de référence (16 cm, celle de
+  # l'aperçu) puis agrandie ou réduite d'un seul facteur : à 50 cm, textes,
+  # légende et échelle grandissent avec elle, comme dans le zoom de RStudio
+  L0 <- 16
+  f <- largeur_cm / L0
+  if (!is.null(hauteur_cm)) hauteur_cm <- hauteur_cm / f
+  largeur_cm <- L0
+  if (f > 1.05 && !is.null(info$appel)) {
+    # relief recalculé pour environ 150 points par pouce sur le papier
+    px_vise <- min(6000, round(largeur_cm * f / 2.54 * 150))
+    if (px_vise > (info$appel$px_max %||% 1500)) {
+      appel <- info$appel
+      appel$px_max <- px_vise
+      carte2 <- tryCatch(suppressMessages(do.call(plot_fond, appel)), error = function(e) NULL)
+      if (!is.null(carte2)) carte <- ajouter_couches_utilisateur(carte, carte2)
+    }
+  }
   if (is.null(hauteur_cm)) {
     hauteur_cm <- largeur_cm * info$ratio
     if (!is.null(carte$labels$title)) hauteur_cm <- hauteur_cm + 0.8
@@ -2142,13 +2161,20 @@ exporter_carte <- function(carte, fichier = "png", largeur_cm = 16, hauteur_cm =
       largeur_cm <- largeur_cm + 3   # place pour la légende à droite
   }
   dir.create(dirname(fichier), recursive = TRUE, showWarnings = FALSE)
-  id <- etape(paste0("Enregistrement de ", basename(fichier), " (", round(largeur_cm, 1),
-                     " cm, ", dpi, " dpi)"))
+  vectoriel <- ext %in% c("pdf", "svg")
+  id <- etape(paste0("Enregistrement de ", basename(fichier), " (", round(largeur_cm * f, 1),
+                     " cm", if (!vectoriel) paste0(", ", dpi, " dpi"), ")"))
   ggplot2::ggsave(fichier, carte, width = largeur_cm, height = hauteur_cm, units = "cm",
-                  dpi = dpi, bg = "white", limitsize = FALSE,
-                  device = if (ext %in% c("pdf", "svg")) device_vectoriel(ext))
+                  dpi = dpi * f, bg = info$papier %||% "white", limitsize = FALSE,
+                  device = if (vectoriel) device_vectoriel(ext))
   if (!is.null(id)) cli::cli_progress_done(id)
-  message("Carte enregistr\u00e9e : ", normalizePath(fichier))
+  message("Carte enregistr\u00e9e : ", normalizePath(fichier),
+          if (vectoriel && abs(f - 1) > 0.05)
+            paste0(" (vectorielle, dessin\u00e9e sur ", round(largeur_cm, 1), " cm : imprimer en ",
+                   "\u00ab ajuster \u00e0 la page \u00bb pour ", round(largeur_cm * f, 1), " cm)")
+          else if (!vectoriel)
+            paste0(" (", round(largeur_cm * f / 2.54 * dpi), " x ",
+                   round(hauteur_cm * f / 2.54 * dpi), " pixels)"))
   invisible(fichier)
 }
 
@@ -2771,7 +2797,7 @@ exporter_poster <- function(carte, fichier, format, orientation = "auto", dpi = 
     if (!is.null(carte2)) carte <- ajouter_couches_utilisateur(carte, carte2)
   }
   # dessin à la taille habituelle (16 cm de large), agrandi d'un seul facteur
-  f <- W / (appel$largeur_cm %||% 16)
+  f <- W / 16
   dir.create(dirname(fichier), recursive = TRUE, showWarnings = FALSE)
   id <- etape(paste0("Poster ", format, " (", W, " x ", H, " cm",
                      if (!vectoriel) paste0(", ", dpi, " dpi"), ") : ", basename(fichier)))
