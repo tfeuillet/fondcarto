@@ -14,6 +14,7 @@ plot_fond(
   px_max = 1500,
   masque = c("voile", "blanc", "aucun"),
   contour = TRUE,
+  communes = TRUE,
   titre = NULL,
   villes = TRUE,
   taille_villes = NULL,
@@ -80,7 +81,10 @@ remplacent celles du style, par exemple \code{list(urbain = "#E8A87C", route = "
 \code{riv_principal}, \code{eau} (plans d'eau), \code{foret}, \code{courbe}, \code{commune},
 \code{contour} (limite de la zone), \code{departement}, \code{rail} (voies ferrées),
 \code{na} (mer et hors MNT), \code{pal} (palette
-des altitudes, plusieurs couleurs). Voir \code{\link[=couleurs_style]{couleurs_style()}}.}
+des altitudes, plusieurs couleurs). Voir \code{\link[=couleurs_style]{couleurs_style()}}. Épaisseur
+des limites communales : \code{ep_communes} (facteur, 1 par défaut ; \code{3} =
+trois fois plus épais), par exemple
+\code{list(commune = "grey20", ep_communes = 2.5)}.}
 
 \item{transparence}{Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
 très pâle). Par défaut, celle du style.}
@@ -101,13 +105,17 @@ léger pour RStudio). \code{NULL} garde toute la résolution du MNT.}
 \code{"blanc"} (rien n'est dessiné hors de la zone) ou \code{"aucun"}.}
 
 \item{contour}{Dessiner le contour de la zone (\code{TRUE}/\code{FALSE}), ou sa
-couleur : \code{contour = "red"}. Pour les limites communales :
-\code{couleurs = list(commune = "#555555")}.}
+couleur : \code{contour = "red"}.}
+
+\item{communes}{Limites communales (si \code{get_carto(communes = TRUE)}) :
+\code{TRUE} (par défaut), \code{FALSE} pour les cacher, ou leur couleur :
+\code{communes = "darkred"}. Épaisseur : \code{couleurs = list(ep_communes = 2)}.}
 
 \item{titre}{Titre de la carte (\code{NULL} ou \code{FALSE} = aucun, \code{TRUE} = nom de la zone).}
 
 \item{villes}{Étiqueter les villes choisies par
-\code{get_carto(villes = TRUE)}. Utilise \pkg{ggrepel} s'il est installé
+\code{get_carto(villes = TRUE)} (\code{TRUE}/\code{FALSE}), ou la couleur de leurs
+noms : \code{villes = "navy"}. Utilise \pkg{ggrepel} s'il est installé
 (étiquettes qui ne se chevauchent pas).}
 
 \item{taille_villes}{Taille du texte des villes (points ggplot2). Par
@@ -177,7 +185,8 @@ vidal).}
 
 \item{graticule}{Parallèles et méridiens en traits fins (degrés ou
 fractions de degré ronds). Par défaut (\code{NULL}), celui du style : oui
-pour \code{"vidal"}, en bleu fin. Couleur : \code{couleurs = list(couleur_graticule = ...)}.}
+pour \code{"vidal"}, en bleu fin. Une couleur l'active dans cette couleur :
+\code{graticule = "grey30"}.}
 
 \item{source}{Écrire sous la carte la mention des sources (IGN : RGE
 ALTI, BD TOPO, ADMIN EXPRESS… selon les couches présentes, avec

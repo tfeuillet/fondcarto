@@ -172,7 +172,7 @@ styles_fond <- function() names(.styles)
 .non_couleurs <- c("lum", "transparence", "police", "grain", "paliers", "hachures",
                    "lignes_eau", "arbres", "pointille", "ancien", "bornes", "cours_eau",
                    "vieillissement", "cime", "ep_riv", "ep_routes", "halo", "noms_fleuves", "couleur_fleuves",
-                   "villes_points", "lty_contour", "legende_classes", "lissage", "noms_massifs", "noms_forts", "cadre", "cadre_legende", "titre_legende", "graticule", "noms_mers", "bornes_auto", "sombre", "lueur", "forets", "bati", "repli", "taille_villes", "villes_gras", "sans_gras", "routes_doubles",
+                   "villes_points", "lty_contour", "legende_classes", "lissage", "noms_massifs", "noms_forts", "ep_communes", "cadre", "cadre_legende", "titre_legende", "graticule", "noms_mers", "bornes_auto", "sombre", "lueur", "forets", "bati", "repli", "taille_villes", "villes_gras", "sans_gras", "routes_doubles",
                    "type_echelle", "type_nord")
 style_complet <- function(st) {
   defaut <- list(papier = "white", encre = "grey10", ville = st$encre %||% "grey10",
@@ -662,8 +662,10 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #' @param masque Hors de la zone : `"voile"` (légèrement blanchi),
 #'   `"blanc"` (rien n'est dessiné hors de la zone) ou `"aucun"`.
 #' @param contour Dessiner le contour de la zone (`TRUE`/`FALSE`), ou sa
-#'   couleur : `contour = "red"`. Pour les limites communales :
-#'   `couleurs = list(commune = "#555555")`.
+#'   couleur : `contour = "red"`.
+#' @param communes Limites communales (si `get_carto(communes = TRUE)`) :
+#'   `TRUE` (par défaut), `FALSE` pour les cacher, ou leur couleur :
+#'   `communes = "darkred"`. Épaisseur : `couleurs = list(ep_communes = 2)`.
 #' @param echelle Barre d'échelle : `TRUE` (longueur ronde choisie selon la
 #'   carte), `FALSE`, ou une longueur en km (`echelle = 10`).
 #' @param taille_echelle Agrandit (> 1) ou réduit (< 1) toute la barre
@@ -682,7 +684,8 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   vidal).
 #' @param graticule Parallèles et méridiens en traits fins (degrés ou
 #'   fractions de degré ronds). Par défaut (`NULL`), celui du style : oui
-#'   pour `"vidal"`, en bleu fin. Couleur : `couleurs = list(couleur_graticule = ...)`.
+#'   pour `"vidal"`, en bleu fin. Une couleur l'active dans cette couleur :
+#'   `graticule = "grey30"`.
 #' @param noms_massifs Écrire le nom des grands ensembles du relief et
 #'   des « pays », comme les cartes murales de Vidal-Lablache : « Bassin de
 #'   Paris », « Massif Central », « Alpes » sur la France ; « Beauce »,
@@ -714,7 +717,8 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   sommets et de villes), `"bas-droite"`, `"bas-gauche"`, `"haut-droite"`
 #'   ou `"haut-gauche"`.
 #' @param villes Étiqueter les villes choisies par
-#'   `get_carto(villes = TRUE)`. Utilise \pkg{ggrepel} s'il est installé
+#'   `get_carto(villes = TRUE)` (`TRUE`/`FALSE`), ou la couleur de leurs
+#'   noms : `villes = "navy"`. Utilise \pkg{ggrepel} s'il est installé
 #'   (étiquettes qui ne se chevauchent pas).
 #' @param taille_villes Taille du texte des villes (points ggplot2). Par
 #'   défaut 4, un peu plus pour `"vidal"` (4,8) et `"etat_major"` (4,4).
@@ -738,7 +742,10 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   `riv_principal`, `eau` (plans d'eau), `foret`, `courbe`, `commune`,
 #'   `contour` (limite de la zone), `departement`, `rail` (voies ferrées),
 #'   `na` (mer et hors MNT), `pal` (palette
-#'   des altitudes, plusieurs couleurs). Voir [couleurs_style()].
+#'   des altitudes, plusieurs couleurs). Voir [couleurs_style()]. Épaisseur
+#'   des limites communales : `ep_communes` (facteur, 1 par défaut ; `3` =
+#'   trois fois plus épais), par exemple
+#'   `list(commune = "grey20", ep_communes = 2.5)`.
 #' @param cours_eau Cours d'eau dessinés : `"tous"` (par défaut),
 #'   `"rivieres"` (sans les ruisseaux) ou `"principaux"`. Le style
 #'   `"cassini"` ne garde par défaut que les rivières, comme la carte
@@ -776,7 +783,8 @@ plot_fond <- function(fond, style = "couleur",
                       couleurs = NULL, transparence = NULL, exag = "auto",
                       cours_eau = c("tous", "rivieres", "principaux"), px_max = 1500,
                       # zone
-                      masque = c("voile", "blanc", "aucun"), contour = TRUE, titre = NULL,
+                      masque = c("voile", "blanc", "aucun"), contour = TRUE, communes = TRUE,
+                      titre = NULL,
                       # noms
                       villes = TRUE, taille_villes = NULL, sommets = TRUE, mers = NULL,
                       noms_massifs = NULL, noms_rivieres = NULL,
@@ -824,13 +832,19 @@ plot_fond <- function(fond, style = "couleur",
     st$vieillissement <- vieillissement
   }
   if (length(couleurs)) {
-    inconnus <- setdiff(names(couleurs), setdiff(names(st), .non_couleurs))
+    inconnus <- setdiff(names(couleurs), c(setdiff(names(st), .non_couleurs), "ep_communes"))
     if (length(inconnus) || is.null(names(couleurs)))
       stop("couleurs : \u00e9l\u00e9ments inconnus (", paste(inconnus, collapse = ", "),
            "). Possibles : ", paste(setdiff(names(st), .non_couleurs),
                                     collapse = ", "), call. = FALSE)
     st[names(couleurs)] <- couleurs
   }
+  # communes = "darkred" : limites communales dans cette couleur
+  if (is.character(communes)) { st$commune <- communes[1]; communes <- TRUE }
+  if (!isTRUE(communes)) fond$communes <- NULL
+  # villes = "navy" : noms des villes dans cette couleur
+  couleur_noms_villes <- NULL
+  if (is.character(villes)) { couleur_noms_villes <- villes[1]; villes <- TRUE }
   items <- list(); alt <- NULL
   a_des <- function(x) !is.null(x) && nrow(x) > 0
   pb <- barre("Pr\u00e9paration de la carte", 6)
@@ -1047,9 +1061,9 @@ plot_fond <- function(fond, style = "couleur",
   }
   if (a_des(fond$communes)) {
     p <- p + ggplot2::geom_sf(data = fusion(dans(fond$communes)), fill = NA,
-                              colour = st$commune, linewidth = 0.15 * k)
+                              colour = st$commune, linewidth = 0.15 * k * (st$ep_communes %||% 1))
     items$communes <- list(type = "ligne", label = "Limites communales",
-                           col = st$commune, lw = 0.25)
+                           col = st$commune, lw = 0.25 * (st$ep_communes %||% 1))
   }
   lim_d <- NULL
   if (a_des(fond$departements)) {
@@ -1180,6 +1194,11 @@ plot_fond <- function(fond, style = "couleur",
     }
     items$voies_ferrees <- list(type = "voie_ferree", label = "Voies ferr\u00e9es",
                                 col = st$rail, ancien = isTRUE(st$ancien))
+  }
+  # graticule = "grey30" : quadrillage dessiné, dans cette couleur
+  if (is.character(graticule)) {
+    st$couleur_graticule <- graticule
+    graticule <- TRUE
   }
   if (isTRUE(graticule %||% st$graticule)) {
     gr_l <- graticule_lignes(bb)
@@ -1507,6 +1526,7 @@ plot_fond <- function(fond, style = "couleur",
         max(0.62, min(1, sqrt(30 / nrow(v))))
       vd$coul <- ifelse(sec, if (isTRUE(st$sombre)) st$encre else encre_foncee(st$encre),
                         st$encre)
+      if (!is.null(couleur_noms_villes)) vd$coul <- couleur_noms_villes
       p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
     }
   }

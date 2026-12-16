@@ -757,8 +757,8 @@ tm_shape(fond_ch$mnt) +
 #| fig-height: 8
 library(mapsf)
 cadre <- sf::st_as_sfc(fond_ch$emprise)
-mf_theme("default")
-mf_init(cadre)
+mf_theme("base")
+mf_map(cadre, col = NA, border = NA)
 mf_raster(fond_ch$mnt, pal = palette_altitude(100), leg_title = "Altitude (m)",
           leg_pos = "topleft", leg_val_rnd = 0, add = TRUE)
 mf_raster(ombrage(fond_ch$mnt), pal = grey.colors(100, 0, 1, alpha = 0.55),
@@ -873,7 +873,7 @@ tm_shape(ombrage(fond_dep$mnt)) +
 #| eval: !expr en_ligne && a_mapsf
 #| fig-width: 8
 #| fig-height: 6.5
-mf_init(sf::st_as_sfc(fond_dep$emprise))
+mf_map(sf::st_as_sfc(fond_dep$emprise), col = NA, border = NA)
 mf_raster(ombrage(fond_dep$mnt), pal = grey.colors(100, 0.3, 1), leg_pos = NA,
           add = TRUE)
 mf_map(com, var = "densite", type = "choro", breaks = classes, pal = "YlOrRd",
@@ -933,7 +933,7 @@ tm_shape(com) + tm_polygons(fill = "grey95", col = "grey40", lwd = 0.5) +
 #| eval: !expr en_ligne && a_mapsf
 #| fig-width: 8
 #| fig-height: 6.5
-mf_init(sf::st_as_sfc(fond_dep$emprise))
+mf_map(sf::st_as_sfc(fond_dep$emprise), col = NA, border = NA)
 mf_raster(ombrage(fond_dep$mnt), pal = grey.colors(100, 0.3, 1), leg_pos = NA,
           add = TRUE)
 mf_map(com, col = NA, border = "grey40", lwd = 0.4, add = TRUE)
