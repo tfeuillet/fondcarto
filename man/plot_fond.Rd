@@ -19,9 +19,13 @@ plot_fond(
   taille_villes = NULL,
   sommets = TRUE,
   mers = NULL,
+  noms_massifs = NULL,
+  noms_rivieres = NULL,
   legende = TRUE,
   taille_legende = 1,
   pos_legende = "auto",
+  taille_titre = 1,
+  pos_titre = c("dehors", "dedans"),
   echelle = TRUE,
   taille_echelle = 1,
   fond_echelle = TRUE,
@@ -49,6 +53,10 @@ plot_fond(
 \item \code{"relief"} : ombrage seul, contrasté.
 \item \code{"suisse"} : relief à la manière d'Imhof, lumières chaudes et ombres
 bleutées.
+\item \code{"vif"} : couleurs vives d'atlas, du vert franc des plaines au
+brun-rouge des sommets, mer bleu vif.
+\item \code{"nuit"} : bleu nuit, routes lumineuses, eaux cyan (plus beau avec
+\code{routes = TRUE} et \code{urbain = TRUE}).
 }
 
 \strong{Anciens}
@@ -65,12 +73,6 @@ versants ocre et rouille ; fait pour la montagne.
 capitales, villes en points noirs.
 \item \code{"etat_major"} : XIXe siècle, hachures noires, bois verts, bâti rose,
 routes en deux traits noirs parallèles, noms noirs et gras.
-}
-
-\strong{Sombre}
-\itemize{
-\item \code{"nuit"} : bleu nuit, routes lumineuses, eaux cyan (plus beau avec
-\code{routes = TRUE} et \code{urbain = TRUE}).
 }}
 
 \item{couleurs}{Pour modifier le style choisi : une liste de couleurs qui
@@ -118,6 +120,20 @@ défaut 4, un peu plus pour \code{"vidal"} (4,8) et \code{"etat_major"} (4,4).}
 Seine »…) au large, là où la carte montre la mer. Par défaut (\code{NULL}),
 selon le style : oui pour \code{"vidal"} et \code{"ecole"}.}
 
+\item{noms_massifs}{Écrire le nom des grands ensembles du relief et
+des « pays », comme les cartes murales de Vidal-Lablache : « Bassin de
+Paris », « Massif Central », « Alpes » sur la France ; « Beauce »,
+« Morvan », « Cévennes » sur une région ; « Pays d'Auge », « Bessin »
+sur un département, avec les massifs intermédiaires (« Lévézou »,
+« Aubrac », « Ségala », « Aravis »…). Le choix suit l'échelle de la
+carte. Utilisable dans tous les styles ; \code{NULL} : selon le style (oui
+pour \code{"vidal"} et \code{"ecole"}).}
+
+\item{noms_rivieres}{Écrire le nom des principaux cours d'eau, en
+capitales espacées qui suivent le cours (« LOIRE », « TARN »), écartés
+des villes, des massifs et de la légende. \code{NULL} : selon le style (oui
+pour \code{"vidal"}, en noir ; en bleu rivière dans les autres styles).}
+
 \item{legende}{Légende dans la carte (couches présentes et altitudes).}
 
 \item{taille_legende}{Agrandit (> 1) ou réduit (< 1) toute la légende,
@@ -127,6 +143,14 @@ Dessinée à part, elle ne gêne pas les légendes de vos propres couches.}
 \item{pos_legende}{\code{"auto"} (par défaut : le coin qui cache le moins de
 sommets et de villes), \code{"bas-droite"}, \code{"bas-gauche"}, \code{"haut-droite"}
 ou \code{"haut-gauche"}.}
+
+\item{taille_titre}{Agrandit (> 1) ou réduit (< 1) le titre : \code{1} (par
+défaut) = 12 points, 14 sur les styles anciens ; \code{1.5} le grossit de
+moitié.}
+
+\item{pos_titre}{Place du titre : \code{"dehors"} (par défaut, au-dessus de
+la carte) ou \code{"dedans"} (dans le cadre, en haut au centre, sur un
+cartouche ; les noms s'en écartent).}
 
 \item{echelle}{Barre d'échelle : \code{TRUE} (longueur ronde choisie selon la
 carte), \code{FALSE}, ou une longueur en km (\code{echelle = 10}).}

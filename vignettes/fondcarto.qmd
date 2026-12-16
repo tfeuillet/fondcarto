@@ -287,16 +287,17 @@ département.
 
 # Les styles
 
-Onze styles, à choisir avec `style =` :
+Douze styles, à choisir avec `style =` :
 
-- cinq modernes : `"couleur"` (teintes d'altitude), `"publi"` (style atlas,
+- sept modernes : `"couleur"` (teintes d'altitude), `"publi"` (style atlas,
   crème et sépia, discret sous vos données), `"sobre"` (gris neutre),
-  `"relief"` (ombrage seul, contrasté) et `"suisse"` (relief à la manière du
-  cartographe suisse Eduard Imhof : lumières chaudes, ombres bleutées) ;
+  `"relief"` (ombrage seul, contrasté), `"suisse"` (relief à la manière du
+  cartographe suisse Eduard Imhof : lumières chaudes, ombres bleutées),
+  `"vif"` (couleurs vives d'atlas, du vert franc au brun-rouge) et `"nuit"`
+  (carte sombre : routes lumineuses, eaux cyan, villes éclairées, plus belle
+  avec `routes = TRUE` et `urbain = TRUE`) ;
 - cinq anciens : `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"` et
-  `"etat_major"` (détaillés plus bas) ;
-- une carte sombre, `"nuit"` : routes lumineuses, eaux cyan, villes
-  éclairées, plus belle avec `routes = TRUE` et `urbain = TRUE`.
+  `"etat_major"` (détaillés plus bas).
 
 Les voici tous sur le même territoire, la Chartreuse (légende retirée pour
 la place) :
@@ -312,7 +313,7 @@ for (s in styles_fond())
 ```
 
 Chaque style a sa police, libre (licence OFL, Google Fonts) : Fira Sans
-(`"couleur"`, `"relief"`, `"nuit"`), Alegreya Sans (`"publi"`), PT Sans
+(`"couleur"`, `"relief"`, `"vif"`, `"nuit"`), Alegreya Sans (`"publi"`), PT Sans
 (`"sobre"`), Fira Sans Condensed (`"suisse"`), Old Standard TT, didone des
 cartes murales (`"ecole"`, `"etat_major"`), IM FELL English, copie des
 caractères gravés du XVII^e^ siècle (`"cassini"`), Crimson Text
@@ -399,6 +400,33 @@ fond_nor <- get_carto("Normandie", villes = "prefectures", voies_ferrees = TRUE)
 plot_fond(fond_nor, style = "vidal", titre = TRUE)
 ```
 
+### Noms des massifs et des pays
+
+Comme sur les cartes murales de Vidal-Lablache ou de Kaeppelin, `vidal` et
+`ecole` écrivent le nom des grands ensembles du relief et des « pays »
+(`noms_massifs = TRUE` par défaut dans ces deux styles). Le choix suit
+l'échelle : « Bassin de Paris », « Massif Central », « Alpes » sur la France ;
+« Aubrac », « Grands Causses », « Beauce » sur une région ; les massifs
+intermédiaires (« Lévézou », « Ségala », « Causse Comtal », « Belledonne »,
+« Terres Froides »…) sur un département. La typographie reprend celle des
+cartes murales : montagnes, massifs et plateaux en capitales droites, pays en
+italique, chaînes allongées (Cévennes, Margeride, Belledonne) écrites le long
+de leur axe. Les noms restent sur terre et s'écartent des villes, de la
+légende et de l'échelle. L'option marche dans tous les styles :
+
+```{r}
+#| label: noms-massifs
+#| fig-width: 7
+#| fig-height: 7.6
+fond_isere <- get_carto("Isère", villes = "prefectures")
+plot_fond(fond_isere, style = "couleur", noms_massifs = TRUE,
+          titre = "Isère, avec noms_massifs = TRUE")
+```
+
+La liste (environ 190 noms, rédigée d'après les cartes murales) couvre la
+métropole ; les noms sont des repères, placés à la main, sans limite
+précise.
+
 `"etat_major"` reprend la carte d'état-major du XIX^e^ siècle : relief en
 hachures noires, bois verts, bâti rose, routes en deux traits noirs
 parallèles, noms noirs et gras (voir la galerie plus haut).
@@ -448,11 +476,20 @@ plot_fond(fond, transparence = 0.7, legende = FALSE, contour = FALSE)
 plot_fond(fond, exag = 1)
 ```
 
+Le titre peut aussi se placer dans le cadre, en haut, sur un cartouche
+(les noms s'en écartent) :
+
+```{r}
+#| eval: false
+plot_fond(fond_vidal, style = "vif", titre = "Calvados", pos_titre = "dedans",
+          taille_titre = 1.3)
+```
+
 ## Toutes les options
 
 | Argument | Rôle | Valeurs |
 |---|---|---|
-| `style` | style de la carte | `"couleur"`, `"publi"`, `"sobre"`, `"relief"`, `"suisse"`, `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"`, `"etat_major"`, `"nuit"` (liste : `styles_fond()`) |
+| `style` | style de la carte | `"couleur"`, `"publi"`, `"sobre"`, `"relief"`, `"suisse"`, `"vif"`, `"nuit"`, `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"`, `"etat_major"` (liste : `styles_fond()`) |
 | `masque` | hors de la zone | `"voile"` (tout est pâli), `"blanc"` (rien n'est dessiné), `"aucun"` |
 | `transparence` | éclaircit tout le fond | 0 à 1 |
 | `legende`, `pos_legende` | légende dans la carte | `"bas-droite"`, `"haut-gauche"`… |
@@ -463,13 +500,15 @@ plot_fond(fond, exag = 1)
 | `taille_legende` | taille de toute la légende (proportions gardées) | `1` par défaut, `0.8` plus petite |
 | `fond_echelle`, `nord` | habillage | `TRUE` / `FALSE` |
 | `contour` | contour de la zone | `TRUE` / `FALSE` |
-| `titre` | titre | `TRUE` (nom de la zone) ou un texte |
+| `titre`, `taille_titre`, `pos_titre` | titre, sa taille et sa place | `TRUE` (nom de la zone) ou un texte ; `1` par défaut, `1.5` plus grand ; `"dehors"` (au-dessus) ou `"dedans"` (dans le cadre) |
 | `exag` | exagération du relief | `"auto"` ou un nombre |
 | `couleurs` | modifier les couleurs du style | `list(urbain = "#D98C6A", route = "black")` ; voir `couleurs_style()` |
 | `cours_eau` | cours d'eau dessinés | `"tous"`, `"rivieres"` (sans les ruisseaux), `"principaux"` |
 | `source` | mention des sources sous la carte | `TRUE` (par défaut : « Sources : IGN (RGE ALTI, BD TOPO…), 2026 », selon les couches), `FALSE`, ou un texte |
 | `px_max` | taille de l'image du relief | `1500` pixels (par défaut), `NULL` pour la pleine résolution |
 | `cadre`, `graticule`, `mers` | cadre gradué, parallèles et méridiens, noms des mers | `TRUE` / `FALSE` (par défaut : selon le style) |
+| `noms_rivieres` | noms des principaux cours d'eau, le long du cours | `TRUE` / `FALSE` (par défaut : oui pour `"vidal"`) |
+| `noms_massifs` | noms des massifs et des pays, choisis selon l'échelle | `TRUE` / `FALSE` (par défaut : oui pour `"vidal"` et `"ecole"`) |
 | `vieillissement`, `pliures` | papier vieilli, carte pliée | 0 à 3 ; `TRUE` / `FALSE` |
 | `exporter`, `largeur_cm`, `dpi` | enregistrement immédiat | `"png"`, `"pdf"`, `"svg"`…, `"gpkg"` (données pour QGIS) ou un nom de fichier |
 

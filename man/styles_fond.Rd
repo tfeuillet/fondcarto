@@ -10,13 +10,12 @@ styles_fond()
 Les noms des styles.
 }
 \description{
-Onze styles, détaillés dans l'aide de \code{\link[=plot_fond]{plot_fond()}} (argument \code{style}) :
+Douze styles, détaillés dans l'aide de \code{\link[=plot_fond]{plot_fond()}} (argument \code{style}) :
 }
 \details{
 \tabular{ll}{
    Famille \tab Styles \cr
-   Modernes \tab \code{"couleur"}, \code{"publi"}, \code{"sobre"}, \code{"relief"}, \code{"suisse"} \cr
+   Modernes \tab \code{"couleur"}, \code{"publi"}, \code{"sobre"}, \code{"relief"}, \code{"suisse"}, \code{"vif"}, \code{"nuit"} \cr
    Anciens \tab \code{"ecole"}, \code{"cassini"}, \code{"panorama"}, \code{"vidal"}, \code{"etat_major"} \cr
-   Sombre \tab \code{"nuit"} \cr
 }
 }
