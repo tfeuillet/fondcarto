@@ -2,7 +2,7 @@
 % Please edit documentation in R/planche.R
 \name{planche}
 \alias{planche}
-\title{Assembler plusieurs cartes sur une planche (A4 à A0)}
+\title{Assembler une ou plusieurs cartes sur une planche (A4 à A0, sur mesure)}
 \usage{
 planche(
   ...,
@@ -23,9 +23,11 @@ lecture, ou une seule liste de cartes.}
 
 \item{fichier}{Fichier à écrire : \code{.png}, \code{.jpg}, \code{.tiff} ou \code{.pdf}.}
 
-\item{format}{\code{"A4"}, \code{"A3"} (par défaut), \code{"A2"}, \code{"A1"} ou \code{"A0"}.}
+\item{format}{\code{"A4"}, \code{"A3"} (par défaut), \code{"A2"}, \code{"A1"}, \code{"A0"}, ou un
+format sur mesure \code{c(largeur, hauteur)} en cm : \code{c(30, 40)} pour un
+cadre 30 × 40 en portrait, \code{c(40, 30)} en paysage.}
 
-\item{orientation}{\code{"portrait"} ou \code{"paysage"}.}
+\item{orientation}{\code{"portrait"} ou \code{"paysage"} (formats A seulement).}
 
 \item{ncol}{Nombre de colonnes (par défaut : 2, ou 1 pour une seule carte).}
 

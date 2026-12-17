@@ -24,7 +24,7 @@ Bessin;-0.8;49.25;3
 Plaine|de Caen;-0.3;49.12;3
 Pays d'Auge;0.2;49.08;2
 Suisse|normande;-0.5;48.88;3
-Collines|de Normandie;-0.55;48.62;2
+Collines|normandes;-0.65;48.98;2
 Perche;0.8;48.35;2
 Beauce;1.6;48.2;2
 Brie;3.0;48.68;2
@@ -204,7 +204,7 @@ Petites|Pyrénées;0.9;43.15;3
   "Espinouse", "Sidobre", "Albères", "Canigou", "Chablais", "Bornes", "Aravis",
   "Beaufortain", "Grandes|Rousses", "Taillefer", "Dévoluy", "Mercantour", "Alpilles",
   "Sainte-Victoire", "Sainte-Baume", "Luberon", "Estérel", "Baronnies", "Vosges|du Nord",
-  "Alpes|mancelles", "Collines|de Normandie", "Landes|de Lanvaux", "Ségala", "Garrigues",
+  "Alpes|mancelles", "Collines|normandes", "Landes|de Lanvaux", "Ségala", "Garrigues",
   "Combrailles", "Planèze", "Alpes|de Savoie", "Alpes|du Dauphiné", "Alpes|de Provence",
   "Préalpes|de Nice", "Argonne", "Petites|Pyrénées")
 .regions_nat$massif <- .regions_nat$rang == 1 | .regions_nat$nom %in% .massifs_noms |
@@ -259,35 +259,41 @@ placer_regions <- function(bb, mnt, u_mm, taille, interdits = list(), obstacles 
     lignes <- strsplit(d$nom[i], "|", fixed = TRUE)[[1]]
     if (a != 0) lignes <- paste(lignes, collapse = " ")
     if (d$massif[i]) lignes <- toupper(lignes)
-    t_i <- taille * f_rang[d$rang[i]]
-    # capitales plus larges que l'italique
-    larg <- max(nchar(lignes)) * (if (d$massif[i]) 0.68 else 0.56) * t_i * u_mm
-    haut <- (0.75 + 1.2 * (length(lignes) - 1)) * t_i * u_mm
-    # emprise du texte tourné
-    lx <- abs(cos(a)) * larg + abs(sin(a)) * haut
-    ly <- abs(sin(a)) * larg + abs(cos(a)) * haut
-    # positions possibles, de la plus proche à la plus lointaine (glissement
-    # limité : un nom reste sur son massif)
-    pas <- min(larg, 25 * u_mm)
-    dec <- expand.grid(fx = c(0, -0.2, 0.2, -0.4, 0.4), fy = c(0, 0.5, -0.5, 1, -1))
-    dec$dist <- sqrt(dec$fx^2 + (dec$fy * 0.3)^2)
-    dec <- dec[order(dec$dist), ]
+    # taille pleine, puis un peu réduite si la place manque (rivières,
+    # villes déjà posées)
     meilleur <- NULL
-    for (k in seq_len(nrow(dec))) {
-      cx <- d$X[i] + dec$fx[k] * pas; cy <- d$Y[i] + dec$fy[k] * min(haut, 8 * u_mm)
-      r <- c(cx - lx / 2, cx + lx / 2, cy - ly / 2, cy + ly / 2)
-      if (r[1] < bb[["xmin"]] + 0.04 * dx || r[2] > bb[["xmax"]] - 0.04 * dx ||
-          r[3] < bb[["ymin"]] + 0.04 * dy || r[4] > bb[["ymax"]] - 0.04 * dy) next
-      if (any(vapply(c(interdits, pris), function(b) chev(r, b), TRUE))) next
-      # sur terre : la plus grande partie du nom, le long du texte
-      s_ <- rep(seq(-larg / 2, larg / 2, length.out = 9), 3)
-      t_ <- rep(c(-haut / 2, 0, haut / 2), each = 9)
-      px <- cx + s_ * cos(a) - t_ * sin(a); py <- cy + s_ * sin(a) + t_ * cos(a)
-      v <- terra::extract(mnt, cbind(px, py))[, 1]
-      if (mean(!is.na(v)) < 0.8) next
-      sc <- n_obs(r) * 10 + dec$dist[k]
-      if (is.null(meilleur) || sc < meilleur$sc) meilleur <- list(sc = sc, r = r, x = cx, y = cy)
-      if (sc < 1) break
+    for (f_t in c(1, 0.82)) {
+      t_i <- taille * f_rang[d$rang[i]] * f_t
+      # capitales plus larges que l'italique
+      larg <- max(nchar(lignes)) * (if (d$massif[i]) 0.68 else 0.56) * t_i * u_mm
+      haut <- (0.75 + 1.2 * (length(lignes) - 1)) * t_i * u_mm
+      # emprise du texte tourné
+      lx <- abs(cos(a)) * larg + abs(sin(a)) * haut
+      ly <- abs(sin(a)) * larg + abs(cos(a)) * haut
+      # positions possibles, de la plus proche à la plus lointaine (glissement
+      # limité : un nom reste sur son massif)
+      pas <- min(larg, 25 * u_mm)
+      dec <- expand.grid(fx = c(0, -0.2, 0.2, -0.4, 0.4, -0.6, 0.6),
+                         fy = c(0, 0.5, -0.5, 1, -1, 1.6, -1.6))
+      dec$dist <- sqrt(dec$fx^2 + (dec$fy * 0.3)^2)
+      dec <- dec[order(dec$dist), ]
+      for (k in seq_len(nrow(dec))) {
+        cx <- d$X[i] + dec$fx[k] * pas; cy <- d$Y[i] + dec$fy[k] * min(haut, 8 * u_mm)
+        r <- c(cx - lx / 2, cx + lx / 2, cy - ly / 2, cy + ly / 2)
+        if (r[1] < bb[["xmin"]] + 0.04 * dx || r[2] > bb[["xmax"]] - 0.04 * dx ||
+            r[3] < bb[["ymin"]] + 0.04 * dy || r[4] > bb[["ymax"]] - 0.04 * dy) next
+        if (any(vapply(c(interdits, pris), function(b) chev(r, b), TRUE))) next
+        # sur terre : la plus grande partie du nom, le long du texte
+        s_ <- rep(seq(-larg / 2, larg / 2, length.out = 9), 3)
+        t_ <- rep(c(-haut / 2, 0, haut / 2), each = 9)
+        px <- cx + s_ * cos(a) - t_ * sin(a); py <- cy + s_ * sin(a) + t_ * cos(a)
+        v <- terra::extract(mnt, cbind(px, py))[, 1]
+        if (mean(!is.na(v)) < 0.8) next
+        sc <- n_obs(r) * 10 + dec$dist[k]
+        if (is.null(meilleur) || sc < meilleur$sc) meilleur <- list(sc = sc, r = r, x = cx, y = cy, t = t_i)
+        if (sc < 1) break
+      }
+      if (!is.null(meilleur) && meilleur$sc < 10) break
     }
     # un pays ou un massif ne recouvre jamais une ville ; un grand ensemble
     # (rang 1) le peut, au mieux
@@ -295,7 +301,7 @@ placer_regions <- function(bb, mnt, u_mm, taille, interdits = list(), obstacles 
     r <- meilleur$r
     pris[[length(pris) + 1]] <- r
     out[[length(out) + 1]] <- data.frame(
-      nom = paste(lignes, collapse = "\n"), X = meilleur$x, Y = meilleur$y, taille = t_i,
+      nom = paste(lignes, collapse = "\n"), X = meilleur$x, Y = meilleur$y, taille = meilleur$t,
       rang = d$rang[i], angle = d$angle[i],
       police = if (d$massif[i]) "plain" else "italic",
       xmin = r[1], xmax = r[2], ymin = r[3], ymax = r[4])

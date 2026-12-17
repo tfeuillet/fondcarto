@@ -27,6 +27,8 @@ plot_fond(
   pos_legende = "auto",
   taille_titre = 1,
   pos_titre = c("dehors", "dedans"),
+  couleur_titre = NULL,
+  police = NULL,
   echelle = TRUE,
   taille_echelle = 1,
   fond_echelle = TRUE,
@@ -159,6 +161,14 @@ moitié.}
 \item{pos_titre}{Place du titre : \code{"dehors"} (par défaut, au-dessus de
 la carte) ou \code{"dedans"} (dans le cadre, en haut au centre, sur un
 cartouche ; les noms s'en écartent).}
+
+\item{couleur_titre}{Couleur du titre (par défaut, l'encre du style) :
+\code{couleur_titre = "#FFC857"}.}
+
+\item{police}{Police de tous les textes, à la place de celle du style :
+une police installée sur l'ordinateur, ou l'une de celles que
+\code{fondcarto} télécharge (\code{"Kalam"}, écriture à la main ; \code{"Cabin Condensed"} ;
+\code{"Patrick Hand"} ; \code{"PT Sans Narrow"}, \code{"IM FELL English"}…).}
 
 \item{echelle}{Barre d'échelle : \code{TRUE} (longueur ronde choisie selon la
 carte), \code{FALSE}, ou une longueur en km (\code{echelle = 10}).}

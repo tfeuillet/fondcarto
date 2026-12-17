@@ -139,7 +139,7 @@ styles_fond <- function() names(.styles)
     riv = "#2E6DB4", riv_principal = "#1F5DA8", eau = "#9CC8E6",
     urbain = "#8C8C8C", route = "#8E3B2C", commune = "#555555", contour = "#111111",
     foret = "#2F7D45", courbe = "#7A5A3A", papier = "#F6F3EA", encre = "#111111",
-    ville = "#111111", rail = "#111111", police = "PT Sans Narrow", grain = 0.01,
+    ville = "#111111", rail = "#111111", police = "Patrick Hand", grain = 0.01,
     paliers = 0, vieillissement = 0.15,
     hachures = FALSE, lignes_eau = FALSE, arbres = FALSE, pointille = FALSE,
     cours_eau = "rivieres", ep_riv = 1.7, ep_routes = 0.5, halo = 0,
@@ -710,6 +710,12 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #' @param taille_titre Agrandit (> 1) ou réduit (< 1) le titre : `1` (par
 #'   défaut) = 12 points, 14 sur les styles anciens ; `1.5` le grossit de
 #'   moitié.
+#' @param police Police de tous les textes, à la place de celle du style :
+#'   une police installée sur l'ordinateur, ou l'une de celles que
+#'   `fondcarto` télécharge (`"Kalam"`, écriture à la main ; `"Cabin Condensed"` ;
+#'   `"Patrick Hand"` ; `"PT Sans Narrow"`, `"IM FELL English"`…).
+#' @param couleur_titre Couleur du titre (par défaut, l'encre du style) :
+#'   `couleur_titre = "#FFC857"`.
 #' @param pos_titre Place du titre : `"dehors"` (par défaut, au-dessus de
 #'   la carte) ou `"dedans"` (dans le cadre, en haut au centre, sur un
 #'   cartouche ; les noms s'en écartent).
@@ -790,7 +796,7 @@ plot_fond <- function(fond, style = "couleur",
                       noms_massifs = NULL, noms_rivieres = NULL,
                       # habillage
                       legende = TRUE, taille_legende = 1, pos_legende = "auto", taille_titre = 1,
-                      pos_titre = c("dehors", "dedans"),
+                      pos_titre = c("dehors", "dedans"), couleur_titre = NULL, police = NULL,
                       echelle = TRUE, taille_echelle = 1, fond_echelle = TRUE, nord = TRUE,
                       cadre = NULL, graticule = NULL, source = TRUE,
                       # papier ancien
@@ -819,6 +825,9 @@ plot_fond <- function(fond, style = "couleur",
     st$noms_fleuves <- isTRUE(noms_rivieres)
   }
   taille_villes <- taille_villes %||% st$taille_villes %||% 4
+  # police = "Kalam" : remplace celle du style (police d'un style, ou toute
+  # police installée sur l'ordinateur)
+  if (!is.null(police)) st$police <- police[1]
   st$police <- police_style(st$police, ancien = st$ancien, repli = st$repli)
   # vieillissement : 0 = neuf ; 1 = réglage du style cassini ; jusqu'à 2
   v_style <- st$vieillissement %||% 0
@@ -1555,7 +1564,8 @@ plot_fond <- function(fond, style = "couleur",
       ggplot2::annotate("text", x = xc, y = (zone_titre[3] + zone_titre[4]) / 2,
                         label = titre, size = t_mm, family = st$police,
                         fontface = if (isTRUE(st$sans_gras)) "plain" else "bold",
-                        colour = if (isTRUE(st$ancien) || isTRUE(st$sombre)) st$encre else "grey10",
+                        colour = couleur_titre %||%
+                          if (isTRUE(st$ancien) || isTRUE(st$sombre)) st$encre else "grey10",
                         lineheight = 0.9)))
     # les noms s'écartent du cartouche
     if (requireNamespace("ggrepel", quietly = TRUE)) {
@@ -1657,10 +1667,18 @@ plot_fond <- function(fond, style = "couleur",
     # passe jamais dessous
     poids_ev <- c(rep(100, NROW(ev_regions)), rep(6, NROW(ev_noms) - NROW(ev_regions)),
                   rep(100, NROW(ev) - NROW(ev_noms)), rep(0.3, NROW(ev_lim)))
-    ev <- rbind(ev, ev_lim)
+    # traits des cours d'eau dessinés : un nom évite de chevaucher un autre
+    # cours d'eau (ou un méandre du sien)
+    ev_riv <- tryCatch({
+      rr <- dans(fond$eau_lignes)
+      rr <- rr[rr$classe %in% c("principal", "riviere"), ]
+      if (nrow(rr)) points_le_long(sf::st_union(sf::st_geometry(rr)), pas_e / 3, bb) else NULL
+    }, error = function(e) NULL)
+    ev <- rbind(ev, ev_lim, ev_riv)
+    poids_ev <- c(poids_ev, rep(1, NROW(ev_riv)))
     if (!is.null(ev)) attr(ev, "poids") <- poids_ev
     cote_f <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
-    noms_fl <- noms_fleuves(dans(fond$eau_lignes), 6, cote_f, taille_villes,
+    noms_fl <- noms_fleuves(dans(fond$eau_lignes), 9, cote_f, taille_villes,
                             (bb[["xmax"]] - bb[["xmin"]]) / 160, bb = bb, eviter = ev)
   }
   if (!is.null(noms_fl) && nrow(noms_fl) > 0) {
@@ -1856,6 +1874,8 @@ plot_fond <- function(fond, style = "couleur",
                                          margin = ggplot2::margin(b = 4)),
       plot.caption = ggplot2::element_text(size = 6.5, colour = st$rail, hjust = 1,
                                            margin = ggplot2::margin(t = 3)))
+  if (!is.null(couleur_titre))
+    p <- p + ggplot2::theme(plot.title = ggplot2::element_text(colour = couleur_titre[1]))
   # taille du titre (1 : 12 pt, 14 pt sur les styles anciens)
   if (!isTRUE(all.equal(taille_titre, 1)))
     p <- p + ggplot2::theme(plot.title = ggplot2::element_text(
@@ -2510,6 +2530,17 @@ noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160, bb = NULL,
     h <- Ltxt / 2
     cf <- if (sum(sel) >= 5) stats::coef(stats::lm(v ~ I(u^2) + u)) else c(0, 0, 0)
     cf[is.na(cf)] <- 0
+    # méandres qui s'écartent de la courbe douce vers le nom : le nom est
+    # éloigné d'autant (en mm sur une carte de 16 cm), pour ne pas mordre
+    # sur le trait
+    ecart <- 0
+    if (sum(sel) >= 5) {
+      dans_nom <- abs(u) <= h * 1.3
+      if (any(dans_nom)) {
+        fit <- cf[1] + cf[2] * u^2 + cf[3] * u
+        ecart <- max(0, cote_nom * (v - fit)[dans_nom]) / u_mm
+      }
+    }
     a2 <- max(-0.1 * Ltxt / h^2, min(0.1 * Ltxt / h^2, cf[2]))
     b1 <- max(-0.15, min(0.15, cf[3]))
     c0 <- max(-0.3 * Ltxt, min(0.3 * Ltxt, cf[1]))
@@ -2532,7 +2563,8 @@ noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160, bb = NULL,
                       taille = tl, mot = j)
     attr(res, "courbe") <- list(x = ctr[1] + uc * dir[1] + vc * nrm[1],
                                 y = ctr[2] + uc * dir[2] + vc * nrm[2],
-                                texte = nom, taille = tl, cote = cote_nom)
+                                texte = nom, taille = tl, cote = cote_nom,
+                                ecart = ecart)
     res
   })(j))
   if (!is.null(out[[j]])) {
@@ -2558,6 +2590,7 @@ noms_fleuves <- function(rl, n, cote, taille = 4, u_mm = cote / 160, bb = NULL,
 # la taille de la figure (vignette, panneau Plots, export).
 fleuves_grob <- function(courbes, bb, police = "", encre = "black", alpha = 0.92) {
   grid::gTree(courbes = courbes, bb = bb,
+              sans_gras = police %in% c("Patrick Hand", "IM FELL English"),
               gp = grid::gpar(fontfamily = police, fontface = "bold", col = encre,
                               alpha = alpha),
               cl = "fondcarto_fleuves")
@@ -2596,13 +2629,19 @@ makeContent.fondcarto_fleuves <- function(x) {
     ty <- stats::approx(arc, cy, pmin(s + d, max(arc)))$y - stats::approx(arc, cy, pmax(s - d, 0))$y
     nt <- sqrt(tx^2 + ty^2); nt[nt == 0] <- 1
     # au-dessus du cours d'eau : décalé d'une demi-hauteur de lettre et un peu plus
-    dec <- 0.5 * 0.72 * em + 1.1
+    dec <- 0.5 * 0.72 * em + 1.1 + min(2 * em, (cb$ecart %||% 0) * wmm / 160)
     dec <- dec * (cb$cote %||% 1)
     px <- px - ty / nt * dec; py <- py + tx / nt * dec
     garde <- lettres != " "
-    grid::textGrob(lettres[garde], x = grid::unit(px[garde], "mm"), y = grid::unit(py[garde], "mm"),
-                   rot = pmax(-90, pmin(90, atan2(ty, tx) * 180 / pi))[garde],
-                   gp = grid::gpar(fontsize = fs))
+    rot <- pmax(-90, pmin(90, atan2(ty, tx) * 180 / pi))[garde]
+    lettre <- function(ex) grid::textGrob(
+      lettres[garde], x = grid::unit(px[garde] + ex * cos(rot * pi / 180), "mm"),
+      y = grid::unit(py[garde] + ex * sin(rot * pi / 180), "mm"), rot = rot,
+      gp = grid::gpar(fontsize = fs))
+    # police sans gras (Patrick Hand) : lettres redoublées d'un cheveu, comme
+    # un trait de plume appuyé
+    if (isTRUE(x$sans_gras)) grid::gList(lettre(0), lettre(0.045 * em), lettre(0.09 * em))
+    else lettre(0)
   })
   enfants <- Filter(Negate(is.null), enfants)
   grid::setChildren(x, do.call(grid::gList, enfants))

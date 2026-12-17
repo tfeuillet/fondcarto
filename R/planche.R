@@ -1,4 +1,4 @@
-#' Assembler plusieurs cartes sur une planche (A4 à A0)
+#' Assembler une ou plusieurs cartes sur une planche (A4 à A0, sur mesure)
 #'
 #' Réunit plusieurs cartes de [plot_fond()] sur une même feuille, en grille,
 #' toutes de la même taille et bien alignées : chaque carte est recadrée
@@ -11,8 +11,10 @@
 #' @param ... Les cartes (résultats de [plot_fond()]), dans l'ordre de
 #'   lecture, ou une seule liste de cartes.
 #' @param fichier Fichier à écrire : `.png`, `.jpg`, `.tiff` ou `.pdf`.
-#' @param format `"A4"`, `"A3"` (par défaut), `"A2"`, `"A1"` ou `"A0"`.
-#' @param orientation `"portrait"` ou `"paysage"`.
+#' @param format `"A4"`, `"A3"` (par défaut), `"A2"`, `"A1"`, `"A0"`, ou un
+#'   format sur mesure `c(largeur, hauteur)` en cm : `c(30, 40)` pour un
+#'   cadre 30 × 40 en portrait, `c(40, 30)` en paysage.
+#' @param orientation `"portrait"` ou `"paysage"` (formats A seulement).
 #' @param ncol Nombre de colonnes (par défaut : 2, ou 1 pour une seule carte).
 #' @param titre Titre de la planche, en haut (facultatif).
 #' @param sous_titre Ligne sous le titre (facultatif).
@@ -38,16 +40,27 @@ planche <- function(..., fichier = "planche.png", format = "A3",
   if (!requireNamespace("ragg", quietly = TRUE))
     stop("planche() demande le package ragg : install.packages(\"ragg\").", call. = FALSE)
   orientation <- match.arg(orientation)
-  format <- toupper(format)
-  if (!format %in% names(.formats_papier))
-    stop("format doit être ", paste(names(.formats_papier), collapse = ", "), ".",
-         call. = FALSE)
+  if (is.numeric(format)) {
+    # format sur mesure : c(largeur, hauteur) en cm, par exemple c(30, 40)
+    if (length(format) != 2 || any(is.na(format)) || any(format < 5))
+      stop("format sur mesure : c(largeur, hauteur) en cm, par exemple c(30, 40).",
+           call. = FALSE)
+    dims <- format
+    orientation <- if (format[1] > format[2]) "paysage" else "portrait"
+    format <- paste0(format[1], " x ", format[2], " cm")
+  } else {
+    format <- toupper(format)
+    if (!format %in% names(.formats_papier))
+      stop("format doit être ", paste(names(.formats_papier), collapse = ", "),
+           " ou c(largeur, hauteur) en cm.", call. = FALSE)
+    dims <- .formats_papier[[format]]
+    if (orientation == "paysage") dims <- rev(dims)
+  }
   ext <- tolower(tools::file_ext(fichier))
   if (!ext %in% c("png", "jpg", "jpeg", "tiff", "pdf"))
     stop("fichier : .png, .jpg, .tiff ou .pdf.", call. = FALSE)
-  dims <- .formats_papier[[format]]
-  W <- if (orientation == "paysage") dims[2] else dims[1]
-  H <- if (orientation == "paysage") dims[1] else dims[2]
+  W <- dims[1]
+  H <- dims[2]
   n <- length(cartes)
   ncol <- ncol %||% if (n == 1) 1 else 2
   nrow <- ceiling(n / ncol)

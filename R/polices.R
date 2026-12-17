@@ -34,6 +34,15 @@
                         italic = "CrimsonText-Italic.ttf", bold = "CrimsonText-Bold.ttf",
                         bolditalic = "CrimsonText-BoldItalic.ttf"),
   # Cassini : caractères de Fell (XVIIe s.), numérisés par Igino Marini
+  "Kalam" = list(dossier = "kalam", plain = "Kalam-Regular.ttf", italic = "Kalam-Regular.ttf",
+                 bold = "Kalam-Bold.ttf", bolditalic = "Kalam-Bold.ttf"),
+  "Cabin Condensed" = list(dossier = "cabincondensed", plain = "CabinCondensed-Regular.ttf",
+                           italic = "CabinCondensed-Regular.ttf",
+                           bold = "CabinCondensed-Bold.ttf",
+                           bolditalic = "CabinCondensed-Bold.ttf"),
+  "Patrick Hand" = list(dossier = "patrickhand", plain = "PatrickHand-Regular.ttf",
+                        italic = "PatrickHand-Regular.ttf", bold = "PatrickHand-Regular.ttf",
+                        bolditalic = "PatrickHand-Regular.ttf"),
   "IM FELL English" = list(dossier = "imfellenglish", plain = "IMFeENrm28P.ttf",
                            italic = "IMFeENit28P.ttf", bold = "IMFeENrm28P.ttf",
                            bolditalic = "IMFeENit28P.ttf")
@@ -45,7 +54,7 @@
 #' Google Fonts) des styles de [plot_fond()] et les déclare pour la session :
 #' Fira Sans (`"couleur"`, `"relief"`), Alegreya Sans (`"publi"`), PT Sans
 #' (`"sobre"`), Fira Sans Condensed (`"suisse"`), Old Standard TT (`"ecole"`),
-#' Crimson Text (`"panorama"`), PT Sans Narrow (`"vidal"`) et IM FELL English
+#' Crimson Text (`"panorama"`), Patrick Hand (`"vidal"`) et IM FELL English
 #' (`"cassini"`). C'est fait
 #' tout seul au premier dessin de chaque style ; cette fonction les installe
 #' toutes d'un coup. Pour garder les polices par défaut de R :

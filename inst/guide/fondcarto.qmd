@@ -317,7 +317,7 @@ Chaque style a sa police, libre (licence OFL, Google Fonts) : Fira Sans
 (`"sobre"`), Fira Sans Condensed (`"suisse"`), Old Standard TT, didone des
 cartes murales (`"ecole"`, `"etat_major"`), IM FELL English, copie des
 caractères gravés du XVII^e^ siècle (`"cassini"`), Crimson Text
-(`"panorama"`) et PT Sans Narrow, lettres bâton étroites (`"vidal"`). Elles
+(`"panorama"`) et Patrick Hand, lettres dessinées à la main (`"vidal"`). Elles
 sont téléchargées toutes seules la première fois (voir `?installer_polices`),
 avec les packages systemfonts et ragg. Pour les voir dans le panneau Plots de
 RStudio, choisissez le moteur graphique AGG (Tools > Global Options > General

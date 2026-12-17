@@ -258,7 +258,92 @@ plot_fond(calvados, taille_legende = 1,
 
 library(fondcarto)
 
-arg <- get_carto("caen", voisinage = 2, routes = T, urbain = F, villes = 1, voies_ferrees = T)
-plot_fond(arg, style = "etat_major", legende = F, contour = F, echelle = F, source = F, masque = "aucun")
+caen <- get_carto("caen", voisinage = 1, routes = T, urbain = "centre",  
+                 voies_ferrees = T, vegetation = F, villes = "caen", marge_km = 15)
+c_caen <- plot_fond(caen, style = "nuit", legende = F, contour = F, echelle = F, taille_titre = 1.6, 
+          source = F, masque = "aucun", villes = T, titre = "Caen (2023-...)", couleurs = list(encre = "grey80"))
+
+nantes <- get_carto("nantes", voisinage = 1, routes = T, urbain = "centre",  
+                 voies_ferrees = T, vegetation = F, villes = "nantes", marge_km = 15)
+c_nantes <- plot_fond(nantes, style = "nuit", legende = F, contour = F, echelle = F, taille_titre = 1.6,
+          source = F, masque = "aucun", villes = T, titre = "Nantes (2006-2010)", couleurs = list(encre = "grey80"))
+
+paris <- get_carto("paris", voisinage = 1, routes = T, urbain = "centre",  
+                    voies_ferrees = T, vegetation = F, villes = c("paris","châtillon"), marge_km = 35)
+c_paris <- plot_fond(paris, style = "nuit", legende = F, contour = F, echelle = F, taille_titre = 1.6,
+          source = F, masque = "aucun", villes = T, titre = "Paris-Châtillon (2010-2011 | 2012-2023)", couleurs = list(encre = "grey80"))
+
+rodez <- get_carto("rodez", voisinage = 1, routes = T, urbain = "centre",  
+                   voies_ferrees = T, vegetation = F, villes = "rodez", marge_km = 10)
+c_rodez <- plot_fond(rodez, style = "nuit", legende = F, contour = F, echelle = F, taille_titre = 1.6,
+          source = F, masque = "aucun", villes = T, titre = "Rodez (2011-2012)", couleurs = list(encre = "grey80"))
+
+planche(c_nantes, c_rodez, c_paris, c_caen, fichier = "planche.jpg", format = c(30, 40), marge_cm = 2)
+
+exporter_carte(planche + ggplot2::theme(plot.margin = ggplot2::margin(15, 15, 15, 15)),
+               "planche.jpg", largeur_cm = 30, hauteur_cm = 40, dpi = 300)
+
+aveyron <- get_carto("aveyron", villes = c("prefectures","Laguiole","marvejols"))
+tmp <- plot_fond(aveyron, style = "vidal", noms_massifs = T, vieillissement = 0.6,couleurs = list(encre = "grey20"),
+          pos_legende = "haut-gauche", titre = "L'Aveyron", taille_titre = 2, fond_echelle = F)
+
+exporter_carte(tmp + ggplot2::theme(plot.margin = ggplot2::margin(15, 15, 15, 15)),
+               "aveyron.jpg", largeur_cm = 30, hauteur_cm = 40, dpi = 300)
+
+aveyron <- get_carto("aveyron", villes = c("prefectures","Laguiole","marvejols"))
+tmp2 <- plot_fond(aveyron, style = "vif", noms_massifs = T, vieillissement = 0.6, couleurs = list(encre = "grey20"),
+                 pos_legende = "haut-gauche", titre = "L'Aveyron", taille_titre = 2, fond_echelle = F)
+exporter_carte(tmp2, "aveyron2.pdf", largeur_cm = 50)
+
+
+bretagne <- get_carto("bretagne", villes = c("prefectures"))
+plot_fond(bretagne, style = "vif", noms_massifs = T, vieillissement = 0.4,
+                  pos_legende = "haut-gauche", titre = "Bretagne", taille_titre = 2, fond_echelle = F)
+
+normandie <- get_carto("normandie", villes = c("prefectures"), sommets = 2)
+plot_fond(normandie, style = "panorama", noms_massifs = T, vieillissement = 0.6, pliures = F, taille_villes = 5,
+          pos_legende = "haut-gauche", titre = "Normandie", taille_titre = 2, fond_echelle = F)
+
+paris <- get_carto("paris", villes = c("prefectures","châtillon"), sommets = 1, vegetation = T, marge_km = 15, communes = T)
+plot_fond(paris, style = "panorama", noms_massifs = T, vieillissement = 0.7, 
+          pliures = F, taille_villes = 5, 
+          graticule = T, couleurs = list(commune="darkred", encre = "grey20"),
+          pos_legende = "haut-gauche", titre = "Paris", taille_titre = 2, 
+          fond_echelle = F, masque = "aucun", contour = F)
+
+
+
+pdl <- get_carto("auvergne rhone alpes", voies_ferrees = T, villes = 5)
+plot_fond(pdl, style ="vidal")
+
+france <- get_carto("france", villes = 10)
+plot_fond(france, style = "cassini")
+
+
+# Planche Calvados
+# Planche Calvados
+library(fondcarto)
+library(purrr)
+
+styles <- c("couleur", "publi", "sobre", "relief",
+            "suisse", "vif", "nuit", "ecole", "cassini",
+            "panorama", "vidal", "etat_major") |> set_names()
+
+fond_calvados <- get_carto("calvados", villes = "prefectures", 
+                           voies_ferrees = T, urbain = T, vegetation = T)  # une seule fois
+
+fun_calvados <- function(style) {
+  plot_fond(fond_calvados, pos_legende = "bas-droite",
+            titre = paste("Le Calvados : style", style),
+            taille_titre = 1, style = style)
+}
+
+fun_calvados("vidal")
+cartes <- map(styles, fun_calvados)
+cartes[["couleur"]]
+
+do.call(planche, c(unname(cartes),
+                   list(fichier = "test.jpg", format = c(100, 70),
+                        marge_cm = 2, ncol = 3)))
 
 
