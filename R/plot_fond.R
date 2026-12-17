@@ -1731,7 +1731,7 @@ plot_fond <- function(fond, style = "couleur",
       xy_ <- sf::st_coordinates(v_)[, 1:2, drop = FALSE]
       if (nrow(xy_)) {
         dl <- pmax(3, nchar(v_$nom)) * taille_villes * 0.35 * u_mm
-        obs <- cbind(xy_[, 1] - dl, xy_[, 1] + dl, xy_[, 2] - 1 * taille_villes * u_mm,
+        obs <- cbind(xy_[, 1] - dl, xy_[, 1] + dl, xy_[, 2] - 1.9 * taille_villes * u_mm,
                      xy_[, 2] + 1.6 * taille_villes * u_mm)
       }
     }
@@ -2610,6 +2610,7 @@ makeContent.fondcarto_fleuves <- function(x) {
     if (max(arc) <= 0) return(NULL)
     lettres <- strsplit(cb$texte, "")[[1]]
     fs <- cb$taille * ggplot2::.pt
+    if (isTRUE(x$sans_gras)) fs <- fs * 1.1
     larg_de <- function(fs) vapply(lettres, function(l) grid::convertWidth(
       grid::grobWidth(grid::textGrob(if (l == " ") "n" else l, gp = grid::gpar(fontsize = fs))),
       "mm", valueOnly = TRUE), numeric(1))
@@ -2638,10 +2639,9 @@ makeContent.fondcarto_fleuves <- function(x) {
       lettres[garde], x = grid::unit(px[garde] + ex * cos(rot * pi / 180), "mm"),
       y = grid::unit(py[garde] + ex * sin(rot * pi / 180), "mm"), rot = rot,
       gp = grid::gpar(fontsize = fs))
-    # police sans gras (Patrick Hand) : lettres redoublées d'un cheveu, comme
-    # un trait de plume appuyé
-    if (isTRUE(x$sans_gras)) grid::gList(lettre(0), lettre(0.045 * em), lettre(0.09 * em))
-    else lettre(0)
+    # police sans gras (Patrick Hand) : lettres simples, un peu plus grandes
+    # (le gras imité par lettres redoublées faisait des pâtés)
+    lettre(0)
   })
   enfants <- Filter(Negate(is.null), enfants)
   grid::setChildren(x, do.call(grid::gList, enfants))

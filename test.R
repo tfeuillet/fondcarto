@@ -289,6 +289,8 @@ tmp <- plot_fond(aveyron, style = "vidal", noms_massifs = T, vieillissement = 0.
 
 exporter_carte(tmp + ggplot2::theme(plot.margin = ggplot2::margin(15, 15, 15, 15)),
                "aveyron.jpg", largeur_cm = 30, hauteur_cm = 40, dpi = 300)
+exporter_carte(tmp + ggplot2::theme(plot.margin = ggplot2::margin(15, 15, 15, 15)),
+               "aveyron.pdf", largeur_cm = 30, hauteur_cm = 40, dpi = 300)
 
 aveyron <- get_carto("aveyron", villes = c("prefectures","Laguiole","marvejols"))
 tmp2 <- plot_fond(aveyron, style = "vif", noms_massifs = T, vieillissement = 0.6, couleurs = list(encre = "grey20"),
@@ -329,7 +331,7 @@ styles <- c("couleur", "publi", "sobre", "relief",
             "suisse", "vif", "nuit", "ecole", "cassini",
             "panorama", "vidal", "etat_major") |> set_names()
 
-fond_calvados <- get_carto("calvados", villes = "prefectures", 
+fond_calvados <- get_carto("calvados", villes = "prefectures", routes = T,
                            voies_ferrees = T, urbain = T, vegetation = T)  # une seule fois
 
 fun_calvados <- function(style) {
@@ -346,4 +348,5 @@ do.call(planche, c(unname(cartes),
                    list(fichier = "test.jpg", format = c(100, 70),
                         marge_cm = 2, ncol = 3)))
 
-
+la <- get_carto("loire atlantique", villes = c("prefectures","clisson"), routes = T, voies_ferrees = T)
+plot_fond(la, style = "vidal")

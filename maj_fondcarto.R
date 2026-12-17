@@ -51,5 +51,5 @@ browseURL("fondcarto.html")
 cd ~/fondcarto
 cp vignettes/fondcarto.html docs/index.html
 git add -A
-git commit -m "v 0.24.3 : bugs divers"
+git commit -m "v 0.28 : police vidal"
 git push
