@@ -1,7 +1,7 @@
-# Grands ensembles du relief et « pays » (cartes murales Vidal-Lablache) :
+# Grands ensembles du relief et « pays » (cartes murales Vidal de la Blache) :
 # nom, ancrage en lon/lat, rang (1 : à l'échelle de la France, 2 : d'une
 # région, 3 : d'un département). Noms de plusieurs mots sur deux lignes,
-# comme sur les cartes de Vidal-Lablache (« Bassin / de Paris »).
+# comme sur les cartes de Vidal de la Blache (« Bassin / de Paris »).
 .regions_nat <- utils::read.csv(text = "nom;lon;lat;rang
 Bassin|de Paris;2.75;48.45;1
 Massif|Central;2.85;45.35;1
@@ -194,7 +194,7 @@ Plateau|de Lannemezan;0.35;43.12;3
 Petites|Pyrénées;0.9;43.15;3
 ", sep = ";", stringsAsFactors = FALSE, encoding = "UTF-8")
 
-# Hiérarchie typographique des cartes murales (Kaeppelin, Vidal-Lablache) :
+# Hiérarchie typographique des cartes murales (Kaeppelin, Vidal de la Blache) :
 # montagnes, massifs, causses et plateaux en capitales droites ; « pays »
 # (Beauce, Rouergue, Limagne…) en italique. Les grands ensembles (rang 1)
 # sont tous en capitales.

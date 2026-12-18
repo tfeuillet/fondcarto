@@ -22,6 +22,7 @@ guide_fondcarto <- function(dossier = getwd(), ouvrir = interactive()) {
   qmd <- file.path(tmp, "guide_fondcarto.qmd")
   file.copy(src, qmd)
   file.copy(file.path(dirname(src), "logo.png"), tmp)
+  file.copy(file.path(dirname(src), "fondcarto.css"), tmp)
   html <- file.path(tmp, "guide_fondcarto.html")
   quarto_cli <- Sys.which("quarto")
   if (requireNamespace("quarto", quietly = TRUE) && !is.null(quarto::quarto_path())) {

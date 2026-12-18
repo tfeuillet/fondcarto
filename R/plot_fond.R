@@ -127,7 +127,7 @@ styles_fond <- function() names(.styles)
     # pas de halo : lettres pleines, au trait renforcé (gras), lisibles sur
     # les ombres
     cadre_legende = "double", halo = 0, villes_gras = TRUE, noms_forts = TRUE),
-  # carte murale de Paul Vidal de La Blache (Armand Colin, 1890-1960) : trois
+  # carte murale de Paul Vidal de la Blache (Armand Colin, 1890-1960) : trois
   # aplats francs (vert < 200 m, bistre clair, bistre foncé > 500 m), mer
   # bleu pâle unie, fleuves bleus épais et leurs noms en grandes capitales noires,
   # villes en points noirs, lettres bâton sans halo
@@ -656,7 +656,7 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'     `vegetation = TRUE` et `urbain = TRUE` dans [get_carto()]).
 #'   - `"panorama"` : carte en relief du début du XXe siècle, vallées vertes,
 #'     versants ocre et rouille ; fait pour la montagne.
-#'   - `"vidal"` : carte murale de Vidal de La Blache, aplats vert et bistre
+#'   - `"vidal"` : carte murale de Vidal de la Blache, aplats vert et bistre
 #'     (bornes adaptées au territoire), fleuves épais et leurs noms en
 #'     capitales, villes en points noirs.
 #'   - `"etat_major"` : XIXe siècle, hachures noires, bois verts, bâti rose,
@@ -697,7 +697,7 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'   défaut).
 #' @param noms Les noms à écrire, parmi `"villes"`, `"sommets"`, `"mers"`
 #'   (mers et golfes, au large), `"massifs"` (grands ensembles du relief et
-#'   « pays », comme sur les cartes de Vidal-Lablache : « Massif Central »,
+#'   « pays », comme sur les cartes de Vidal de la Blache : « Massif Central »,
 #'   « Lévézou », « Pays d'Auge »…, choisis selon l'échelle) et
 #'   `"rivieres"` (noms des principaux cours d'eau, en capitales espacées le
 #'   long du cours). Par défaut (`NULL`), ceux du style : massifs, mers et
@@ -1835,7 +1835,7 @@ etape_noms <- function(carte) evalq({
   }
   # noms des massifs et des pays, après ceux des rivières (qui passent
   # avant)
-  # grands ensembles du relief et pays (Vidal-Lablache), selon l'échelle
+  # grands ensembles du relief et pays (Vidal de la Blache), selon l'échelle
   if (isTRUE(noms_massifs %||% st$noms_massifs) && masque != "blanc") {
     u_mm <- dx_bb / 160
     interdits_r <- list()

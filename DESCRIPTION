@@ -1,7 +1,7 @@
 Package: fondcarto
 Title: Jolis Fonds de Carte de France en Une Ligne (Données IGN)
-Version: 0.30.1
-Authors@R: person("Thierry", "A_COMPLETER", email = "a.completer@example.org",
+Version: 0.31.1
+Authors@R: person("Thierry", "Feuillet", email = "a.completer@example.org",
                   role = c("aut", "cre"))
 Description: Récupère et dessine rapidement des fonds de carte pour un
     territoire français (département, commune, région, parc naturel régional
@@ -10,17 +10,19 @@ Description: Récupère et dessine rapidement des fonds de carte pour un
     EXPRESS), depuis la Géoplateforme de l'IGN, sans clé, avec un cache
     automatique.
 License: MIT + file LICENSE
+URL: https://tfeuillet.github.io/fondcarto/,
+        https://github.com/tfeuillet/fondcarto
+BugReports: https://github.com/tfeuillet/fondcarto/issues
 Encoding: UTF-8
 Language: fr
 Depends: R (>= 4.1)
 Imports: cli, sf, terra, ggplot2, grDevices, grid, stats, tools, utils
 Suggests: testthat (>= 3.0.0), ggrepel, ragg, systemfonts, knitr,
         rmarkdown, quarto, tmap, mapsf
-VignetteBuilder: quarto
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.1
 NeedsCompilation: no
-Packaged: 2026-12-18 07:36:09 UTC; root
-Author: Thierry A_COMPLETER [aut, cre]
-Maintainer: Thierry A_COMPLETER <a.completer@example.org>
+Packaged: 2026-12-18 13:07:02 UTC; root
+Author: Thierry Feuillet [aut, cre]
+Maintainer: Thierry Feuillet <a.completer@example.org>

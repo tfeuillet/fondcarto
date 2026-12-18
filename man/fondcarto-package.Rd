@@ -10,8 +10,17 @@ Trois étapes : choisir un territoire (\code{\link[=dep]{dep()}}, \code{\link[=c
 \code{\link[=pnr]{pnr()}}, \code{\link[=bbox]{bbox()}}), télécharger les couches avec \code{\link[=get_carto]{get_carto()}}, les
 dessiner avec \code{\link[=plot_carto]{plot_carto()}}. Données : Géoplateforme IGN (data.geopf.fr).
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://tfeuillet.github.io/fondcarto/}
+  \item \url{https://github.com/tfeuillet/fondcarto}
+  \item Report bugs at \url{https://github.com/tfeuillet/fondcarto/issues}
+}
+
+}
 \author{
-\strong{Maintainer}: Thierry A_COMPLETER \email{a.completer@example.org}
+\strong{Maintainer}: Thierry Feuillet \email{a.completer@example.org}
 
 }
 \keyword{internal}

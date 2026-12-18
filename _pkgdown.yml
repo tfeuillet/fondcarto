@@ -1,0 +1,77 @@
+url: https://tfeuillet.github.io/fondcarto/
+lang: fr
+
+template:
+  bootstrap: 5
+  bootswatch: flatly
+  bslib:
+    primary: "#3E6B48"
+    secondary: "#8C6D46"
+    link-color: "#2F6A8E"
+    navbar-bg: "#2E4A36"
+    body-bg: "#FBF8F1"
+    font-size-base: "1.02rem"
+    headings-font-weight: 600
+  opengraph:
+    image:
+      src: man/figures/logo.png
+      alt: "Logo de fondcarto : relief ombré"
+
+home:
+  title: "fondcarto : jolis fonds de carte de France en une ligne (R, IGN)"
+  description: >
+    Package R pour télécharger et dessiner des fonds de carte de France
+    (relief, cours d'eau, villes, routes) depuis l'IGN, en styles modernes
+    ou anciens (Cassini, état-major, Vidal de la Blache), en une ligne.
+
+navbar:
+  structure:
+    left: [intro, reference, news]
+    right: [search, github]
+  components:
+    intro:
+      text: Guide d'utilisation
+      href: guide.html
+    reference:
+      text: Fonctions
+      href: reference/index.html
+
+reference:
+- title: Télécharger les données
+  contents:
+  - get_carto
+  - territoire
+  - dep
+  - commune
+  - region
+  - france
+  - pnr
+  - parc_national
+  - bbox
+  - liste_pnr
+  - liste_parcs_nationaux
+- title: Dessiner la carte
+  contents:
+  - plot_carto
+  - styles_fond
+  - couleurs_style
+  - tm_carto
+  - carte_rapide
+- title: Enregistrer et imprimer
+  contents:
+  - exporter_carte
+  - planche
+  - exporter_gpkg
+- title: Relief
+  contents:
+  - ombrage
+  - relief_rgb
+  - palette_altitude
+- title: Outils
+  contents:
+  - sources_ign
+  - installer_polices
+  - guide_fondcarto
+  - dossier_cache
+  - vider_cache
+  - fondcarto-package

@@ -19,6 +19,10 @@ format:
     toc-depth: 3
     number-sections: true
     theme: cosmo
+    css: fondcarto.css
+    include-before-body:
+      - text: |
+          <div class="bandeau-site"><a class="nom" href="https://tfeuillet.github.io/fondcarto/">fondcarto</a><a href="https://tfeuillet.github.io/fondcarto/">Accueil</a><a href="https://tfeuillet.github.io/fondcarto/reference/index.html">Fonctions</a><a href="https://github.com/tfeuillet/fondcarto">GitHub</a></div>
     code-copy: true
     code-overflow: wrap
     fig-align: center
@@ -92,8 +96,8 @@ département, parc régional, etc.), **télécharge les couches de l'IGN**
 (relief, eau, routes, etc.) sur ce territoire, et **les cartographie**.
 
 ```r
-fond <- get_carto("Calvados")        # 1. territoire + 2. données
-plot_carto(fond)                      # 3. carte
+fond <- get_carto("Calvados")  # 1. territoire + 2. données
+plot_carto(fond)               # 3. carte
 ```
 
 ::: {.callout-note}
@@ -109,7 +113,7 @@ gardée en cache : le premier appel télécharge, les suivants sont instantanés
 `fondcarto` s'installe depuis GitHub :
 
 ```r
-install.packages("remotes")                  # une seule fois
+install.packages("remotes")  # une seule fois
 remotes::install_github("tfeuillet/fondcarto")
 ```
 
@@ -131,7 +135,7 @@ library(ggplot2)
 ```{r}
 #| include: false
 #| cache: false
-options(scipen = 999)   # nombres en clair dans les légendes (pas de 1e+05)
+options(scipen = 999)  # nombres en clair dans les légendes (pas de 1e+05)
 ```
 
 # Une première carte
@@ -158,16 +162,16 @@ reconnaît tout seul s'il s'agit d'un département, d'une région, d'une
 commune ou d'un parc, et le dit dans la console :
 
 ```r
-get_carto("Calvados")             # « Calvados » : département
-get_carto("Normandie")            # région
-get_carto("Bayeux")               # commune
-get_carto("Valence (26)")         # commune, département précisé (homonymes)
-get_carto("Chartreuse")           # PNR
+get_carto("Calvados")                        # « Calvados » : département
+get_carto("Normandie")                       # région
+get_carto("Bayeux")                          # commune
+get_carto("Valence (26)")                    # commune, département précisé (homonymes)
+get_carto("Chartreuse")                      # PNR
 get_carto(c("Calvados", "Manche"))
-get_carto("Caen", agglo = TRUE)   # son intercommunalité (Caen la Mer)
-get_carto("Bayeux", voisinage = 1)  # Bayeux et ses communes voisines
-get_carto("Bayeux", voisinage = 2)  # ... et les voisines des voisines
-get_carto("Calvados", voisinage = 1)  # le Calvados et les départements voisins
+get_carto("Caen", agglo = TRUE)              # son intercommunalité (Caen la Mer)
+get_carto("Bayeux", voisinage = 1)           # Bayeux et ses communes voisines
+get_carto("Bayeux", voisinage = 2)           # ... et les voisines des voisines
+get_carto("Calvados", voisinage = 1)         # le Calvados et les départements voisins
 get_carto("France", villes = "prefectures")  # France métropolitaine (ou france())
 # bâti de Caen et de son agglomération continue, sans les bourgs voisins
 get_carto("Caen", voisinage = 2, urbain = "centre")
@@ -369,7 +373,7 @@ lacs turquoise. Il est fait pour la montagne.
 plot_carto(fond_cassini, style = "panorama", titre = "Chartreuse, style panorama")
 ```
 
-`"vidal"` reprend les cartes murales de Paul Vidal de La Blache (Armand
+`"vidal"` reprend les cartes murales de Paul Vidal de la Blache (Armand
 Colin) : aplats francs d'altitude (vert sous 200 m, bistre clair jusqu'à
 500 m, bistre foncé au-dessus, deux teintes de plus au-delà de 1 000 et
 2 000 m en montagne ; sur un territoire bas, bornes abaissées à des valeurs
@@ -402,7 +406,7 @@ plot_carto(fond_nor, style = "vidal", titre = TRUE)
 
 ### Noms des massifs et des pays
 
-Comme sur les cartes murales de Vidal-Lablache ou de Kaeppelin, `vidal` et
+Comme sur les cartes murales de Vidal de la Blache ou de Kaeppelin, `vidal` et
 `ecole` écrivent le nom des grands ensembles du relief et des « pays »
 (`noms` comprend `"massifs"` par défaut dans ces deux styles). Le choix suit
 l'échelle : « Bassin de Paris », « Massif Central », « Alpes » sur la France ;
@@ -444,7 +448,7 @@ pliée.
 ```{r}
 #| eval: false
 plot_carto(fond_cassini, style = "cassini", vieillissement = list(1.5, pliures = TRUE))
-plot_carto(fond_cassini, style = "ecole", vieillissement = 0)   # papier neuf
+plot_carto(fond_cassini, style = "ecole", vieillissement = 0)  # papier neuf
 ```
 
 # Les options de dessin
@@ -576,9 +580,9 @@ tm_carto(fond_ch, style = "publi") +
 ```
 
 ```r
-tmap_mode("view")     # même code, carte interactive dans RStudio ou en HTML
+tmap_mode("view")  # même code, carte interactive dans RStudio ou en HTML
 tm_carto(fond_ch, style = "publi") + tm_shape(sites) + tm_dots(fill = "type")
-tmap_mode("plot")     # retour aux cartes statiques
+tmap_mode("plot")  # retour aux cartes statiques
 ```
 
 ## Enregistrer la carte
@@ -599,7 +603,7 @@ plot_carto(fond, style = "publi", exporter = "png")
 plot_carto(fond, style = "publi", exporter = "figures/png")
 
 # les données elles-mêmes pour QGIS : couches en GeoPackage + MNT et relief en GeoTIFF
-plot_carto(fond, exporter = "gpkg")             # ou exporter_gpkg(fond, "sig/calvados.gpkg")
+plot_carto(fond, exporter = "gpkg")  # ou exporter_gpkg(fond, "sig/calvados.gpkg")
 
 # plusieurs formats d'un coup
 plot_carto(fond, exporter = c("png", "gpkg"))
@@ -650,8 +654,8 @@ fond_poster <- get_carto("Calvados", villes = "prefectures", routes = TRUE,
                          voies_ferrees = TRUE, res_mnt = 25)
 carte <- plot_carto(fond_poster, style = "cassini", titre = "Calvados")
 
-exporter_carte(carte, "png", format = "A1")             # poster_A1_calvados.png
-exporter_carte(carte, "calvados.pdf", format = "A0")    # vectoriel
+exporter_carte(carte, "png", format = "A1")           # poster_A1_calvados.png
+exporter_carte(carte, "calvados.pdf", format = "A0")  # vectoriel
 exporter_carte(carte, "png", format = "A2", orientation = "portrait")
 ```
 
@@ -798,7 +802,7 @@ terra::lines(terra::vect(fond_ch$zone), lwd = 2)
 ggplot() +
   geom_sf(data = fond_ch$urbain, fill = "grey60", colour = NA) +
   geom_sf(data = fond_ch$eau_lignes, aes(linewidth = classe), colour = "steelblue",
-          key_glyph = "path") +            # légende en traits, pas en carrés
+          key_glyph = "path") +  # légende en traits, pas en carrés
   scale_linewidth_manual(values = c(principal = 0.9, riviere = 0.5, ruisseau = 0.2),
                          name = "Cours d'eau") +
   geom_sf(data = fond_ch$zone, fill = NA, linewidth = 0.8) +
@@ -823,7 +827,7 @@ justes.
 #| label: calvados-communes
 fond_dep <- get_carto("Calvados", communes = TRUE)
 com <- fond_dep$communes
-com <- com[substr(com$code, 1, 2) == "14", ]          # communes du Calvados seulement
+com <- com[substr(com$code, 1, 2) == "14", ]  # communes du Calvados seulement
 com$densite <- com$population / com$surface_km2
 classes <- c(0, 25, 50, 100, 250, 1000, ceiling(max(com$densite)))
 ```
@@ -900,7 +904,7 @@ le fond complet.
 ```{r}
 #| fig-width: 8
 #| fig-height: 6.5
-centres <- sf::st_point_on_surface(com)          # un point dans chaque commune
+centres <- sf::st_point_on_surface(com)  # un point dans chaque commune
 centres <- centres[order(-centres$population), ] # petits cercles au-dessus
 
 plot_carto(fond_dep, style = "publi", villes = FALSE, legende = list(pos = "haut-gauche")) +
@@ -952,10 +956,10 @@ mf_title("Population des communes du Calvados")
 # Le cache
 
 ```r
-dossier_cache()                                   # où sont les données
-vider_cache("mnt")                                # efface les MNT seulement
-vider_cache()                                     # efface tout
-options(fondcarto.cache = "~/cache_fondcarto")    # mettre le cache ailleurs
+dossier_cache()                                 # où sont les données
+vider_cache("mnt")                              # efface les MNT seulement
+vider_cache()                                   # efface tout
+options(fondcarto.cache = "~/cache_fondcarto")  # mettre le cache ailleurs
 ```
 
 Le cache est un simple dossier de fichiers. On peut le copier sur une autre
@@ -988,7 +992,7 @@ Claude (Anthropic), un assistant d'intelligence artificielle.
   télécharger.
 - **La sémiologie des cartes anciennes.** J'ai cherché, choisi et commenté les
   modèles des styles anciens : cartes de Cassini et d'état-major, cartes
-  murales de Vidal-Lablache et de Kaeppelin, cartes d'école des années 1950,
+  murales de Vidal de la Blache et de Kaeppelin, cartes d'école des années 1950,
   cartes en relief du début du XXe siècle. J'ai fourni les cartes murales qui
   ont servi à dresser la liste des massifs et des « pays », et choisi les
   polices, dont l'écriture manuscrite du style Vidal.

@@ -18,14 +18,14 @@ plot_carto(fond)
 ## Installation
 
 ```r
-install.packages("remotes")                  # une seule fois
+install.packages("remotes")  # une seule fois
 remotes::install_github("tfeuillet/fondcarto")
 ```
 
 Le package n'utilise que `sf`, `terra` et `ggplot2`, installés au passage si
 besoin. Il est écrit entièrement en R : pas besoin de Rtools.
 
-Vignette en ligne : <https://tfeuillet.github.io/fondcarto/>
+Guide en ligne : <https://tfeuillet.github.io/fondcarto/guide.html>
 
 ## Trois étapes
 
@@ -147,10 +147,10 @@ nette).
 Mentionner « Source : IGN, BD TOPO, RGE ALTI, ADMIN EXPRESS » sur les cartes
 publiées (licence ouverte Etalab 2.0).
 
-## Vignette et guide illustré
+## Guide illustré
 
-La vignette, avec de nombreux exemples, est en ligne :
-<https://tfeuillet.github.io/fondcarto/>. Après installation, le même guide
+Le guide, avec de nombreux exemples, est en ligne :
+<https://tfeuillet.github.io/fondcarto/guide.html>. Après installation, le même guide
 se construit sur votre machine avec `fondcarto::guide_fondcarto()`.
 
 ## Exemples
@@ -172,7 +172,7 @@ Claude (Anthropic), un assistant d'intelligence artificielle.
   télécharger.
 - **La sémiologie des cartes anciennes.** J'ai cherché, choisi et commenté les
   modèles des styles anciens : cartes de Cassini et d'état-major, cartes
-  murales de Vidal-Lablache et de Kaeppelin, cartes d'école des années 1950,
+  murales de Vidal de la Blache et de Kaeppelin, cartes d'école des années 1950,
   cartes en relief du début du XXe siècle. J'ai fourni les cartes murales qui
   ont servi à dresser la liste des massifs et des « pays », et choisi les
   polices, dont l'écriture manuscrite du style Vidal.

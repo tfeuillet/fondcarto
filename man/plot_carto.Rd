@@ -60,7 +60,7 @@ forêts en petits arbres, villes rouge-brun (plus beau avec
 \code{vegetation = TRUE} et \code{urbain = TRUE} dans \code{\link[=get_carto]{get_carto()}}).
 \item \code{"panorama"} : carte en relief du début du XXe siècle, vallées vertes,
 versants ocre et rouille ; fait pour la montagne.
-\item \code{"vidal"} : carte murale de Vidal de La Blache, aplats vert et bistre
+\item \code{"vidal"} : carte murale de Vidal de la Blache, aplats vert et bistre
 (bornes adaptées au territoire), fleuves épais et leurs noms en
 capitales, villes en points noirs.
 \item \code{"etat_major"} : XIXe siècle, hachures noires, bois verts, bâti rose,
@@ -111,7 +111,7 @@ défaut).}
 
 \item{noms}{Les noms à écrire, parmi \code{"villes"}, \code{"sommets"}, \code{"mers"}
 (mers et golfes, au large), \code{"massifs"} (grands ensembles du relief et
-« pays », comme sur les cartes de Vidal-Lablache : « Massif Central »,
+« pays », comme sur les cartes de Vidal de la Blache : « Massif Central »,
 « Lévézou », « Pays d'Auge »…, choisis selon l'échelle) et
 \code{"rivieres"} (noms des principaux cours d'eau, en capitales espacées le
 long du cours). Par défaut (\code{NULL}), ceux du style : massifs, mers et

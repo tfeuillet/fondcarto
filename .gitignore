@@ -15,3 +15,5 @@ figures/
 *.tif
 !docs/*.html
 *_cache/
+maj_fondcarto.R
+test.R

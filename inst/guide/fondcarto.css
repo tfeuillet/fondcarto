@@ -1,0 +1,20 @@
+/* mêmes couleurs que le site du package : papier, encre verte */
+body { background: #FBF8F1; color: #2E2A20; font-family: "Fira Sans", "Source Sans Pro", "Segoe UI", Roboto, Arial, sans-serif; }
+.bandeau-site { background: #3E6B48; color: #F4EFE2; padding: 0.7rem 1.5rem; margin-bottom: 1rem;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12); font-size: 1.05rem; }
+.bandeau-site a { color: #F4EFE2; text-decoration: none; margin-right: 1.4rem; }
+.bandeau-site a:hover { color: #FFFFFF; text-decoration: underline; text-underline-offset: 5px; }
+.bandeau-site .nom { font-weight: 600; font-size: 1.2rem; }
+h1, h2, h3, .title { color: #2E4A36; }
+h1 { border-bottom: 1px solid #E3DCCB; padding-bottom: 0.25rem; }
+a { color: #2F6A8E; }
+code { background: #EFE9DA !important; color: #3B3020 !important; border-radius: 3px; }
+div.sourceCode { background: #F3EFE4 !important; border: 1px solid #E3DCCB; border-radius: 6px; }
+#TOC .nav-link.active, #quarto-margin-sidebar .nav-link.active, .sidebar nav[role="doc-toc"] a.active { color: #3E6B48 !important; border-left-color: #3E6B48 !important; font-weight: 600; }
+.callout { background: #FFFDF8; }
+.callout-note { border-left-color: #3E6B48 !important; }
+.callout-note > .callout-header { background: #E6EEDF !important; }
+.callout-tip { border-left-color: #8C6D46 !important; }
+.callout-tip > .callout-header { background: #F1E8DA !important; }
+img { border-radius: 4px; }
+pre.sourceCode { background: transparent !important; border: none; }

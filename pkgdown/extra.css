@@ -1,0 +1,26 @@
+/* fondcarto : un peu de papier et d'encre, comme les cartes */
+body { font-family: "Fira Sans", "Source Sans Pro", "Segoe UI", Roboto, Arial, sans-serif; }
+h1, h2, h3, .navbar-brand { font-family: "Fira Sans", "Source Sans Pro", "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 0.01em; }
+h1 { color: #2E4A36; }
+h2 { color: #2E4A36; border-bottom: 1px solid #E3DCCB; padding-bottom: 0.25rem; margin-top: 2rem; }
+.navbar { box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+.navbar .navbar-brand, .navbar .nav-link { color: #F4EFE2 !important; }
+.navbar .nav-link:hover, .navbar .nav-item.active .nav-link { color: #FFFFFF !important; text-decoration: underline; text-underline-offset: 6px; }
+.navbar .version, .navbar .text-muted, .navbar-brand + small, .navbar .nav-text { color: #DCD3BD !important; }
+/* liste des fonctions : cartes légères */
+.ref-index dt, dl dt { margin-top: 0.9rem; }
+.ref-index dd, dl dd { color: #4A4A4A; margin-left: 1.2rem; }
+code, .ref-index code { background: #EFE9DA; color: #3B3020; border-radius: 3px; padding: 0.05rem 0.3rem; }
+a code { color: #2F6A8E; }
+pre, .sourceCode { background: #F3EFE4 !important; border: 1px solid #E3DCCB; border-radius: 6px; }
+#toc .nav-link.active, nav#toc .nav-link.active { background: #E6EEDF; color: #2E4A36; border-radius: 4px; }
+footer { border-top: 1px solid #E3DCCB; color: #7A715F; }
+/* cartes de la vignette : taille de lecture, sans agrandissement flou */
+main img:not(.logo):not([alt="logo"]):not([width]):not([height]) {
+  max-width: 760px; width: 100%; height: auto; display: block; margin: 0.5rem auto;
+  border-radius: 4px; box-shadow: 0 1px 6px rgba(0,0,0,0.15);
+}
+.quarto-layout-row img, .cell-output-display img { max-width: 100%; }
+/* recherche et onglet actif de la barre du haut */
+.navbar input[type="search"], .navbar .form-control { background: #F4EFE2 !important; color: #2E2A20 !important; border: none; }
+.navbar .nav-item .nav-link.active, .navbar .active > .nav-link { background: rgba(255,255,255,0.14) !important; border-radius: 4px; }
