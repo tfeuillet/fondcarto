@@ -45,7 +45,7 @@
 #'   préfectures seules au-delà de 6 départements ; aussi possible dans
 #'   `ajouter_villes`).
 #'   Un point est placé au chef-lieu de chaque commune ; préfectures et
-#'   sous-préfectures ont leur propre symbole (dessinés par [plot_fond()]).
+#'   sous-préfectures ont leur propre symbole (dessinés par [plot_carto()]).
 #' @param ajouter_villes Communes à étiqueter en plus des plus peuplées
 #'   (noms ou codes INSEE) : `villes = 5, ajouter_villes = "Honfleur"`.
 #' @param courbes Courbes de niveau calculées sur le MNT : `FALSE` (par
@@ -88,11 +88,11 @@
 #'   `eau_surfaces`, `glaciers`, `urbain`, `routes`, `voies_ferrees`,
 #'   `departements`, `villes` (sf ou `NULL`). Tout est en
 #'   Lambert-93 (EPSG:2154) en métropole, en UTM local outre-mer
-#'   (EPSG:2975 La Réunion, 5490 Antilles, 2972 Guyane, 4471 Mayotte). À dessiner avec [plot_fond()].
+#'   (EPSG:2975 La Réunion, 5490 Antilles, 2972 Guyane, 4471 Mayotte). À dessiner avec [plot_carto()].
 #' @examples
 #' \dontrun{
 #' fond <- get_carto("Loire-Atlantique", communes = TRUE)
-#' plot_fond(fond)
+#' plot_carto(fond)
 #' }
 #' @export
 get_carto <- function(zone, agglo = FALSE, voisinage = 0, marge_km = NULL,

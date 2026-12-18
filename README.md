@@ -12,7 +12,7 @@ télécharge, les suivants sont instantanés.
 ```r
 library(fondcarto)
 fond <- get_carto("Loire-Atlantique", communes = TRUE)
-plot_fond(fond)
+plot_carto(fond)
 ```
 
 ## Installation
@@ -77,33 +77,34 @@ d'eau nommés, plans d'eau de plus de quelques hectares, grandes zones
 d'habitation, routes principales), pour que le téléchargement reste
 raisonnable et la carte lisible.
 
-**3. Dessiner** avec `plot_fond()`, qui renvoie un `ggplot` auquel on ajoute
+**3. Dessiner** avec `plot_carto()`, qui renvoie un `ggplot` auquel on ajoute
 ses propres couches :
 
 ```r
-plot_fond(fond, style = "publi") +
+plot_carto(fond, style = "publi") +
   geom_sf(data = mes_points, colour = "red")
 ```
 
 | Argument | Valeurs |
 |---|---|
-| `style` | `"couleur"` (teintes d'altitude), `"publi"` (style atlas crème et sépia, discret sous vos données), `"sobre"` (gris neutre), `"relief"` (ombrage seul), `"suisse"` (relief à la Imhof), et cinq styles anciens : `"ecole"` (carte murale des années 1950), `"cassini"` (hachures, papier vieilli, forêts en petits arbres), `"panorama"` (cartes en relief du début du XXe siècle) `"vidal"` (carte murale de Vidal de La Blache : vert, bistre clair, bistre foncé, fleuves nommés en capitales) et `"etat_major"` (hachures noires, bois verts, routes en deux traits noirs) ; enfin `"nuit"` (bleu nuit, routes lumineuses) |
-| `vieillissement`, `pliures` | intensité du papier vieilli sur toute la carte (0 = aucun, 1 = cassini, jusqu’à 3 ; par défaut celui du style) ; `pliures = TRUE` ajoute des traces de pliage |
+| `style` | `"couleur"` (teintes d'altitude), `"publi"` (style atlas crème et sépia), `"sobre"` (gris neutre), `"relief"` (ombrage seul), `"suisse"` (relief à la Imhof), `"vif"`, `"nuit"`, et cinq styles anciens : `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"` et `"etat_major"` |
+| `couleurs`, `police` | couleurs et police à la place de celles du style |
+| `relief` | `list(exag = 2, transparence = 0.3, px_max = 1500)` |
 | `masque` | `"voile"` (hors zone blanchi), `"blanc"` (rien hors zone), `"aucun"` |
-| `transparence` | 0 à 1 : éclaircit tout le fond |
-| `titre` | `TRUE` pour le nom de la zone, ou un texte |
-| `legende`, `pos_legende` | légende dans la carte (couches et altitudes), `"bas-droite"`, `"haut-gauche"`… |
-| `villes`, `taille_villes` | étiquettes des villes (si `get_carto(villes = TRUE)`) |
-| `sommets` | étiquettes des sommets (si `get_carto(sommets = 5)`) |
-| `echelle` | `TRUE`, `FALSE` ou une longueur en km (`echelle = 10`) |
-| `taille_echelle`, `taille_legende` | `1` par défaut ; `0.7` réduit toute l'échelle ou toute la légende en gardant ses proportions |
-| `fond_echelle`, `nord`, `contour` | `TRUE` / `FALSE` |
-| `cadre`, `graticule` | cadre gradué noir et blanc, parallèles et méridiens ; par défaut selon le style (l'échelle, le nord et la légende suivent aussi le style) |
+| `contour`, `communes` | `TRUE` / `FALSE`, une couleur, ou `list(couleur = "darkred", epaisseur = 2)` pour les communes |
+| `noms` | noms écrits, parmi `"villes"`, `"sommets"`, `"mers"`, `"massifs"`, `"rivieres"` (par défaut selon le style) |
+| `villes` | `TRUE` / `FALSE`, une couleur, ou `list(couleur = "navy", taille = 4.5)` |
+| `titre` | `TRUE` (nom de la zone), un texte, ou `list("Calvados", taille = 1.5, pos = "dedans")` |
+| `legende` | `TRUE` / `FALSE`, ou `list(pos = "haut-gauche", taille = 0.8)` |
+| `echelle` | `TRUE`, `FALSE`, une longueur en km, ou `list(km = 10, taille = 1.2, fond = FALSE)` |
+| `nord`, `cadre`, `graticule`, `source` | habillage (par défaut selon le style) |
+| `vieillissement` | 0 à 3, ou `list(1, pliures = TRUE)` |
+| `exporter` | `"png"`, `"gpkg"`, un nom de fichier, ou `list("carte.jpg", largeur_cm = 30)` |
 
 Raccourci : `carte_rapide(dep("Finistère"), communes = TRUE, style = "sobre")`.
 
 Pour enregistrer, avec une hauteur qui suit les proportions de la carte :
-`plot_fond(fond, exporter = "png")`, ou après avoir ajouté vos couches
+`plot_carto(fond, exporter = "png")`, ou après avoir ajouté vos couches
 `exporter_carte(carte, "figures/carte.pdf", largeur_cm = 12)`.
 
 ## Faire son propre rendu
@@ -157,11 +158,78 @@ se construit sur votre machine avec `fondcarto::guide_fondcarto()`.
 Voir `inst/exemples/exemple.R`, ou après installation :
 `file.edit(system.file("exemples/exemple.R", package = "fondcarto"))`.
 
-## À propos
+## Comment ce package a été fait
 
-`fondcarto` est développé par Thierry Feuillet. Le code, les tests et la
-documentation ont été écrits avec l'aide importante de Claude (Anthropic), un
-assistant d'intelligence artificielle. La conception du package, les choix
-cartographiques et les vérifications sur les données réelles de l'IGN sont de
-l'auteur. Retours et suggestions bienvenus dans les
+`fondcarto` est développé par Thierry Feuillet, avec l'aide importante de
+Claude (Anthropic), un assistant d'intelligence artificielle.
+
+### Ma part
+
+- **L'idée et les choix de fond.** J'ai voulu un package simple, qui produise
+  un fond de carte en une ligne, plus intuitif que les outils existants. J'ai
+  choisi d'interroger directement les services de l'IGN (Géoplateforme) pour
+  que tout le territoire, outre-mer compris, soit couvert sans fichier à
+  télécharger.
+- **La sémiologie des cartes anciennes.** J'ai cherché, choisi et commenté les
+  modèles des styles anciens : cartes de Cassini et d'état-major, cartes
+  murales de Vidal-Lablache et de Kaeppelin, cartes d'école des années 1950,
+  cartes en relief du début du XXe siècle. J'ai fourni les cartes murales qui
+  ont servi à dresser la liste des massifs et des « pays », et choisi les
+  polices, dont l'écriture manuscrite du style Vidal.
+- **Les fonctionnalités.** J'ai imaginé ou demandé, entre autres : les styles
+  anciens et le style aux couleurs vives, le vieillissement du papier et les
+  pliures, les noms des massifs (jusqu'aux massifs intermédiaires comme le
+  Lévézou ou l'Aubrac), des rivières et des mers, les planches de plusieurs
+  cartes et les affiches à encadrer, la tache urbaine de la seule ville
+  centre, l'agglomération et les communes voisines, les raccourcis de couleur
+  (`communes = "darkred"`), le titre dans ou hors du cadre.
+- **La conception.** J'ai décidé des fonctions et de leurs noms (`get_carto()`,
+  `plot_carto()`), du regroupement des arguments par élément de la carte, des
+  valeurs par défaut, et de messages d'erreur explicites.
+- **L'expertise d'utilisateur.** J'ai testé chaque version sur les vraies
+  données de l'IGN, sous Linux et sous Windows, et avec mes étudiants. J'ai
+  relevé les défauts carte par carte (noms mal placés, rivières coupées,
+  polices, halos, lenteurs, plantages) et validé chaque correction.
+- **La documentation.** J'ai voulu une vignette riche en exemples, des cartes
+  thématiques sur des départements entiers.
+
+### La part de Claude
+
+Claude a écrit le code, les tests et la documentation à partir de mes
+demandes et de mes retours. Il a proposé des solutions techniques, que j'ai
+retenues ou écartées. Chaque version a été vérifiée par Claude sur des cartes
+de référence avant de m'être livrée, puis par moi.
+
+### Le coût en eau et en énergie
+
+Utiliser une IA consomme de l'électricité, et de l'eau pour refroidir les
+centres de données et produire cette électricité. Anthropic publie aujourd'hui
+peu de données sur ce point. J'ai donc fait une estimation à partir des
+chiffres publiés par d'autres :
+
+- une requête courte à une IA récente demande environ 0,3 Wh (Epoch AI, 2025 ;
+  Google indique 0,24 Wh et 0,26 mL d'eau par requête Gemini, en ne comptant
+  que l'eau des centres de données) ;
+- une requête qui relit un long contexte, comme le code d'un package, demande
+  bien plus : de 2,5 Wh pour 10 000 tokens (unités de texte) à près de 40 Wh pour 100 000
+  (Epoch AI, 2025) ;
+- l'eau consommée, production d'électricité comprise, est de l'ordre de 1,5 à
+  3,7 litres par kWh selon le lieu (Li et al., 2025) ; Mistral AI, seul acteur
+  à publier une analyse de cycle de vie complète, l'évalue à 45 mL pour une
+  réponse d'une page.
+
+Ce package a demandé quelques milliers d'échanges avec Claude, sur un long
+contexte. J'en déduis de l'ordre de
+**40 kWh et 100 litres d'eau**, avec une fourchette large, de 10 à 700 litres,
+faute de données précises. C'est l'équivalent d'un bain, ou de quelques
+douches.
+
+Sources :
+[Epoch AI (2025)](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use) ·
+[Google (2025)](https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference) ·
+[Li et al., *Making AI Less "Thirsty"*](https://arxiv.org/abs/2304.03271) ·
+[Mistral AI, via The Register (2025)](https://www.theregister.com/2025/07/24/mistral_environmental_report_ai_cost/) ·
+[AI Water Transparency Report (2026)](https://ai-water-transparency.pages.dev/data)
+
+Retours et suggestions bienvenus dans les
 [issues](https://github.com/tfeuillet/fondcarto/issues).

@@ -11,13 +11,13 @@ carte_rapide(zone, ..., style = "couleur")
 
 \item{...}{Arguments passés à \code{\link[=get_carto]{get_carto()}} (\code{communes}, \code{eau}…).}
 
-\item{style}{Style passé à \code{\link[=plot_fond]{plot_fond()}}.}
+\item{style}{Style passé à \code{\link[=plot_carto]{plot_carto()}}.}
 }
 \value{
 Un objet \code{ggplot}.
 }
 \description{
-Raccourci pour \code{plot_fond(get_carto(zone, ...), style = style)}.
+Raccourci pour \code{plot_carto(get_carto(zone, ...), style = style)}.
 }
 \examples{
 \dontrun{

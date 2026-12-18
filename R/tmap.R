@@ -1,13 +1,13 @@
 #' Relief ombré en image RGB
 #'
-#' Le relief de [plot_fond()] (teintes d'altitude et ombrage) sous forme de
+#' Le relief de [plot_carto()] (teintes d'altitude et ombrage) sous forme de
 #' raster à trois bandes rouge, vert, bleu (0 à 255), en Lambert-93. Utile
 #' pour d'autres outils : `terra::plotRGB()`, `tmap::tm_rgb()`, `mapsf`,
-#' `leaflet`... C'est le fond qu'utilise [tm_fond()].
+#' `leaflet`... C'est le fond qu'utilise [tm_carto()].
 #'
 #' @param fond Résultat de [get_carto()] (avec `mnt = TRUE`), ou un MNT
 #'   (`SpatRaster`).
-#' @param style,transparence,exag Comme dans [plot_fond()].
+#' @param style,transparence,exag Comme dans [plot_carto()].
 #' @return Un `SpatRaster` à trois bandes (`rouge`, `vert`, `bleu`).
 #' @examples
 #' \dontrun{
@@ -32,19 +32,19 @@ relief_rgb <- function(fond, style = "couleur", transparence = NULL, exag = "aut
 
 #' Le fond de carte en tmap (statique ou interactif)
 #'
-#' Même fond que [plot_fond()], mais sous forme d'objet **tmap** (version 4) :
+#' Même fond que [plot_carto()], mais sous forme d'objet **tmap** (version 4) :
 #' on y ajoute ses couches avec `+ tm_shape(...)`, et `tmap_mode("view")`
 #' donne une carte interactive (zoom, fonds OpenStreetMap, clic sur les
 #' objets).
 #'
 #' @param fond Résultat de [get_carto()].
-#' @param style,masque,transparence,exag Comme dans [plot_fond()].
+#' @param style,masque,transparence,exag Comme dans [plot_carto()].
 #' @param contour Contour de la zone (`TRUE`/`FALSE`), ou sa couleur.
 #' @param villes,sommets Étiqueter les villes et les sommets s'ils ont été
 #'   téléchargés.
 #' @param legende Légende des couches (cours d'eau, villes, sommets...).
 #' @param echelle,nord Barre d'échelle et flèche du nord. La flèche n'est
-#'   ajoutée qu'en mode `"plot"` : appelez `tmap_mode()` avant `tm_fond()`.
+#'   ajoutée qu'en mode `"plot"` : appelez `tmap_mode()` avant `tm_carto()`.
 #' @param titre `TRUE` pour le nom de la zone, ou un texte.
 #' @param source Mention des sources IGN en bas à droite (`TRUE` par défaut,
 #'   ou un texte). Voir [sources_ign()].
@@ -56,14 +56,14 @@ relief_rgb <- function(fond, style = "couleur", transparence = NULL, exag = "aut
 #' \dontrun{
 #' library(tmap)
 #' fond <- get_carto(pnr("Chartreuse"), villes = TRUE, sommets = 5)
-#' tm_fond(fond) +
+#' tm_carto(fond) +
 #'   tm_shape(mes_sites) + tm_dots(fill = "type", size = 0.5)
 #'
 #' tmap_mode("view")          # la même carte, interactive
-#' tm_fond(fond, style = "publi")
+#' tm_carto(fond, style = "publi")
 #' }
 #' @export
-tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
+tm_carto <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
                     masque = c("voile", "blanc", "aucun"), transparence = NULL,
                     exag = "auto", contour = TRUE, villes = TRUE, sommets = TRUE,
                     legende = TRUE, echelle = TRUE, nord = TRUE, titre = NULL,
@@ -71,10 +71,10 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
   if (is.null(px_max)) px_max <- if (identical(tryCatch(suppressMessages(
     as.character(tmap::tmap_mode())[1]), error = function(e) "plot"), "view")) 800 else 1200
   if (!requireNamespace("tmap", quietly = TRUE))
-    stop("tm_fond() demande le package tmap (version 4) : install.packages(\"tmap\").",
+    stop("tm_carto() demande le package tmap (version 4) : install.packages(\"tmap\").",
          call. = FALSE)
   if (utils::packageVersion("tmap") < "4.0")
-    stop("tm_fond() demande tmap 4 ou plus r\u00e9cent (vous avez la ",
+    stop("tm_carto() demande tmap 4 ou plus r\u00e9cent (vous avez la ",
          utils::packageVersion("tmap"), ").", call. = FALSE)
   if (!inherits(fond, "fondcarto"))
     stop("fond doit venir de get_carto().", call. = FALSE)
@@ -229,3 +229,8 @@ tm_fond <- function(fond, style = c("couleur", "publi", "sobre", "relief"),
   if (is.character(titre)) carte <- carte + tmap::tm_title(titre)
   carte
 }
+
+#' @rdname tm_carto
+#' @details `tm_fond()` est l'ancien nom de `tm_carto()`, toujours accepté.
+#' @export
+tm_fond <- function(...) tm_carto(...)

@@ -350,3 +350,10 @@ do.call(planche, c(unname(cartes),
 
 la <- get_carto("loire atlantique", villes = c("prefectures","clisson"), routes = T, voies_ferrees = T)
 plot_fond(la, style = "vidal")
+
+plot_carto(la, style = "vif", 
+           noms = c("massifs","villes","rivieres"), 
+           graticule = "grey20", 
+           villes = list(taille=3, couleur="grey10"))
+
+

@@ -8,7 +8,7 @@
 \description{
 Trois étapes : choisir un territoire (\code{\link[=dep]{dep()}}, \code{\link[=commune]{commune()}}, \code{\link[=region]{region()}},
 \code{\link[=pnr]{pnr()}}, \code{\link[=bbox]{bbox()}}), télécharger les couches avec \code{\link[=get_carto]{get_carto()}}, les
-dessiner avec \code{\link[=plot_fond]{plot_fond()}}. Données : Géoplateforme IGN (data.geopf.fr).
+dessiner avec \code{\link[=plot_carto]{plot_carto()}}. Données : Géoplateforme IGN (data.geopf.fr).
 }
 \author{
 \strong{Maintainer}: Thierry A_COMPLETER \email{a.completer@example.org}

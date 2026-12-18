@@ -1,6 +1,6 @@
 #' Assembler une ou plusieurs cartes sur une planche (A4 à A0, sur mesure)
 #'
-#' Réunit plusieurs cartes de [plot_fond()] sur une même feuille, en grille,
+#' Réunit plusieurs cartes de [plot_carto()] sur une même feuille, en grille,
 #' toutes de la même taille et bien alignées : chaque carte est recadrée
 #' autour de son centre aux proportions de sa case, puis redessinée (relief
 #' compris) à la résolution de la feuille. Les cartes sont posées dans
@@ -8,7 +8,7 @@
 #' la première carte (bleu nuit pour `"nuit"`, papier vieilli pour les
 #' styles anciens).
 #'
-#' @param ... Les cartes (résultats de [plot_fond()]), dans l'ordre de
+#' @param ... Les cartes (résultats de [plot_carto()]), dans l'ordre de
 #'   lecture, ou une seule liste de cartes.
 #' @param fichier Fichier à écrire : `.png`, `.jpg`, `.tiff` ou `.pdf`.
 #' @param format `"A4"`, `"A3"` (par défaut), `"A2"`, `"A1"`, `"A0"`, ou un
@@ -24,8 +24,8 @@
 #' @return Le chemin du fichier, invisiblement.
 #' @examples
 #' \dontrun{
-#' n <- plot_fond(get_carto("Nantes"), style = "nuit", titre = "Nantes")
-#' r <- plot_fond(get_carto("Rodez"), style = "nuit", titre = "Rodez")
+#' n <- plot_carto(get_carto("Nantes"), style = "nuit", titre = "Nantes")
+#' r <- plot_carto(get_carto("Rodez"), style = "nuit", titre = "Rodez")
 #' planche(n, r, fichier = "planche.png", format = "A4", orientation = "paysage")
 #' }
 #' @export
@@ -36,7 +36,7 @@ planche <- function(..., fichier = "planche.png", format = "A3",
   cartes <- list(...)
   if (length(cartes) == 1 && !inherits(cartes[[1]], "ggplot")) cartes <- cartes[[1]]
   if (!length(cartes) || !all(vapply(cartes, inherits, TRUE, "ggplot")))
-    stop("planche() attend des cartes faites par plot_fond().", call. = FALSE)
+    stop("planche() attend des cartes faites par plot_carto().", call. = FALSE)
   if (!requireNamespace("ragg", quietly = TRUE))
     stop("planche() demande le package ragg : install.packages(\"ragg\").", call. = FALSE)
   orientation <- match.arg(orientation)
@@ -95,7 +95,7 @@ planche <- function(..., fichier = "planche.png", format = "A3",
         (if (a_source) 0.75 else 0)
       appel$fond <- recadrer_fond(appel$fond, h_carte / (l16 - 0.5))
       appel$px_max <- max(appel$px_max %||% 1500, min(4000, round(px_case * 1.1)))
-      p2 <- tryCatch(suppressMessages(do.call(plot_fond, appel)), error = function(e) {
+      p2 <- tryCatch(suppressMessages(do.call(dessiner_fond, appel)), error = function(e) {
         warning("Carte ", i, " : recadrage impossible (", conditionMessage(e),
                 "), carte gardée telle quelle.", call. = FALSE)
         NULL

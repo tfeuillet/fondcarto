@@ -20,7 +20,7 @@ Un \code{SpatRaster} de valeurs entre 0 (ombre) et 1 (lumière).
 }
 \description{
 Calcule l'ombrage multidirectionnel (moyenne de 4 éclairages, du sud-ouest
-au nord) utilisé par \code{\link[=plot_fond]{plot_fond()}}. Utile pour faire son propre rendu avec
+au nord) utilisé par \code{\link[=plot_carto]{plot_carto()}}. Utile pour faire son propre rendu avec
 tmap, mapsf ou terra : voir la vignette.
 }
 \examples{

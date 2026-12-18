@@ -10,16 +10,16 @@ relief_rgb(fond, style = "couleur", transparence = NULL, exag = "auto")
 \item{fond}{Résultat de \code{\link[=get_carto]{get_carto()}} (avec \code{mnt = TRUE}), ou un MNT
 (\code{SpatRaster}).}
 
-\item{style, transparence, exag}{Comme dans \code{\link[=plot_fond]{plot_fond()}}.}
+\item{style, transparence, exag}{Comme dans \code{\link[=plot_carto]{plot_carto()}}.}
 }
 \value{
 Un \code{SpatRaster} à trois bandes (\code{rouge}, \code{vert}, \code{bleu}).
 }
 \description{
-Le relief de \code{\link[=plot_fond]{plot_fond()}} (teintes d'altitude et ombrage) sous forme de
+Le relief de \code{\link[=plot_carto]{plot_carto()}} (teintes d'altitude et ombrage) sous forme de
 raster à trois bandes rouge, vert, bleu (0 à 255), en Lambert-93. Utile
 pour d'autres outils : \code{terra::plotRGB()}, \code{tmap::tm_rgb()}, \code{mapsf},
-\code{leaflet}... C'est le fond qu'utilise \code{\link[=tm_fond]{tm_fond()}}.
+\code{leaflet}... C'est le fond qu'utilise \code{\link[=tm_carto]{tm_carto()}}.
 }
 \examples{
 \dontrun{

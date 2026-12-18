@@ -15,7 +15,7 @@ exporter_carte(
 )
 }
 \arguments{
-\item{carte}{Une carte renvoyée par \code{\link[=plot_fond]{plot_fond()}}.}
+\item{carte}{Une carte renvoyée par \code{\link[=plot_carto]{plot_carto()}}.}
 
 \item{fichier}{Un nom de fichier (\code{"carte.pdf"}), ou seulement un format
 (\code{"png"}) : le fichier s'appelle alors \verb{carte_<zone>.png}.}
@@ -44,13 +44,13 @@ haute), \code{"paysage"} ou \code{"portrait"}.}
 Invisiblement, le chemin du fichier.
 }
 \description{
-Enregistre une carte faite avec \code{\link[=plot_fond]{plot_fond()}} (éventuellement complétée de
+Enregistre une carte faite avec \code{\link[=plot_carto]{plot_carto()}} (éventuellement complétée de
 vos couches) en PNG, PDF, SVG, JPG ou TIFF, avec une hauteur calculée
 d'après les proportions de la carte : pas de bandes blanches.
 }
 \examples{
 \dontrun{
-carte <- plot_fond(fond) + ggplot2::geom_sf(data = mes_points)
+carte <- plot_carto(fond) + ggplot2::geom_sf(data = mes_points)
 exporter_carte(carte, "png")
 exporter_carte(carte, "figures/carte.pdf", largeur_cm = 12)
 exporter_carte(carte, "figures/png")   # nom automatique dans figures/

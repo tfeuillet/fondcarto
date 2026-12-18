@@ -14,7 +14,7 @@ Invisiblement, \code{TRUE} si les polices sont utilisables.
 }
 \description{
 Télécharge (une fois, dans le cache) les polices libres (licence OFL,
-Google Fonts) des styles de \code{\link[=plot_fond]{plot_fond()}} et les déclare pour la session :
+Google Fonts) des styles de \code{\link[=plot_carto]{plot_carto()}} et les déclare pour la session :
 Fira Sans (\code{"couleur"}, \code{"relief"}), Alegreya Sans (\code{"publi"}), PT Sans
 (\code{"sobre"}), Fira Sans Condensed (\code{"suisse"}), Old Standard TT (\code{"ecole"}),
 Crimson Text (\code{"panorama"}), Patrick Hand (\code{"vidal"}) et IM FELL English

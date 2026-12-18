@@ -104,7 +104,7 @@ ou \code{"prefectures"} (préfecture et sous-préfectures de la zone,
 préfectures seules au-delà de 6 départements ; aussi possible dans
 \code{ajouter_villes}).
 Un point est placé au chef-lieu de chaque commune ; préfectures et
-sous-préfectures ont leur propre symbole (dessinés par \code{\link[=plot_fond]{plot_fond()}}).}
+sous-préfectures ont leur propre symbole (dessinés par \code{\link[=plot_carto]{plot_carto()}}).}
 
 \item{ajouter_villes}{Communes à étiqueter en plus des plus peuplées
 (noms ou codes INSEE) : \verb{villes = 5, ajouter_villes = "Honfleur"}.}
@@ -130,7 +130,7 @@ Un objet \code{fondcarto} : une liste avec \code{zone} (sf), \code{emprise}
 \code{eau_surfaces}, \code{glaciers}, \code{urbain}, \code{routes}, \code{voies_ferrees},
 \code{departements}, \code{villes} (sf ou \code{NULL}). Tout est en
 Lambert-93 (EPSG:2154) en métropole, en UTM local outre-mer
-(EPSG:2975 La Réunion, 5490 Antilles, 2972 Guyane, 4471 Mayotte). À dessiner avec \code{\link[=plot_fond]{plot_fond()}}.
+(EPSG:2975 La Réunion, 5490 Antilles, 2972 Guyane, 4471 Mayotte). À dessiner avec \code{\link[=plot_carto]{plot_carto()}}.
 }
 \description{
 La fonction centrale du package : à partir d'un territoire, elle récupère
@@ -141,6 +141,6 @@ cache : la deuxième fois, c'est instantané.
 \examples{
 \dontrun{
 fond <- get_carto("Loire-Atlantique", communes = TRUE)
-plot_fond(fond)
+plot_carto(fond)
 }
 }

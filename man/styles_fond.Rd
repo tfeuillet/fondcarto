@@ -10,7 +10,7 @@ styles_fond()
 Les noms des styles.
 }
 \description{
-Douze styles, détaillés dans l'aide de \code{\link[=plot_fond]{plot_fond()}} (argument \code{style}) :
+Douze styles, détaillés dans l'aide de \code{\link[=plot_carto]{plot_carto()}} (argument \code{style}) :
 }
 \details{
 \tabular{ll}{

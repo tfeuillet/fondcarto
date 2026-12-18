@@ -14,7 +14,7 @@ palette_altitude <- function(n = 100, style = "couleur") {
 
 #' Styles disponibles
 #'
-#' Douze styles, détaillés dans l'aide de [plot_fond()] (argument `style`) :
+#' Douze styles, détaillés dans l'aide de [plot_carto()] (argument `style`) :
 #'
 #' | Famille | Styles |
 #' |---|---|
@@ -223,7 +223,7 @@ grain_papier <- function(nr, nc, force) {
 #' Ombrage du relief
 #'
 #' Calcule l'ombrage multidirectionnel (moyenne de 4 éclairages, du sud-ouest
-#' au nord) utilisé par [plot_fond()]. Utile pour faire son propre rendu avec
+#' au nord) utilisé par [plot_carto()]. Utile pour faire son propre rendu avec
 #' tmap, mapsf ou terra : voir la vignette.
 #'
 #' @param mnt Un MNT (`SpatRaster`), par exemple `fond$mnt`.
@@ -627,7 +627,11 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'
 #' Transforme le résultat de [get_carto()] en carte `ggplot2`, à
 #' laquelle on peut ajouter ses propres couches :
-#' `plot_fond(fond) + geom_sf(data = mes_points)`.
+#' `plot_carto(fond) + geom_sf(data = mes_points)`.
+#'
+#' Chaque élément de la carte a un seul argument, qui accepte `TRUE`/`FALSE`
+#' (l'afficher ou non), souvent une couleur, ou une `list()` de réglages :
+#' `titre = list("L'Aveyron", taille = 1.5, pos = "dedans")`.
 #'
 #' @param fond Un objet renvoyé par [get_carto()].
 #' @param style Nom du style (liste : [styles_fond()]).
@@ -657,134 +661,227 @@ legende_grob <- function(items, alt = NULL, taille = 7, pos = "bas-droite", f = 
 #'     capitales, villes en points noirs.
 #'   - `"etat_major"` : XIXe siècle, hachures noires, bois verts, bâti rose,
 #'     routes en deux traits noirs parallèles, noms noirs et gras.
-#' @param transparence Éclaircit tout le fond (0 = couleurs pleines, 0.6 =
-#'   très pâle). Par défaut, celle du style.
-#' @param masque Hors de la zone : `"voile"` (légèrement blanchi),
-#'   `"blanc"` (rien n'est dessiné hors de la zone) ou `"aucun"`.
-#' @param contour Dessiner le contour de la zone (`TRUE`/`FALSE`), ou sa
-#'   couleur : `contour = "red"`.
-#' @param communes Limites communales (si `get_carto(communes = TRUE)`) :
-#'   `TRUE` (par défaut), `FALSE` pour les cacher, ou leur couleur :
-#'   `communes = "darkred"`. Épaisseur : `couleurs = list(ep_communes = 2)`.
-#' @param echelle Barre d'échelle : `TRUE` (longueur ronde choisie selon la
-#'   carte), `FALSE`, ou une longueur en km (`echelle = 10`).
-#' @param taille_echelle Agrandit (> 1) ou réduit (< 1) toute la barre
-#'   d'échelle (longueur, épaisseur, texte, cartouche) en gardant ses
-#'   proportions. La longueur reste un nombre rond de km : elle suit donc
-#'   `taille_echelle` au plus près. Avec `echelle = 10`, la longueur est
-#'   imposée et seul le reste change de taille.
-#' @param nord Flèche du nord.
-#' @param cadre Cadre gradué autour de la carte : bande de segments
-#'   alternés noirs et blancs, un segment par intervalle rond de longitude
-#'   ou de latitude (degrés ou minutes, selon l'étendue). Par défaut
-#'   (`NULL`), celui du style : oui pour `"ecole"`, `"panorama"` et
-#'   `"vidal"`. L'échelle et la flèche du nord suivent aussi le style :
-#'   barre divisée en blocs (école, vidal), ligne graduée (cassini,
-#'   panorama), rose des vents (cassini, panorama), flèche fine (école,
-#'   vidal).
-#' @param graticule Parallèles et méridiens en traits fins (degrés ou
-#'   fractions de degré ronds). Par défaut (`NULL`), celui du style : oui
-#'   pour `"vidal"`, en bleu fin. Une couleur l'active dans cette couleur :
-#'   `graticule = "grey30"`.
-#' @param noms_massifs Écrire le nom des grands ensembles du relief et
-#'   des « pays », comme les cartes murales de Vidal-Lablache : « Bassin de
-#'   Paris », « Massif Central », « Alpes » sur la France ; « Beauce »,
-#'   « Morvan », « Cévennes » sur une région ; « Pays d'Auge », « Bessin »
-#'   sur un département, avec les massifs intermédiaires (« Lévézou »,
-#'   « Aubrac », « Ségala », « Aravis »…). Le choix suit l'échelle de la
-#'   carte. Utilisable dans tous les styles ; `NULL` : selon le style (oui
-#'   pour `"vidal"` et `"ecole"`).
-#' @param noms_rivieres Écrire le nom des principaux cours d'eau, en
-#'   capitales espacées qui suivent le cours (« LOIRE », « TARN »), écartés
-#'   des villes, des massifs et de la légende. `NULL` : selon le style (oui
-#'   pour `"vidal"`, en noir ; en bleu rivière dans les autres styles).
-#' @param mers Écrire le nom des mers et golfes (« MANCHE », « Baie de
-#'   Seine »…) au large, là où la carte montre la mer. Par défaut (`NULL`),
-#'   selon le style : oui pour `"vidal"` et `"ecole"`.
-#' @param fond_echelle Cartouche blanc sous la barre d'échelle, pour la
-#'   rendre lisible sur le relief.
-#' @param legende Légende dans la carte (couches présentes et altitudes).
-#' @param taille_legende Agrandit (> 1) ou réduit (< 1) toute la légende,
-#'   texte, symboles et marges ensemble, sans changer ses proportions.
-#'   Dessinée à part, elle ne gêne pas les légendes de vos propres couches.
-#' @param taille_titre Agrandit (> 1) ou réduit (< 1) le titre : `1` (par
-#'   défaut) = 12 points, 14 sur les styles anciens ; `1.5` le grossit de
-#'   moitié.
-#' @param police Police de tous les textes, à la place de celle du style :
-#'   une police installée sur l'ordinateur, ou l'une de celles que
-#'   `fondcarto` télécharge (`"Kalam"`, écriture à la main ; `"Cabin Condensed"` ;
-#'   `"Patrick Hand"` ; `"PT Sans Narrow"`, `"IM FELL English"`…).
-#' @param couleur_titre Couleur du titre (par défaut, l'encre du style) :
-#'   `couleur_titre = "#FFC857"`.
-#' @param pos_titre Place du titre : `"dehors"` (par défaut, au-dessus de
-#'   la carte) ou `"dedans"` (dans le cadre, en haut au centre, sur un
-#'   cartouche ; les noms s'en écartent).
-#' @param pos_legende `"auto"` (par défaut : le coin qui cache le moins de
-#'   sommets et de villes), `"bas-droite"`, `"bas-gauche"`, `"haut-droite"`
-#'   ou `"haut-gauche"`.
-#' @param villes Étiqueter les villes choisies par
-#'   `get_carto(villes = TRUE)` (`TRUE`/`FALSE`), ou la couleur de leurs
-#'   noms : `villes = "navy"`. Utilise \pkg{ggrepel} s'il est installé
-#'   (étiquettes qui ne se chevauchent pas).
-#' @param taille_villes Taille du texte des villes (points ggplot2). Par
-#'   défaut 4, un peu plus pour `"vidal"` (4,8) et `"etat_major"` (4,4).
-#' @param sommets Étiqueter les sommets choisis par
-#'   `get_carto(sommets = ...)` (triangle, nom et altitude).
-#' @param exporter Pour enregistrer la carte en même temps : un format
-#'   (`"png"`, `"pdf"`, `"svg"`, `"jpg"`, `"tiff"`), le fichier s'appelant alors
-#'   `carte_<zone>.<format>` dans le dossier de travail, ou un nom de fichier
-#'   (`"figures/calvados.pdf"`). `"gpkg"` exporte les données elles-mêmes
-#'   pour QGIS (voir [exporter_gpkg()]). Plusieurs à la fois :
-#'   `c("png", "gpkg")`. Pour exporter après avoir ajouté vos couches,
-#'   utilisez [exporter_carte()].
-#' @param largeur_cm,dpi Largeur et résolution de l'export ; la hauteur suit
-#'   les proportions de la carte.
-#' @param titre Titre de la carte (`NULL` ou `FALSE` = aucun, `TRUE` = nom de la zone).
-#' @param exag Exagération verticale de l'ombrage : `"auto"` (plus forte
-#'   pour les reliefs doux) ou un nombre (1 = aucune).
 #' @param couleurs Pour modifier le style choisi : une liste de couleurs qui
 #'   remplacent celles du style, par exemple `list(urbain = "#E8A87C",
 #'   route = "black")`. Éléments : `urbain`, `route`, `riv` (cours d'eau),
 #'   `riv_principal`, `eau` (plans d'eau), `foret`, `courbe`, `commune`,
 #'   `contour` (limite de la zone), `departement`, `rail` (voies ferrées),
-#'   `na` (mer et hors MNT), `pal` (palette
-#'   des altitudes, plusieurs couleurs). Voir [couleurs_style()]. Épaisseur
-#'   des limites communales : `ep_communes` (facteur, 1 par défaut ; `3` =
-#'   trois fois plus épais), par exemple
-#'   `list(commune = "grey20", ep_communes = 2.5)`.
+#'   `na` (mer et hors MNT), `pal` (palette des altitudes, plusieurs
+#'   couleurs). Voir [couleurs_style()].
+#' @param police Police de tous les textes, à la place de celle du style :
+#'   une police installée sur l'ordinateur, ou l'une de celles que
+#'   `fondcarto` télécharge (`"Kalam"`, écriture à la main ;
+#'   `"Cabin Condensed"` ; `"Patrick Hand"` ; `"PT Sans Narrow"`,
+#'   `"IM FELL English"`…).
+#' @param relief Réglages de l'image du relief, en `list()` :
+#'   - `exag` : exagération verticale de l'ombrage, `"auto"` (par défaut,
+#'     plus forte pour les reliefs doux) ou un nombre (1 = aucune) ;
+#'   - `transparence` : éclaircit tout le fond (0 = couleurs pleines,
+#'     0.6 = très pâle ; par défaut, celle du style) ;
+#'   - `px_max` : taille maximale de l'image en pixels sur le plus grand
+#'     côté (1500 par défaut ; `NULL` garde toute la résolution du MNT).
+#'
+#'   Exemple : `relief = list(exag = 2, transparence = 0.3)`.
 #' @param cours_eau Cours d'eau dessinés : `"tous"` (par défaut),
 #'   `"rivieres"` (sans les ruisseaux) ou `"principaux"`. Le style
-#'   `"cassini"` ne garde par défaut que les rivières, comme la carte
-#'   d'origine.
-#' @param source Écrire sous la carte la mention des sources (IGN : RGE
-#'   ALTI, BD TOPO, ADMIN EXPRESS… selon les couches présentes, avec
-#'   l'année), demandée par la licence ouverte Etalab. `TRUE` par défaut ;
-#'   ou un texte de votre choix. Voir [sources_ign()].
-#' @param px_max Taille maximale de l'image du relief, en pixels sur le plus
-#'   grand côté (1500 par défaut : net à l'écran et à l'impression, et
-#'   léger pour RStudio). `NULL` garde toute la résolution du MNT.
-#' @param vieillissement Intensité du vieillissement du papier, appliqué à
-#'   toute la carte (relief, couches, textes et légende) : jaunissement
-#'   irrégulier, taches de rousseur, auréole, encre délavée par endroits,
-#'   et coins usés. `0` = aucun, `1` = fort (réglage du style
-#'   `"cassini"`), 2 = très usé, 3 = au maximum. Par défaut (`NULL`), celui du style : 1 pour
-#'   `"cassini"`, 0,3 (léger) pour `"ecole"` et `"panorama"`, 0 pour les autres
-#'   (dont `"suisse"`).
-#'   Texture calculée (aucune image externe) ; même rendu à chaque appel.
-#' @param pliures Ajouter les traces d'une carte pliée en 3 dans la largeur et
-#'   en 2 dans la hauteur (`FALSE` par défaut). Seulement avec un
-#'   vieillissement supérieur à 0.
+#'   `"cassini"` ne garde par défaut que les rivières. Avec une `list()`,
+#'   `taille_noms` agrandit (> 1) ou réduit (< 1) les noms des cours d'eau :
+#'   `cours_eau = list("tous", taille_noms = 1.3)`.
+#' @param masque Hors de la zone : `"voile"` (légèrement blanchi),
+#'   `"blanc"` (rien n'est dessiné hors de la zone) ou `"aucun"`.
+#' @param contour Dessiner le contour de la zone (`TRUE`/`FALSE`), ou sa
+#'   couleur : `contour = "red"`.
+#' @param communes Limites communales (si `get_carto(communes = TRUE)`) :
+#'   `TRUE` (par défaut), `FALSE`, une couleur (`communes = "darkred"`) ou
+#'   `list(couleur = "darkred", epaisseur = 2)` (épaisseur : facteur, 1 par
+#'   défaut).
+#' @param noms Les noms à écrire, parmi `"villes"`, `"sommets"`, `"mers"`
+#'   (mers et golfes, au large), `"massifs"` (grands ensembles du relief et
+#'   « pays », comme sur les cartes de Vidal-Lablache : « Massif Central »,
+#'   « Lévézou », « Pays d'Auge »…, choisis selon l'échelle) et
+#'   `"rivieres"` (noms des principaux cours d'eau, en capitales espacées le
+#'   long du cours). Par défaut (`NULL`), ceux du style : massifs, mers et
+#'   rivières pour `"vidal"`, massifs et mers pour `"ecole"`. `noms = FALSE`
+#'   n'écrit aucun nom. Exemple : `noms = c("villes", "rivieres")`.
+#' @param villes Réglages des villes choisies par `get_carto(villes = ...)` :
+#'   `TRUE`/`FALSE`, la couleur de leurs noms (`villes = "navy"`), ou
+#'   `list(couleur = "navy", taille = 4.5)` (taille du texte, 4 par
+#'   défaut, 4,8 en `"vidal"`). Utilise \pkg{ggrepel} s'il est installé.
+#' @param sommets Afficher les sommets (`TRUE` par défaut) ou les cacher
+#'   (`FALSE`). Chaque sommet est dessiné par un petit triangle, avec son nom
+#'   et son altitude. Le nombre de sommets se choisit au téléchargement, dans
+#'   [get_carto()] : `get_carto("Isère", sommets = 10)` garde les 10 plus
+#'   hauts (5 par défaut). Ici, on peut seulement les montrer ou non.
+#' @param titre Titre de la carte : un texte, `TRUE` (nom de la zone),
+#'   `NULL`/`FALSE` (aucun), ou une `list()` :
+#'   `list("L'Aveyron", taille = 1.5, couleur = "grey20", pos = "dedans")`.
+#'   `taille` : 1 = 12 points (14 sur les styles anciens) ; `pos` :
+#'   `"dehors"` (par défaut, au-dessus de la carte) ou `"dedans"` (dans le
+#'   cadre, sur un cartouche ; les noms s'en écartent) ; `couleur` : par
+#'   défaut l'encre du style.
+#' @param legende Légende (couches présentes et altitudes) : `TRUE`/`FALSE`,
+#'   ou `list(pos = "haut-gauche", taille = 0.9)`. `pos` : `"auto"` (le coin
+#'   qui cache le moins de sommets et de villes), `"bas-droite"`,
+#'   `"bas-gauche"`, `"haut-droite"` ou `"haut-gauche"` ; `taille` agrandit
+#'   (> 1) ou réduit (< 1) toute la légende.
+#' @param echelle Barre d'échelle : `TRUE` (longueur ronde choisie selon la
+#'   carte), `FALSE`, une longueur en km (`echelle = 10`), ou
+#'   `list(km = 10, taille = 1.2, fond = FALSE)` (`taille` agrandit toute
+#'   la barre ; `fond` : cartouche blanc dessous, `TRUE` par défaut).
+#' @param nord Flèche du nord.
+#' @param cadre Cadre gradué autour de la carte (bande de segments noirs et
+#'   blancs aux degrés ou minutes ronds). Par défaut (`NULL`), celui du
+#'   style : oui pour `"ecole"`, `"panorama"` et `"vidal"`.
+#' @param graticule Parallèles et méridiens en traits fins. Par défaut
+#'   (`NULL`), celui du style (oui pour `"vidal"`). Une couleur l'active
+#'   dans cette couleur : `graticule = "grey30"`.
+#' @param source Mention des sources sous la carte (IGN : RGE ALTI, BD
+#'   TOPO…, demandée par la licence ouverte Etalab) : `TRUE` par défaut,
+#'   `FALSE`, ou un texte de votre choix. Voir [sources_ign()].
+#' @param vieillissement Papier vieilli sur toute la carte : un nombre de 0
+#'   (aucun) à 3 (au maximum ; 1 = réglage du style `"cassini"`), ou
+#'   `list(1, pliures = TRUE)` pour ajouter les traces d'une carte pliée.
+#'   Par défaut (`NULL`), celui du style.
+#' @param exporter Pour enregistrer la carte en même temps : un format
+#'   (`"png"`, `"pdf"`, `"svg"`, `"jpg"`, `"tiff"`), un nom de fichier
+#'   (`"figures/calvados.pdf"`), `"gpkg"` (les données pour QGIS, voir
+#'   [exporter_gpkg()]), plusieurs à la fois (`c("png", "gpkg")`), ou
+#'   `list("carte.jpg", largeur_cm = 30, dpi = 300)` (16 cm et 300 dpi par
+#'   défaut). Après avoir ajouté vos couches : [exporter_carte()].
+#' @param ... Anciens noms d'arguments, toujours acceptés : `exag`,
+#'   `transparence`, `px_max`, `taille_villes`, `mers`, `noms_massifs`,
+#'   `noms_rivieres`, `taille_titre`, `pos_titre`, `couleur_titre`,
+#'   `taille_legende`, `pos_legende`, `taille_echelle`, `fond_echelle`,
+#'   `pliures`, `largeur_cm`, `dpi`, `taille_rivieres`.
 #' @return Un objet `ggplot`, en Lambert-93.
 #' @examples
 #' \dontrun{
-#' fond <- get_carto(pnr("Chartreuse"), urbain = TRUE)
-#' plot_fond(fond, style = "publi")
-#' plot_fond(fond, couleurs = list(urbain = "#D98C6A"), cours_eau = "principaux")
-#' ggplot2::ggsave("carte.png", plot_fond(fond), width = 16, height = 16,
-#'                 units = "cm", dpi = 300)
+#' fond <- get_carto("Aveyron", villes = "prefectures")
+#' plot_carto(fond, style = "vidal", titre = "L'Aveyron")
+#' plot_carto(fond, style = "vidal",
+#'           titre   = list("L'Aveyron", taille = 1.5, pos = "dedans"),
+#'           legende = list(pos = "haut-gauche"),
+#'           echelle = list(taille = 1.2),
+#'           noms    = c("villes", "rivieres"),
+#'           exporter = list("aveyron.jpg", largeur_cm = 30))
+#' plot_carto(fond, couleurs = list(urbain = "#D98C6A"), cours_eau = "principaux")
 #' }
 #' @export
-plot_fond <- function(fond, style = "couleur",
+plot_carto <- function(fond, style = "couleur", couleurs = NULL, police = NULL,
+                      relief = NULL, cours_eau = c("tous", "rivieres", "principaux"),
+                      masque = c("voile", "blanc", "aucun"), contour = TRUE,
+                      communes = TRUE, noms = NULL, villes = TRUE, sommets = TRUE,
+                      titre = NULL, legende = TRUE, echelle = TRUE, nord = TRUE,
+                      cadre = NULL, graticule = NULL, source = TRUE,
+                      vieillissement = NULL, exporter = NULL, ...) {
+  anciens <- list(...)
+  connus <- c("exag", "transparence", "px_max", "taille_villes", "mers",
+              "noms_massifs", "noms_rivieres", "taille_titre", "pos_titre",
+              "couleur_titre", "taille_legende", "pos_legende", "taille_echelle",
+              "fond_echelle", "pliures", "largeur_cm", "dpi", "taille_rivieres")
+  if (length(anciens) && (is.null(names(anciens)) || any(!names(anciens) %in% connus)))
+    stop("Argument inconnu : ", paste(setdiff(names(anciens), connus) %||% "sans nom",
+                                      collapse = ", "), call. = FALSE)
+  a <- list(fond = fond, style = style, couleurs = couleurs, police = police,
+            masque = masque, contour = contour, nord = nord, cadre = cadre,
+            graticule = graticule, source = source)
+  # cours_eau = "rivieres" / list("rivieres", taille_noms = 1.3)
+  if (is.list(cours_eau)) {
+    r <- reglages(cours_eau, "cours_eau", c("type", "taille_noms"))
+    a$cours_eau <- r$type; a$taille_rivieres <- r$taille_noms
+  } else if (!missing(cours_eau)) a$cours_eau <- cours_eau
+  # relief = list(exag, transparence, px_max)
+  r <- reglages(relief, "relief", c("exag", "transparence", "px_max"))
+  a[names(r)] <- r
+  # communes = TRUE / "darkred" / list(couleur, epaisseur)
+  if (is.list(communes)) {
+    r <- reglages(communes, "communes", c("couleur", "epaisseur"))
+    if (!is.null(r$epaisseur))
+      a$couleurs <- utils::modifyList(as.list(a$couleurs), list(ep_communes = r$epaisseur))
+    communes <- r$couleur %||% TRUE
+  }
+  a$communes <- communes
+  # villes = TRUE / "navy" / list(couleur, taille)
+  if (is.list(villes)) {
+    r <- reglages(villes, "villes", c("couleur", "taille"))
+    a$taille_villes <- r$taille
+    villes <- r$couleur %||% TRUE
+  }
+  a$villes <- villes; a$sommets <- sommets
+  # noms = c("villes", "sommets", "mers", "massifs", "rivieres")
+  if (!is.null(noms)) {
+    tous <- c("villes", "sommets", "mers", "massifs", "rivieres")
+    if (isFALSE(noms)) noms <- character(0)
+    if (isTRUE(noms)) noms <- tous
+    if (!is.character(noms) || any(!noms %in% tous))
+      stop("noms : choisir parmi ", paste(tous, collapse = ", "), ".", call. = FALSE)
+    if (!"villes" %in% noms) a$villes <- FALSE
+    if (!"sommets" %in% noms) a$sommets <- FALSE
+    a$mers <- "mers" %in% noms
+    a$noms_massifs <- "massifs" %in% noms
+    a$noms_rivieres <- "rivieres" %in% noms
+  }
+  # titre = "texte" / list("texte", taille, couleur, pos)
+  if (is.list(titre)) {
+    r <- reglages(titre, "titre", c("texte", "taille", "couleur", "pos"))
+    a$titre <- r$texte %||% TRUE
+    a$taille_titre <- r$taille; a$couleur_titre <- r$couleur; a$pos_titre <- r$pos
+  } else a$titre <- titre
+  # legende = TRUE / list(pos, taille)
+  if (is.list(legende)) {
+    r <- reglages(legende, "legende", c("afficher", "pos", "taille"))
+    a$legende <- r$afficher %||% TRUE
+    a$pos_legende <- r$pos; a$taille_legende <- r$taille
+  } else a$legende <- legende
+  # echelle = TRUE / 10 / list(km, taille, fond)
+  if (is.list(echelle)) {
+    r <- reglages(echelle, "echelle", c("km", "taille", "fond"))
+    a$echelle <- r$km %||% TRUE
+    a$taille_echelle <- r$taille; a$fond_echelle <- r$fond
+  } else a$echelle <- echelle
+  # vieillissement = 1 / list(1, pliures = TRUE)
+  if (is.list(vieillissement)) {
+    r <- reglages(vieillissement, "vieillissement", c("intensite", "pliures"))
+    a$vieillissement <- r$intensite; a$pliures <- r$pliures
+  } else a$vieillissement <- vieillissement
+  # exporter = "png" / list("carte.jpg", largeur_cm, dpi)
+  if (is.list(exporter)) {
+    r <- reglages(exporter, "exporter", c("fichier", "largeur_cm", "dpi"))
+    a$exporter <- r$fichier; a$largeur_cm <- r$largeur_cm; a$dpi <- r$dpi
+  } else a$exporter <- exporter
+  # les anciens noms passent en dernier : ils gardent la main
+  a[names(anciens)] <- anciens
+  a <- a[!vapply(a, is.null, logical(1)) | names(a) %in% c("titre", "cadre",
+         "graticule", "couleurs", "police", "vieillissement", "exporter")]
+  do.call(dessiner_fond, a)
+}
+
+#' @rdname plot_carto
+#' @details `plot_fond()` est l'ancien nom de `plot_carto()`, toujours accepté.
+#' @export
+plot_fond <- function(...) plot_carto(...)
+
+# Lit une list() de réglages : le premier élément sans nom prend le premier
+# nom possible ; les noms inconnus sont refusés.
+reglages <- function(x, arg, possibles) {
+  if (is.null(x)) return(list())
+  if (!is.list(x)) stop(arg, " : une list() est attendue, par exemple ", arg,
+                        " = list(", possibles[1], " = ...).", call. = FALSE)
+  n <- names(x) %||% rep("", length(x))
+  sans_nom <- which(n == "")
+  if (length(sans_nom) > 1)
+    stop(arg, " : un seul r\u00e9glage sans nom possible.", call. = FALSE)
+  if (length(sans_nom)) n[sans_nom] <- possibles[1]
+  names(x) <- n
+  inconnus <- setdiff(n, possibles)
+  if (length(inconnus))
+    stop(arg, " : r\u00e9glage inconnu (", paste(inconnus, collapse = ", "),
+         "). Possibles : ", paste(possibles, collapse = ", "), ".", call. = FALSE)
+  x
+}
+
+# Moteur de plot_carto(), avec un argument par réglage (anciens noms)
+dessiner_fond <- function(fond, style = "couleur",
                       # rendu du fond
                       couleurs = NULL, transparence = NULL, exag = "auto",
                       cours_eau = c("tous", "rivieres", "principaux"), px_max = 1500,
@@ -793,7 +890,7 @@ plot_fond <- function(fond, style = "couleur",
                       titre = NULL,
                       # noms
                       villes = TRUE, taille_villes = NULL, sommets = TRUE, mers = NULL,
-                      noms_massifs = NULL, noms_rivieres = NULL,
+                      noms_massifs = NULL, noms_rivieres = NULL, taille_rivieres = 1,
                       # habillage
                       legende = TRUE, taille_legende = 1, pos_legende = "auto", taille_titre = 1,
                       pos_titre = c("dehors", "dedans"), couleur_titre = NULL, police = NULL,
@@ -859,6 +956,8 @@ plot_fond <- function(fond, style = "couleur",
   pb <- barre("Pr\u00e9paration de la carte", 6)
   tr <- if (is.null(transparence)) st$transparence else transparence
   bb <- fond$emprise
+  dx_bb <- bb[["xmax"]] - bb[["xmin"]]; dy_bb <- bb[["ymax"]] - bb[["ymin"]]
+  cote_bb <- max(dx_bb, dy_bb)
   zone <- fond$zone
   # avec voisinage : le voile (ou le blanc) commence au-delà des communes
   # voisines, le contour reste celui du territoire choisi
@@ -877,10 +976,16 @@ plot_fond <- function(fond, style = "couleur",
   # lignes fusionnées en un seul objet par classe et allégées (tolérance
   # invisible à l'écran) : ggplot dessine alors un tracé au lieu de milliers
   # de tronçons, beaucoup plus vite (routes, cours d'eau, limites communales)
-  tol <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]]) / 5000
+  tol <- cote_bb / 5000
   fusion <- function(x) {
     if (is.null(x) || nrow(x) == 0) return(x)
     g <- sf::st_geometry(x)
+    # masque = "blanc" : la découpe peut laisser des collections mêlées
+    if (any(sf::st_geometry_type(g) == "GEOMETRYCOLLECTION")) {
+      ty <- if (any(grepl("POLYGON", sf::st_geometry_type(g)))) "POLYGON" else "LINESTRING"
+      g <- suppressWarnings(sf::st_collection_extract(g, ty))
+      if (!length(g)) return(NULL)
+    }
     if (isTRUE(sf::st_dimension(g[1]) == 2)) g <- sf::st_boundary(g)
     g <- suppressWarnings(sf::st_simplify(sf::st_combine(g), dTolerance = tol))
     sf::st_sf(geometry = g)
@@ -888,6 +993,27 @@ plot_fond <- function(fond, style = "couleur",
 
   p <- ggplot2::ggplot()
 
+  # chaque étape lit et complète l'environnement de la carte (p, st, items…)
+  carte <- environment()
+  etape_relief(carte)
+  etape_couches(carte)
+  etape_legende(carte)
+  etape_villes(carte)
+  etape_noms(carte)
+  etape_finition(carte)
+
+  # exporter = "png", "gpkg", c("png", "gpkg"), "figures/carte.pdf"...
+  for (ex in exporter) {
+    if (grepl("gpkg$", ex, ignore.case = TRUE)) {
+      exporter_gpkg(fond, if (tolower(basename(ex)) == "gpkg")
+        (if (dirname(ex) == ".") NULL else paste0(dirname(ex), "/")) else ex, style = style)
+    } else exporter_carte(p, ex, largeur_cm = largeur_cm, dpi = dpi)
+  }
+  p
+}
+
+# Relief : teintes d'altitude, ombrage, hachures, légende des altitudes
+etape_relief <- function(carte) evalq({
   if (!is.null(fond$mnt)) {
     m <- fond$mnt
     # relief ramené à px_max pixels : bien assez à l'écran, et RStudio
@@ -997,8 +1123,10 @@ plot_fond <- function(fond, style = "couleur",
                                   linewidth = 0.34 * k, alpha = le$alpha)
     }
   }
+}, carte)
 
-
+# Couches du fond : forêts, bâti, limites, eau, routes, voies ferrées, graticule, voile, contour
+etape_couches <- function(carte) evalq({
   if (isFALSE(st$forets)) fond$vegetation <- NULL
   if (isFALSE(st$bati)) fond$urbain <- NULL
   if (a_des(fond$vegetation) && isTRUE(st$arbres)) {
@@ -1035,7 +1163,7 @@ plot_fond <- function(fond, style = "couleur",
     # à la Cassini : îlot cerné d'encre, léger lavis rose et pointillé, le
     # relief reste visible dessous
     ub <- dans(fond$urbain)
-    cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+    cote <- cote_bb
     grande <- as.numeric(sf::st_area(ub)) > max(3e5, cote^2 * 2e-4)
     if (any(grande)) {
       # villes : îlot rouge-brun plein, cerné d'encre (Lyon, Rennes… chez Cassini)
@@ -1119,7 +1247,7 @@ plot_fond <- function(fond, style = "couleur",
         surf_coupe <- surf_coupe[!grepl("coulement|canal|estuaire",
                                         surf_coupe$nature, ignore.case = TRUE), ]
       r0 <- hors_plans_eau(r0, surf_coupe,
-                           marge = max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]]) / 250)
+                           marge = cote_bb / 250)
       .memo$riv_cle <- cle_riv; .memo$riv <- r0
       r0
     }
@@ -1179,7 +1307,7 @@ plot_fond <- function(fond, style = "couleur",
   if (a_des(fond$voies_ferrees)) {
     vf <- dans(fond$voies_ferrees)
     tun <- if (is.null(vf$tunnel)) rep(FALSE, nrow(vf)) else vf$tunnel %in% TRUE
-    cote_v <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+    cote_v <- cote_bb
     if (any(tun))
       p <- p + ggplot2::geom_sf(data = fusion(vf[tun, ]), colour = st$rail,
                                 linewidth = 0.25 * k, linetype = "22", alpha = 0.8)
@@ -1243,6 +1371,10 @@ plot_fond <- function(fond, style = "couleur",
     items$zone <- list(type = "ligne", label = zone$nom[1], col = st$contour, lw = 0.6,
                        lty = st$lty_contour)
   }
+}, carte)
+
+# Légende, échelle, flèche du nord et cadre gradué
+etape_legende <- function(carte) evalq({
   if (villes && a_des(fond$villes) && isTRUE(st$pointille)) {
     gr <- grande_ville(fond$villes)
     if (any(gr) && !a_des(fond$urbain))
@@ -1272,12 +1404,13 @@ plot_fond <- function(fond, style = "couleur",
                              "urbain", "routes", "voies_ferrees", "courbes", "communes", "iris",
                              sort(grep("^alt_c", names(items), value = TRUE))),
                            names(items))]
-    lg <- legende_grob(its, alt, pos = "bas-droite", f = taille_legende * 1.03,
+    faire_legende <- function(pos) legende_grob(its, alt, pos = pos, f = taille_legende * 1.03,
                        police = st$police, papier = st$papier, encre = st$encre,
                        ville = st$ville, cadre = st$cadre_legende, titre = st$titre_legende)
+    lg <- faire_legende("bas-droite")
     # emprise approximative de la légende en coordonnées carte, pour une carte
     # de 16 cm de large (largeur d'export par défaut)
-    u <- (bb[["xmax"]] - bb[["xmin"]]) / 453
+    u <- dx_bb / 453
     wl <- (attr(lg, "taille_pt")[1] + 10) * u; hl <- (attr(lg, "taille_pt")[2] + 10) * u
     boite <- function(pos) c(
       if (grepl("droite", pos)) c(bb[["xmax"]] - wl, bb[["xmax"]]) else c(bb[["xmin"]], bb[["xmin"]] + wl),
@@ -1306,17 +1439,14 @@ plot_fond <- function(fond, style = "couleur",
       }, numeric(1))
       pos_legende <- coins[which.min(n_caches)]
     }
-    if (pos_legende != "bas-droite")
-      lg <- legende_grob(its, alt, pos = pos_legende, f = taille_legende * 1.03,
-                         police = st$police, papier = st$papier, encre = st$encre,
-                         ville = st$ville, cadre = st$cadre_legende, titre = st$titre_legende)
+    if (pos_legende != "bas-droite") lg <- faire_legende(pos_legende)
     p <- p + habillage(list(ggplot2::annotation_custom(
       lg, xmin = bb[["xmin"]], xmax = bb[["xmax"]], ymin = bb[["ymin"]], ymax = bb[["ymax"]])))
     zone_legende <- boite(pos_legende)
   }
 
   long_km <- if (is.numeric(echelle)) echelle else
-    longueur_echelle(bb[["xmax"]] - bb[["xmin"]], taille_echelle * 0.8)
+    longueur_echelle(dx_bb, taille_echelle * 0.8)
   echelle <- !isFALSE(echelle) && !identical(echelle, 0)
   echelle_a_droite <- !is.null(zone_legende) && identical(pos_legende, "bas-gauche")
   if (isTRUE(cadre %||% st$cadre))
@@ -1333,20 +1463,23 @@ plot_fond <- function(fond, style = "couleur",
                                     police = st$police, papier = st$papier,
                                     encre = if (isTRUE(st$ancien) || isTRUE(st$sombre))
                                       st$encre else "black"))
+}, carte)
 
+# Villes et sommets : symboles et noms (posés plus loin avec les autres)
+etape_villes <- function(carte) evalq({
   # points hors des cartouches (échelle, légende), pour que leurs étiquettes
   # restent lisibles
   hors_cartouches <- function(v) {
     xy <- sf::st_coordinates(v)
     garde <- rep(TRUE, nrow(v))
     if (echelle) {
-      d <- min(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
+      d <- min(dx_bb, dy_bb)
       L <- long_km * 1000
-      larg_e <- 0.04 * (bb[["xmax"]] - bb[["xmin"]]) + L + 0.12 * d * taille_echelle
+      larg_e <- 0.04 * dx_bb + L + 0.12 * d * taille_echelle
       cote_e <- if (echelle_a_droite) xy[, 1] > bb[["xmax"]] - larg_e else
         xy[, 1] < bb[["xmin"]] + larg_e
       garde <- garde & !(cote_e &
-                         xy[, 2] < bb[["ymin"]] + 0.04 * (bb[["ymax"]] - bb[["ymin"]]) +
+                         xy[, 2] < bb[["ymin"]] + 0.04 * dy_bb +
                            0.12 * d * taille_echelle)
     }
     if (!is.null(zone_legende))
@@ -1385,7 +1518,7 @@ plot_fond <- function(fond, style = "couleur",
         bg.r = st$halo %||% if (isTRUE(st$ancien)) 0.03 else 0.15,
         family = st$police,
         seed = 1, box.padding = 0.3, point.padding = 0.15,
-        max.iter = 1e5, max.time = 3, force = 1, force_pull = 3,
+        max.iter = 1e5, max.time = getOption("fondcarto.repel_temps", 3), force = 1, force_pull = 3,
         # pas de trait de rappel sur les cartes anciennes
         min.segment.length = if (isTRUE(st$ancien)) Inf else 0.3,
         segment.colour = "grey40", segment.size = 0.25, max.overlaps = Inf,
@@ -1438,9 +1571,8 @@ plot_fond <- function(fond, style = "couleur",
       if (any(gr) && !a_des(fond$urbain)) {
         # sans couche urbain : îlot rouge-brun dessiné autour du chef-lieu,
         # d'autant plus grand que la ville est peuplée (préfecture en plus grand)
-        cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
         il <- ilots_villes(vd$X[gr], vd$Y[gr], v$population[gr],
-                           categorie_ville(v$statut, nrow(v))[gr] == "pref", cote,
+                           categorie_ville(v$statut, nrow(v))[gr] == "pref", cote_bb,
                            graine = v$nom[gr])
         p <- p + ggplot2::geom_polygon(data = il, ggplot2::aes(x, y, group = id),
                                        fill = st$ville_rouge, colour = st$encre,
@@ -1453,8 +1585,7 @@ plot_fond <- function(fond, style = "couleur",
       # les noms ne doivent pas tomber sur les villes rouge-brun : points sans
       # texte semés dans ces îlots, que ggrepel contourne
       if (!is.null(rouges) && nrow(rouges) > 0 && requireNamespace("ggrepel", quietly = TRUE)) {
-        cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
-        n_pts <- min(300, max(20, round(sum(as.numeric(sf::st_area(rouges))) / (cote / 120)^2)))
+        n_pts <- min(300, max(20, round(sum(as.numeric(sf::st_area(rouges))) / (cote_bb / 120)^2)))
         pts <- tryCatch(avec_graine(1757, suppressWarnings(sf::st_coordinates(sf::st_sample(
           sf::st_union(sf::st_make_valid(rouges)), n_pts, type = "regular")))),
           error = function(e) NULL)
@@ -1463,14 +1594,13 @@ plot_fond <- function(fond, style = "couleur",
         if (!is.null(pts) && nrow(pts) > 0 && any(gr)) {
           dmin <- apply(pts[, 1:2, drop = FALSE], 1, function(q)
             min(sqrt((vd$X[gr] - q[1])^2 + (vd$Y[gr] - q[2])^2)))
-          pts <- pts[dmin > cote / 25, , drop = FALSE]
+          pts <- pts[dmin > cote_bb / 25, , drop = FALSE]
         }
         if (!is.null(pts) && nrow(pts) > 0)
           fant_rouges <- data.frame(nom = "", X = pts[, 1], Y = pts[, 2], gras = "plain")
       }
       if (any(!gr)) {
-        cote <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
-        ic <- icones_eglise(vd$X[!gr], vd$Y[!gr], cote / 50 * taille_villes / 4)
+        ic <- icones_eglise(vd$X[!gr], vd$Y[!gr], cote_bb / 50 * taille_villes / 4)
         p <- p +
           ggplot2::geom_polygon(data = ic$poly, ggplot2::aes(x, y, group = id),
                                 fill = st$papier, colour = st$encre, linewidth = 0.18,
@@ -1479,7 +1609,7 @@ plot_fond <- function(fond, style = "couleur",
                                 colour = st$encre, linewidth = 0.2, inherit.aes = FALSE)
         # noms des bourgs : ancrés au milieu de l'icône, que ggrepel contourne
         # grâce à des points sans texte posés sur toute sa surface
-        s_ic <- cote / 50 * taille_villes / 4
+        s_ic <- cote_bb / 50 * taille_villes / 4
         b <- vd[!gr, ]
         vd$Y[!gr] <- b$Y + 0.5 * s_ic
         grille <- expand.grid(dx = c(-0.55, -0.2, 0.2, 0.5), dy = c(0.1, 0.5, 0.95))
@@ -1539,20 +1669,24 @@ plot_fond <- function(fond, style = "couleur",
       p <- etiquettes(p, vd, "plain", taille_villes, st$encre, -0.45)
     }
   }
+}, carte)
+
+# Titre, noms des mers, des cours d'eau et des massifs, puis pose de tous les noms
+etape_noms <- function(carte) evalq({
   # titre : au-dessus de la carte (par défaut) ou dans le cadre, en haut,
   # dans un cartouche
   if (isTRUE(titre)) titre <- zone$nom[1]
   if (isFALSE(titre) || (is.character(titre) && !nzchar(titre[1]))) titre <- NULL
   zone_titre <- NULL
   if (!is.null(titre) && pos_titre == "dedans") {
-    u_t <- (bb[["xmax"]] - bb[["xmin"]]) / 160
+    u_t <- dx_bb / 160
     t_mm <- (if (isTRUE(st$ancien)) 14 else 12) * taille_titre / ggplot2::.pt
     lignes_t <- strsplit(titre, "\n", fixed = TRUE)[[1]]
     larg_t <- max(nchar(lignes_t)) * 0.5 * t_mm * u_t
     haut_t <- (0.75 + 1.25 * (length(lignes_t) - 1)) * t_mm * u_t
     pad <- 2.2 * u_t
     xc <- (bb[["xmin"]] + bb[["xmax"]]) / 2
-    yh <- bb[["ymax"]] - 0.022 * (bb[["ymax"]] - bb[["ymin"]])
+    yh <- bb[["ymax"]] - 0.022 * dy_bb
     zone_titre <- c(xc - larg_t / 2 - pad, xc + larg_t / 2 + pad, yh - haut_t - 2 * pad, yh)
     fond_t <- if (isTRUE(st$ancien) || isTRUE(st$sombre)) st$papier else "white"
     p <- p + habillage(list(
@@ -1578,12 +1712,12 @@ plot_fond <- function(fond, style = "couleur",
     titre <- NULL
   }
   if (isTRUE(mers %||% st$noms_mers) && masque != "blanc") {
-    u_mm <- (bb[["xmax"]] - bb[["xmin"]]) / 160
+    u_mm <- dx_bb / 160
     interdits <- list()
     if (!is.null(zone_titre)) interdits$t <- zone_titre
     if (!is.null(zone_legende)) interdits$l <- zone_legende
     if (echelle) {
-      dx_ <- bb[["xmax"]] - bb[["xmin"]]; dy_ <- bb[["ymax"]] - bb[["ymin"]]
+      dx_ <- dx_bb; dy_ <- dy_bb
       d_ <- min(dx_, dy_); te_ <- taille_echelle * 0.8
       interdits$e <- c(bb[["xmin"]], bb[["xmin"]] + 0.06 * dx_ + long_km * 1000 +
                          debord_echelle(long_km, te_, dx_),
@@ -1632,7 +1766,7 @@ plot_fond <- function(fond, style = "couleur",
   noms_fl <- NULL
   if (exists("noms_fl_a_faire", inherits = FALSE) && noms_fl_a_faire) {
     # les noms évitent les villes, les sommets, la légende et l'échelle
-    pas_e <- min(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]]) / 30
+    pas_e <- min(dx_bb, dy_bb) / 30
     grille_e <- function(x1, x2, y1, y2)
       as.matrix(expand.grid(seq(x1, x2, length.out = max(2, ceiling((x2 - x1) / pas_e))),
                             seq(y1, y2, length.out = max(2, ceiling((y2 - y1) / pas_e)))))
@@ -1641,7 +1775,7 @@ plot_fond <- function(fond, style = "couleur",
       error = function(e) NULL)
     # villes et sommets : nuage de points couvrant toutes les places
     # possibles de leur nom autour du point (ggrepel le posera dans l'une)
-    u_e <- (bb[["xmax"]] - bb[["xmin"]]) / 160
+    u_e <- dx_bb / 160
     nuage_noms <- function(g, noms, lignes = 1) {
       xy <- sf::st_coordinates(g)[, 1:2, drop = FALSE]
       if (!nrow(xy)) return(NULL)
@@ -1660,9 +1794,9 @@ plot_fond <- function(fond, style = "couleur",
       ev_noms,
       if (!is.null(zone_legende)) grille_e(zone_legende[1], zone_legende[2],
                                            zone_legende[3], zone_legende[4]),
-      if (echelle) grille_e(bb[["xmin"]], bb[["xmin"]] + 0.08 * (bb[["xmax"]] - bb[["xmin"]]) +
+      if (echelle) grille_e(bb[["xmin"]], bb[["xmin"]] + 0.08 * dx_bb +
                               long_km * 1000, bb[["ymin"]],
-                            bb[["ymin"]] + 0.1 * (bb[["ymax"]] - bb[["ymin"]])))
+                            bb[["ymin"]] + 0.1 * dy_bb))
     # légende, échelle et noms de massifs : poids 100, un nom de fleuve n'y
     # passe jamais dessous
     poids_ev <- c(rep(100, NROW(ev_regions)), rep(6, NROW(ev_noms) - NROW(ev_regions)),
@@ -1677,9 +1811,9 @@ plot_fond <- function(fond, style = "couleur",
     ev <- rbind(ev, ev_lim, ev_riv)
     poids_ev <- c(poids_ev, rep(1, NROW(ev_riv)))
     if (!is.null(ev)) attr(ev, "poids") <- poids_ev
-    cote_f <- max(bb[["xmax"]] - bb[["xmin"]], bb[["ymax"]] - bb[["ymin"]])
-    noms_fl <- noms_fleuves(dans(fond$eau_lignes), 9, cote_f, taille_villes,
-                            (bb[["xmax"]] - bb[["xmin"]]) / 160, bb = bb, eviter = ev)
+    cote_f <- cote_bb
+    noms_fl <- noms_fleuves(dans(fond$eau_lignes), 9, cote_f, taille_villes * taille_rivieres,
+                            dx_bb / 160, bb = bb, eviter = ev)
   }
   if (!is.null(noms_fl) && nrow(noms_fl) > 0) {
     # noms des fleuves en grandes capitales, lettre par lettre le long de
@@ -1692,7 +1826,7 @@ plot_fond <- function(fond, style = "couleur",
     if (requireNamespace("ggrepel", quietly = TRUE))
       lab[[length(lab) + 1]] <- local({
         # trois points par lettre (milieu, haut, bas de la lettre)
-        u_l <- (bb[["xmax"]] - bb[["xmin"]]) / 160 * noms_fl$taille * 0.4
+        u_l <- dx_bb / 160 * noms_fl$taille * 0.4
         a <- noms_fl$angle * pi / 180
         data.frame(nom = "", X = c(noms_fl$X, noms_fl$X - sin(a) * u_l, noms_fl$X + sin(a) * u_l),
                    Y = c(noms_fl$Y, noms_fl$Y + cos(a) * u_l, noms_fl$Y - cos(a) * u_l),
@@ -1703,13 +1837,13 @@ plot_fond <- function(fond, style = "couleur",
   # avant)
   # grands ensembles du relief et pays (Vidal-Lablache), selon l'échelle
   if (isTRUE(noms_massifs %||% st$noms_massifs) && masque != "blanc") {
-    u_mm <- (bb[["xmax"]] - bb[["xmin"]]) / 160
+    u_mm <- dx_bb / 160
     interdits_r <- list()
     if (!is.null(zone_legende)) interdits_r$l <- zone_legende
     if (!is.null(zone_titre)) interdits_r$t <- zone_titre
     # flèche du nord, en haut à droite
-    interdits_r$n <- c(bb[["xmax"]] - 0.1 * (bb[["xmax"]] - bb[["xmin"]]), bb[["xmax"]],
-                       bb[["ymax"]] - 0.14 * (bb[["ymax"]] - bb[["ymin"]]), bb[["ymax"]])
+    interdits_r$n <- c(bb[["xmax"]] - 0.1 * dx_bb, bb[["xmax"]],
+                       bb[["ymax"]] - 0.14 * dy_bb, bb[["ymax"]])
     if (exists("interdits", inherits = FALSE) && !is.null(interdits$e)) interdits_r$e <- interdits$e
     # lettres des noms de rivières, posés avant
     if (!is.null(noms_fl) && nrow(noms_fl) > 0) {
@@ -1766,7 +1900,7 @@ plot_fond <- function(fond, style = "couleur",
     # cartouches (échelle, nord, légende) : des points sans texte posés sur
     # toute leur surface, que ggrepel contourne ; un nom de ville proche du
     # bord n'est plus caché sous l'échelle ou la légende
-    dx <- bb[["xmax"]] - bb[["xmin"]]; dy <- bb[["ymax"]] - bb[["ymin"]]
+    dx <- dx_bb; dy <- dy_bb
     d <- min(dx, dy); pas <- d / 45
     grille_boite <- function(x1, x2, y1, y2) {
       # pourtour seulement (plus le centre) : un nom ne traverse pas ce
@@ -1816,10 +1950,14 @@ plot_fond <- function(fond, style = "couleur",
     p <- poser_etiquettes(p, do.call(rbind, lab))
 
   avancer(pb)
+}, carte)
+
+# Vieillissement, emprise, thème, marquage des couches
+etape_finition <- function(carte) evalq({
   # vieillissement de toute la carte, par-dessus tout le reste
   if ((st$vieillissement %||% 0) > 0) {
-    tx <- texture_vieillissement(as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
-                                              (bb[["xmax"]] - bb[["xmin"]])),
+    tx <- texture_vieillissement(as.numeric(dy_bb /
+                                              dx_bb),
                                  st$vieillissement, if (isTRUE(st$ancien)) st$papier else "#EDE1C4",
                                  pliures = isTRUE(pliures),
                                  # 1000 px suffisent (texture floue) ; plus fin en poster
@@ -1881,8 +2019,8 @@ plot_fond <- function(fond, style = "couleur",
     p <- p + ggplot2::theme(plot.title = ggplot2::element_text(
       size = (if (isTRUE(st$ancien)) 14 else 12) * taille_titre))
   # proportions et nom de la zone, gardés pour exporter_carte()
-  p$fondcarto <- list(ratio = as.numeric((bb[["ymax"]] - bb[["ymin"]]) /
-                                           (bb[["xmax"]] - bb[["xmin"]])),
+  p$fondcarto <- list(ratio = as.numeric(dy_bb /
+                                           dx_bb),
                       nom = zone$nom[1], police = st$police,
                       repli = st$repli %||% if (isTRUE(st$ancien)) "serif" else "",
                       papier = if (isTRUE(st$ancien) || isTRUE(st$sombre)) st$papier else "white",
@@ -1891,20 +2029,12 @@ plot_fond <- function(fond, style = "couleur",
   # reconnaissent (reprises dans un poster redessiné)
   for (l in p$layers) l$fondcarto_fond <- TRUE
   p <- remonter_habillage(p)
-  # exporter = "png", "gpkg", c("png", "gpkg"), "figures/carte.pdf"...
-  for (ex in exporter) {
-    if (grepl("gpkg$", ex, ignore.case = TRUE)) {
-      exporter_gpkg(fond, if (tolower(basename(ex)) == "gpkg")
-        (if (dirname(ex) == ".") NULL else paste0(dirname(ex), "/")) else ex, style = style)
-    } else exporter_carte(p, ex, largeur_cm = largeur_cm, dpi = dpi)
-  }
-  p
-}
+}, carte)
 
 # --- Habillage toujours au-dessus ---------------------------------------------
 # L'échelle, le nord et la légende sont des couches ggplot : une couche ajoutée
 # ensuite (carte choroplèthe…) les recouvrirait. On les marque, et à chaque
-# « + » sur une carte de plot_fond() on les replace à la fin de la pile.
+# « + » sur une carte de plot_carto() on les replace à la fin de la pile.
 habillage <- function(couches) {
   for (l in couches) if (is.environment(l)) l$fondcarto_habillage <- TRUE
   couches
@@ -2118,11 +2248,11 @@ choose_ops_fondcarto <- function(x, y, mx, my, cl, reverse) inherits(x, "fondcar
 
 #' Enregistrer une carte
 #'
-#' Enregistre une carte faite avec [plot_fond()] (éventuellement complétée de
+#' Enregistre une carte faite avec [plot_carto()] (éventuellement complétée de
 #' vos couches) en PNG, PDF, SVG, JPG ou TIFF, avec une hauteur calculée
 #' d'après les proportions de la carte : pas de bandes blanches.
 #'
-#' @param carte Une carte renvoyée par [plot_fond()].
+#' @param carte Une carte renvoyée par [plot_carto()].
 #' @param fichier Un nom de fichier (`"carte.pdf"`), ou seulement un format
 #'   (`"png"`) : le fichier s'appelle alors `carte_<zone>.png`.
 #' @param largeur_cm Largeur en cm. Toute la carte (textes, légende,
@@ -2143,7 +2273,7 @@ choose_ops_fondcarto <- function(x, y, mx, my, cl, reverse) inherits(x, "fondcar
 #' @return Invisiblement, le chemin du fichier.
 #' @examples
 #' \dontrun{
-#' carte <- plot_fond(fond) + ggplot2::geom_sf(data = mes_points)
+#' carte <- plot_carto(fond) + ggplot2::geom_sf(data = mes_points)
 #' exporter_carte(carte, "png")
 #' exporter_carte(carte, "figures/carte.pdf", largeur_cm = 12)
 #' exporter_carte(carte, "figures/png")   # nom automatique dans figures/
@@ -2182,7 +2312,7 @@ exporter_carte <- function(carte, fichier = "png", largeur_cm = 16, hauteur_cm =
     if (px_vise > (info$appel$px_max %||% 1500)) {
       appel <- info$appel
       appel$px_max <- px_vise
-      carte2 <- tryCatch(suppressMessages(do.call(plot_fond, appel)), error = function(e) NULL)
+      carte2 <- tryCatch(suppressMessages(do.call(dessiner_fond, appel)), error = function(e) NULL)
       if (!is.null(carte2)) carte <- ajouter_couches_utilisateur(carte, carte2)
     }
   }
@@ -2227,11 +2357,11 @@ normaliser_fichier <- function(x) {
 
 #' Carte en une ligne
 #'
-#' Raccourci pour `plot_fond(get_carto(zone, ...), style = style)`.
+#' Raccourci pour `plot_carto(get_carto(zone, ...), style = style)`.
 #'
 #' @param zone Le territoire (voir [get_carto()]).
 #' @param ... Arguments passés à [get_carto()] (`communes`, `eau`…).
-#' @param style Style passé à [plot_fond()].
+#' @param style Style passé à [plot_carto()].
 #' @return Un objet `ggplot`.
 #' @examples
 #' \dontrun{
@@ -2239,7 +2369,7 @@ normaliser_fichier <- function(x) {
 #' }
 #' @export
 carte_rapide <- function(zone, ..., style = "couleur") {
-  plot_fond(get_carto(zone, ...), style = style)
+  plot_carto(get_carto(zone, ...), style = style)
 }
 
 utils::globalVariables(c("X", "Y", "nom", "gras"))
@@ -2255,7 +2385,7 @@ utils::globalVariables(c("X", "Y", "nom", "gras"))
 #' @param fond Résultat de [get_carto()].
 #' @param fichier Nom du GeoPackage. Par défaut `fond_<zone>.gpkg` dans le
 #'   dossier de travail ; un dossier seul (`"donnees/"`) garde ce nom.
-#' @param style,exag Pour `_relief.tif`, comme dans [plot_fond()].
+#' @param style,exag Pour `_relief.tif`, comme dans [plot_carto()].
 #' @return Invisiblement, les chemins des fichiers écrits.
 #' @examples
 #' \dontrun{
@@ -2312,7 +2442,7 @@ categorie_ville <- function(statut, n_obj = length(statut)) {
 
 #' Couleurs d'un style
 #'
-#' Les couleurs utilisées par un style de [plot_fond()], à modifier avec son
+#' Les couleurs utilisées par un style de [plot_carto()], à modifier avec son
 #' argument `couleurs`.
 #' @param style Un nom de style (voir [styles_fond()]).
 #' @return Une liste nommée de couleurs.
@@ -2329,7 +2459,7 @@ couleurs_style <- function(style = "couleur") {
 #'
 #' Le texte des sources des données utilisées par un fond, selon ses
 #' couches : « Sources : IGN (RGE ALTI, BD TOPO, ADMIN EXPRESS), 2026 ».
-#' [plot_fond()] et [tm_fond()] l'écrivent sous la carte (`source = TRUE`).
+#' [plot_carto()] et [tm_carto()] l'écrivent sous la carte (`source = TRUE`).
 #' La licence ouverte Etalab 2.0 demande de citer la source.
 #' @param fond Un objet renvoyé par [get_carto()].
 #' @return Un texte.
@@ -2852,7 +2982,7 @@ exporter_poster <- function(carte, fichier, format, orientation = "auto", dpi = 
       }
     }
     appel$px_max <- px_vise
-    carte2 <- tryCatch(suppressMessages(do.call(plot_fond, appel)), error = function(e) NULL)
+    carte2 <- tryCatch(suppressMessages(do.call(dessiner_fond, appel)), error = function(e) NULL)
     if (!is.null(carte2)) carte <- ajouter_couches_utilisateur(carte, carte2)
   }
   # dessin à la taille habituelle (16 cm de large), agrandi d'un seul facteur

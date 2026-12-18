@@ -13,7 +13,7 @@ couleurs_style(style = "couleur")
 Une liste nommée de couleurs.
 }
 \description{
-Les couleurs utilisées par un style de \code{\link[=plot_fond]{plot_fond()}}, à modifier avec son
+Les couleurs utilisées par un style de \code{\link[=plot_carto]{plot_carto()}}, à modifier avec son
 argument \code{couleurs}.
 }
 \examples{

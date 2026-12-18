@@ -12,7 +12,7 @@ exporter_gpkg(fond, fichier = NULL, style = "couleur", exag = "auto")
 \item{fichier}{Nom du GeoPackage. Par défaut \verb{fond_<zone>.gpkg} dans le
 dossier de travail ; un dossier seul (\code{"donnees/"}) garde ce nom.}
 
-\item{style, exag}{Pour \verb{_relief.tif}, comme dans \code{\link[=plot_fond]{plot_fond()}}.}
+\item{style, exag}{Pour \verb{_relief.tif}, comme dans \code{\link[=plot_carto]{plot_carto()}}.}
 }
 \value{
 Invisiblement, les chemins des fichiers écrits.

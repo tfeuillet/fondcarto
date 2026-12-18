@@ -18,7 +18,7 @@ planche(
 )
 }
 \arguments{
-\item{...}{Les cartes (résultats de \code{\link[=plot_fond]{plot_fond()}}), dans l'ordre de
+\item{...}{Les cartes (résultats de \code{\link[=plot_carto]{plot_carto()}}), dans l'ordre de
 lecture, ou une seule liste de cartes.}
 
 \item{fichier}{Fichier à écrire : \code{.png}, \code{.jpg}, \code{.tiff} ou \code{.pdf}.}
@@ -45,7 +45,7 @@ cadre 30 × 40 en portrait, \code{c(40, 30)} en paysage.}
 Le chemin du fichier, invisiblement.
 }
 \description{
-Réunit plusieurs cartes de \code{\link[=plot_fond]{plot_fond()}} sur une même feuille, en grille,
+Réunit plusieurs cartes de \code{\link[=plot_carto]{plot_carto()}} sur une même feuille, en grille,
 toutes de la même taille et bien alignées : chaque carte est recadrée
 autour de son centre aux proportions de sa case, puis redessinée (relief
 compris) à la résolution de la feuille. Les cartes sont posées dans
@@ -55,8 +55,8 @@ styles anciens).
 }
 \examples{
 \dontrun{
-n <- plot_fond(get_carto("Nantes"), style = "nuit", titre = "Nantes")
-r <- plot_fond(get_carto("Rodez"), style = "nuit", titre = "Rodez")
+n <- plot_carto(get_carto("Nantes"), style = "nuit", titre = "Nantes")
+r <- plot_carto(get_carto("Rodez"), style = "nuit", titre = "Rodez")
 planche(n, r, fichier = "planche.png", format = "A4", orientation = "paysage")
 }
 }

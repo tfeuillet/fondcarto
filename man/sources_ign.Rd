@@ -15,7 +15,7 @@ Un texte.
 \description{
 Le texte des sources des données utilisées par un fond, selon ses
 couches : « Sources : IGN (RGE ALTI, BD TOPO, ADMIN EXPRESS), 2026 ».
-\code{\link[=plot_fond]{plot_fond()}} et \code{\link[=tm_fond]{tm_fond()}} l'écrivent sous la carte (\code{source = TRUE}).
+\code{\link[=plot_carto]{plot_carto()}} et \code{\link[=tm_carto]{tm_carto()}} l'écrivent sous la carte (\code{source = TRUE}).
 La licence ouverte Etalab 2.0 demande de citer la source.
 }
 \examples{

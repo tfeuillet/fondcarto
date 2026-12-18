@@ -117,6 +117,21 @@ test_that("chaîne complète hors ligne (données fictives)", {
     expect_equal(g3$labels$caption, fondcarto:::couper_source(src))
     expect_match(g3$labels$caption, "\n", fixed = TRUE)
     expect_null(plot_fond(f3, source = FALSE)$labels$caption)
+    # arguments regroupés (0.29.0) et anciens noms
+    g4 <- plot_carto(f3, titre = list("Essai", taille = 1.5, pos = "dedans"),
+                     legende = list(pos = "haut-gauche"), echelle = list(km = 5, fond = FALSE),
+                     relief = list(px_max = 300), communes = list(couleur = "red", epaisseur = 2),
+                     noms = c("villes", "rivieres"), vieillissement = list(0.5, pliures = TRUE))
+    expect_s3_class(g4, "ggplot")
+    expect_equal(g4$fondcarto$appel$taille_titre, 1.5)
+    expect_false(g4$fondcarto$appel$sommets)
+    expect_true(g4$fondcarto$appel$pliures)
+    g5 <- plot_carto(f3, cours_eau = list("rivieres", taille_noms = 1.3), relief = list(px_max = 300))
+    expect_equal(g5$fondcarto$appel$taille_rivieres, 1.3)
+    expect_equal(g5$fondcarto$appel$cours_eau, "rivieres")
+    expect_error(plot_carto(f3, titre = list("x", grosseur = 2)), "inconnu")
+    expect_error(plot_carto(f3, tailles_titre = 2), "inconnu")
+    expect_error(plot_carto(f3, noms = "routes"), "choisir")
     expect_equal(plot_fond(f3, source = "Source : moi")$labels$caption, "Source : moi")
     expect_equal(couleurs_style("couleur")$urbain, "#8C817D")
     ggplot2::ggsave(tempfile(fileext = ".png"), g3, width = 10, height = 10, units = "cm", dpi = 72)

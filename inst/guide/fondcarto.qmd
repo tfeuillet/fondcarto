@@ -93,7 +93,7 @@ département, parc régional, etc.), **télécharge les couches de l'IGN**
 
 ```r
 fond <- get_carto("Calvados")        # 1. territoire + 2. données
-plot_fond(fond)                      # 3. carte
+plot_carto(fond)                      # 3. carte
 ```
 
 ::: {.callout-note}
@@ -141,7 +141,7 @@ options(scipen = 999)   # nombres en clair dans les légendes (pas de 1e+05)
 #| fig-width: 8
 #| fig-height: 5.5
 fond <- get_carto("Calvados")
-plot_fond(fond)
+plot_carto(fond)
 ```
 
 La légende, l'échelle et le nord sont ajoutés tout seuls. `print()` résume
@@ -214,7 +214,7 @@ plus hauts sommets et ses routes :
 #| fig-width: 7
 #| fig-height: 7
 reunion <- get_carto("La Réunion", villes = 7, sommets = 3, routes = TRUE)
-plot_fond(reunion, pos_legende = "haut-droite", taille_villes = 4)
+plot_carto(reunion, legende = list(pos = "haut-droite"), villes = list(taille = 4))
 ```
 :::
 
@@ -226,7 +226,7 @@ plot_fond(reunion, pos_legende = "haut-droite", taille_villes = 4)
 #| fig-height: 8
 fond_ch <- get_carto(pnr("Chartreuse"), communes = TRUE, urbain = TRUE,
                           routes = TRUE, villes = TRUE, sommets = 5, marge_km = 3)
-plot_fond(fond_ch, titre = TRUE)
+plot_carto(fond_ch, titre = TRUE)
 ```
 
 | Argument | Couche | Source |
@@ -261,7 +261,7 @@ pour être parmi les plus peuplées :
 fond_ch2 <- get_carto("Chartreuse", courbes = TRUE, vegetation = 5,
                       villes = 3, ajouter_villes = "Saint-Pierre-de-Chartreuse",
                       marge_km = 3)
-plot_fond(fond_ch2, style = "relief", titre = TRUE)
+plot_carto(fond_ch2, style = "relief", titre = TRUE)
 ```
 
 ::: {.callout-important}
@@ -308,7 +308,7 @@ la place) :
 #| fig-width: 4
 #| fig-height: 4.8
 for (s in styles_fond())
-  print(plot_fond(fond_ch, style = s, legende = FALSE, taille_villes = 3.2,
+  print(plot_carto(fond_ch, style = s, legende = FALSE, villes = list(taille = 3.2),
                   titre = paste0("Chartreuse\nstyle \u00ab ", s, " \u00bb")))
 ```
 
@@ -339,7 +339,7 @@ lignes d'eau, nom de la mer, villes en rouge.
 #| label: style-ecole
 #| fig-width: 8
 #| fig-height: 5.8
-plot_fond(fond, style = "ecole", titre = "Calvados, style ecole")
+plot_carto(fond, style = "ecole", titre = "Calvados, style ecole")
 ```
 
 `"cassini"` s'inspire de la carte de Cassini (XVIII^e^ siècle) : relief en
@@ -355,7 +355,7 @@ seules les rivières sont tracées, sans les ruisseaux.
 #| fig-height: 8
 fond_cassini <- get_carto("Chartreuse", vegetation = 5, urbain = TRUE,
                           villes = 4, sommets = 3)
-plot_fond(fond_cassini, style = "cassini", titre = "Chartreuse, style cassini")
+plot_carto(fond_cassini, style = "cassini", titre = "Chartreuse, style cassini")
 ```
 
 `"panorama"` reprend les cartes en relief du début du XX^e^ siècle : vallées
@@ -366,7 +366,7 @@ lacs turquoise. Il est fait pour la montagne.
 #| label: style-panorama
 #| fig-width: 7
 #| fig-height: 8
-plot_fond(fond_cassini, style = "panorama", titre = "Chartreuse, style panorama")
+plot_carto(fond_cassini, style = "panorama", titre = "Chartreuse, style panorama")
 ```
 
 `"vidal"` reprend les cartes murales de Paul Vidal de La Blache (Armand
@@ -389,7 +389,7 @@ une région).
 #| fig-width: 8
 #| fig-height: 5.8
 fond_vidal <- get_carto("Calvados", villes = "prefectures", voies_ferrees = TRUE)
-plot_fond(fond_vidal, style = "vidal", titre = "Calvados, style vidal")
+plot_carto(fond_vidal, style = "vidal", titre = "Calvados, style vidal")
 ```
 
 Sur toute une région, avec ses départements :
@@ -397,14 +397,14 @@ Sur toute une région, avec ses départements :
 ```{r}
 #| eval: false
 fond_nor <- get_carto("Normandie", villes = "prefectures", voies_ferrees = TRUE)
-plot_fond(fond_nor, style = "vidal", titre = TRUE)
+plot_carto(fond_nor, style = "vidal", titre = TRUE)
 ```
 
 ### Noms des massifs et des pays
 
 Comme sur les cartes murales de Vidal-Lablache ou de Kaeppelin, `vidal` et
 `ecole` écrivent le nom des grands ensembles du relief et des « pays »
-(`noms_massifs = TRUE` par défaut dans ces deux styles). Le choix suit
+(`noms` comprend `"massifs"` par défaut dans ces deux styles). Le choix suit
 l'échelle : « Bassin de Paris », « Massif Central », « Alpes » sur la France ;
 « Aubrac », « Grands Causses », « Beauce » sur une région ; les massifs
 intermédiaires (« Lévézou », « Ségala », « Causse Comtal », « Belledonne »,
@@ -419,8 +419,8 @@ légende et de l'échelle. L'option marche dans tous les styles :
 #| fig-width: 7
 #| fig-height: 7.6
 fond_isere <- get_carto("Isère", villes = "prefectures")
-plot_fond(fond_isere, style = "couleur", noms_massifs = TRUE,
-          titre = "Isère, avec noms_massifs = TRUE")
+plot_carto(fond_isere, style = "couleur", noms = c("villes", "massifs"),
+          titre = "Isère, noms des massifs")
 ```
 
 La liste (environ 190 noms, rédigée d'après les cartes murales) couvre la
@@ -438,13 +438,13 @@ externe) et reste la même d'un appel à l'autre. L'argument `vieillissement`
 en règle l'intensité, de 0 (aucune) à 3 (très usée). Par défaut : 1 pour
 `"cassini"`, 0,35 pour `"etat_major"`, 0,3 pour `"ecole"` et `"panorama"`,
 0,15 pour `"vidal"`, et 0 pour les autres styles (où on peut aussi
-l'ajouter). `pliures = TRUE` ajoute les traces, irrégulières, d'une carte
+l'ajouter). `vieillissement = list(1, pliures = TRUE)` ajoute les traces, irrégulières, d'une carte
 pliée.
 
 ```{r}
 #| eval: false
-plot_fond(fond_cassini, style = "cassini", vieillissement = 1.5, pliures = TRUE)
-plot_fond(fond_cassini, style = "ecole", vieillissement = 0)   # papier neuf
+plot_carto(fond_cassini, style = "cassini", vieillissement = list(1.5, pliures = TRUE))
+plot_carto(fond_cassini, style = "ecole", vieillissement = 0)   # papier neuf
 ```
 
 # Les options de dessin
@@ -456,7 +456,7 @@ plot_fond(fond_cassini, style = "ecole", vieillissement = 0)   # papier neuf
 ```{r}
 #| fig-width: 8
 #| fig-height: 5.5
-plot_fond(fond, masque = "blanc", pos_legende = "haut-gauche")
+plot_carto(fond, masque = "blanc", legende = list(pos = "haut-gauche"))
 ```
 
 ## Fond pâle
@@ -464,7 +464,7 @@ plot_fond(fond, masque = "blanc", pos_legende = "haut-gauche")
 ```{r}
 #| fig-width: 8
 #| fig-height: 5.5
-plot_fond(fond, transparence = 0.7, legende = FALSE, contour = FALSE)
+plot_carto(fond, relief = list(transparence = 0.7), legende = FALSE, contour = FALSE)
 ```
 
 ## Relief non exagéré
@@ -472,8 +472,8 @@ plot_fond(fond, transparence = 0.7, legende = FALSE, contour = FALSE)
 ```{r}
 #| fig-width: 8
 #| fig-height: 5.5
-# par défaut, le relief est accentué en plaine ; exag = 1 le laisse tel quel
-plot_fond(fond, exag = 1)
+# par défaut, le relief est accentué en plaine ; relief = list(exag = 1) le laisse tel quel
+plot_carto(fond, relief = list(exag = 1))
 ```
 
 Le titre peut aussi se placer dans le cadre, en haut, sur un cartouche
@@ -481,42 +481,44 @@ Le titre peut aussi se placer dans le cadre, en haut, sur un cartouche
 
 ```{r}
 #| eval: false
-plot_fond(fond_vidal, style = "vif", titre = "Calvados", pos_titre = "dedans",
-          taille_titre = 1.3)
+plot_carto(fond_vidal, style = "vif", titre = list("Calvados", pos = "dedans", taille = 1.3))
 ```
 
 ## Toutes les options
 
+Chaque élément de la carte a un seul argument : `TRUE` / `FALSE`, souvent
+une couleur, ou une `list()` de réglages (`titre = list("Calvados", taille = 1.5)`).
+
 | Argument | Rôle | Valeurs |
 |---|---|---|
 | `style` | style de la carte | `"couleur"`, `"publi"`, `"sobre"`, `"relief"`, `"suisse"`, `"vif"`, `"nuit"`, `"ecole"`, `"cassini"`, `"panorama"`, `"vidal"`, `"etat_major"` (liste : `styles_fond()`) |
-| `masque` | hors de la zone | `"voile"` (tout est pâli), `"blanc"` (rien n'est dessiné), `"aucun"` |
-| `transparence` | éclaircit tout le fond | 0 à 1 |
-| `legende`, `pos_legende` | légende dans la carte | `"bas-droite"`, `"haut-gauche"`… |
-| `villes`, `taille_villes` | étiquettes des villes | `TRUE` / `FALSE`, taille du texte |
-| `sommets` | étiquettes des sommets | `TRUE` / `FALSE` |
-| `echelle` | barre d'échelle | `TRUE` (longueur automatique), `FALSE`, ou une longueur en km (`10`) |
-| `taille_echelle` | taille de toute la barre d'échelle (proportions gardées) | `1` par défaut, `0.7` plus petite, `1.5` plus grande |
-| `taille_legende` | taille de toute la légende (proportions gardées) | `1` par défaut, `0.8` plus petite |
-| `fond_echelle`, `nord` | habillage | `TRUE` / `FALSE` |
-| `contour` | contour de la zone | `TRUE` / `FALSE` |
-| `titre`, `taille_titre`, `pos_titre` | titre, sa taille et sa place | `TRUE` (nom de la zone) ou un texte ; `1` par défaut, `1.5` plus grand ; `"dehors"` (au-dessus) ou `"dedans"` (dans le cadre) |
-| `exag` | exagération du relief | `"auto"` ou un nombre |
 | `couleurs` | modifier les couleurs du style | `list(urbain = "#D98C6A", route = "black")` ; voir `couleurs_style()` |
-| `cours_eau` | cours d'eau dessinés | `"tous"`, `"rivieres"` (sans les ruisseaux), `"principaux"` |
+| `police` | police de tous les textes | `"Kalam"`, `"Patrick Hand"`… ou une police installée |
+| `relief` | image du relief | `list(exag = 2, transparence = 0.3, px_max = 1500)` |
+| `cours_eau` | cours d'eau dessinés, taille de leurs noms | `"tous"`, `"rivieres"` (sans les ruisseaux), `"principaux"` ; `list("tous", taille_noms = 1.3)` |
+| `masque` | hors de la zone | `"voile"` (tout est pâli), `"blanc"` (rien n'est dessiné), `"aucun"` |
+| `contour` | contour de la zone | `TRUE` / `FALSE` ou une couleur |
+| `communes` | limites communales | `TRUE` / `FALSE`, une couleur, ou `list(couleur = "darkred", epaisseur = 2)` |
+| `noms` | noms écrits | parmi `"villes"`, `"sommets"`, `"mers"`, `"massifs"`, `"rivieres"` ; par défaut selon le style |
+| `villes` | étiquettes des villes | `TRUE` / `FALSE`, une couleur, ou `list(couleur = "navy", taille = 4.5)` |
+| `sommets` | étiquettes des sommets | `TRUE` / `FALSE` |
+| `titre` | titre | `TRUE` (nom de la zone), un texte, ou `list("Calvados", taille = 1.5, couleur = "grey20", pos = "dedans")` |
+| `legende` | légende dans la carte | `TRUE` / `FALSE`, ou `list(pos = "haut-gauche", taille = 0.8)` |
+| `echelle` | barre d'échelle | `TRUE`, `FALSE`, une longueur en km (`10`), ou `list(km = 10, taille = 1.2, fond = FALSE)` |
+| `nord` | flèche du nord | `TRUE` / `FALSE` |
+| `cadre`, `graticule` | cadre gradué, parallèles et méridiens | `TRUE` / `FALSE`, ou une couleur pour `graticule` (par défaut : selon le style) |
 | `source` | mention des sources sous la carte | `TRUE` (par défaut : « Sources : IGN (RGE ALTI, BD TOPO…), 2026 », selon les couches), `FALSE`, ou un texte |
-| `px_max` | taille de l'image du relief | `1500` pixels (par défaut), `NULL` pour la pleine résolution |
-| `cadre`, `graticule`, `mers` | cadre gradué, parallèles et méridiens, noms des mers | `TRUE` / `FALSE` (par défaut : selon le style) |
-| `noms_rivieres` | noms des principaux cours d'eau, le long du cours | `TRUE` / `FALSE` (par défaut : oui pour `"vidal"`) |
-| `noms_massifs` | noms des massifs et des pays, choisis selon l'échelle | `TRUE` / `FALSE` (par défaut : oui pour `"vidal"` et `"ecole"`) |
-| `vieillissement`, `pliures` | papier vieilli, carte pliée | 0 à 3 ; `TRUE` / `FALSE` |
-| `exporter`, `largeur_cm`, `dpi` | enregistrement immédiat | `"png"`, `"pdf"`, `"svg"`…, `"gpkg"` (données pour QGIS) ou un nom de fichier |
+| `vieillissement` | papier vieilli | 0 à 3, ou `list(1, pliures = TRUE)` |
+| `exporter` | enregistrement immédiat | `"png"`, `"pdf"`, `"gpkg"` (données pour QGIS), un nom de fichier, ou `list("carte.jpg", largeur_cm = 30, dpi = 300)` |
+
+Les anciens noms (`taille_titre`, `pos_legende`, `exag`…) restent acceptés,
+et `plot_fond()` reste l'ancien nom de `plot_carto()`.
 
 :::
 
 # Ajouter ses propres données
 
-`plot_fond()` renvoie un `ggplot` : on y ajoute ses couches avec `+`. Les
+`plot_carto()` renvoie un `ggplot` : on y ajoute ses couches avec `+`. Les
 données en longitude / latitude sont reprojetées toutes seules, l'emprise et
 la légende du fond restent en place, et vos propres légendes s'ajoutent à
 côté.
@@ -530,7 +532,7 @@ sites <- sf::st_as_sf(
              lon = c(5.80, 5.75, 5.857, 5.72), lat = c(45.35, 45.40, 45.413, 45.33)),
   coords = c("lon", "lat"), crs = 4326)
 
-carte <- plot_fond(fond_ch, style = "publi", pos_legende = "haut-gauche") +
+carte <- plot_carto(fond_ch, style = "publi", legende = list(pos = "haut-gauche")) +
   geom_sf(data = sites, aes(fill = type), shape = 21, size = 3) +
   scale_fill_manual(values = c(Nid = "#5D3A9B", Nichoir = "#E66100"), name = NULL) +
   theme(legend.position = "bottom")
@@ -539,7 +541,7 @@ carte
 
 ## Avec tmap, et en interactif
 
-`tm_fond()` donne le même fond sous forme d'objet **tmap** (version 4) : on
+`tm_carto()` donne le même fond sous forme d'objet **tmap** (version 4) : on
 ajoute ses couches avec `+ tm_shape()`, et `tmap_mode("view")` rend la carte
 interactive (zoom, fonds OpenStreetMap ou photos aériennes, clic sur les
 objets). Le relief y est une image RGB, que `relief_rgb()` fournit aussi pour
@@ -554,7 +556,7 @@ Le plus simple : le fond seul, en une ligne.
 #| fig-width: 7
 #| fig-height: 8.5
 library(tmap)
-tm_fond(fond_ch)
+tm_carto(fond_ch)
 ```
 
 Puis avec ses propres données par-dessus :
@@ -565,7 +567,7 @@ Puis avec ses propres données par-dessus :
 #| eval: !expr en_ligne && a_tmap
 #| fig-width: 7
 #| fig-height: 8.5
-tm_fond(fond_ch, style = "publi") +
+tm_carto(fond_ch, style = "publi") +
   tm_shape(sites) +
   tm_dots(fill = "type", size = 0.8,
           fill.scale = tm_scale_categorical(values = c(Nid = "#5D3A9B",
@@ -575,7 +577,7 @@ tm_fond(fond_ch, style = "publi") +
 
 ```r
 tmap_mode("view")     # même code, carte interactive dans RStudio ou en HTML
-tm_fond(fond_ch, style = "publi") + tm_shape(sites) + tm_dots(fill = "type")
+tm_carto(fond_ch, style = "publi") + tm_shape(sites) + tm_dots(fill = "type")
 tmap_mode("plot")     # retour aux cartes statiques
 ```
 
@@ -591,20 +593,20 @@ les proportions de la carte : pas de bandes blanches.
 #| label: exporter
 #| eval: false
 # format seul : carte_calvados.png dans le dossier de travail, 16 cm, 300 dpi
-plot_fond(fond, style = "publi", exporter = "png")
+plot_carto(fond, style = "publi", exporter = "png")
 
 # dossier + format : nom automatique dans figures/ (dossier créé au besoin)
-plot_fond(fond, style = "publi", exporter = "figures/png")
+plot_carto(fond, style = "publi", exporter = "figures/png")
 
 # les données elles-mêmes pour QGIS : couches en GeoPackage + MNT et relief en GeoTIFF
-plot_fond(fond, exporter = "gpkg")             # ou exporter_gpkg(fond, "sig/calvados.gpkg")
+plot_carto(fond, exporter = "gpkg")             # ou exporter_gpkg(fond, "sig/calvados.gpkg")
 
 # plusieurs formats d'un coup
-plot_fond(fond, exporter = c("png", "gpkg"))
+plot_carto(fond, exporter = c("png", "gpkg"))
 
 # nom choisi, PDF de 12 cm de large pour un article
-plot_fond(fond, style = "sobre", titre = TRUE,
-          exporter = "figures/calvados_sobre.pdf", largeur_cm = 12)
+plot_carto(fond, style = "sobre", titre = TRUE,
+          exporter = list("figures/calvados_sobre.pdf", largeur_cm = 12))
 ```
 
 Après avoir ajouté vos couches, enregistrez avec `exporter_carte()`, qui
@@ -646,7 +648,7 @@ format demandé.
 #| eval: false
 fond_poster <- get_carto("Calvados", villes = "prefectures", routes = TRUE,
                          voies_ferrees = TRUE, res_mnt = 25)
-carte <- plot_fond(fond_poster, style = "cassini", titre = "Calvados")
+carte <- plot_carto(fond_poster, style = "cassini", titre = "Calvados")
 
 exporter_carte(carte, "png", format = "A1")             # poster_A1_calvados.png
 exporter_carte(carte, "calvados.pdf", format = "A0")    # vectoriel
@@ -664,8 +666,8 @@ ligne par ligne, et le fond de page reprend le papier de la première carte.
 ```{r}
 #| eval: false
 nuit <- function(fond, titre)
-  plot_fond(fond, style = "nuit", legende = FALSE, contour = FALSE, echelle = FALSE,
-            source = FALSE, masque = "aucun", titre = titre, taille_titre = 1.6)
+  plot_carto(fond, style = "nuit", legende = FALSE, contour = FALSE, echelle = FALSE,
+            source = FALSE, masque = "aucun", titre = list(titre, taille = 1.6))
 nantes <- nuit(get_carto("Nantes", voisinage = 1, routes = TRUE, urbain = "centre",
                          villes = "Nantes", marge_km = 15), "Nantes")
 rodez  <- nuit(get_carto("Rodez", voisinage = 1, routes = TRUE, urbain = "centre",
@@ -839,7 +841,7 @@ Une couleur par classe de densité, sur l'ombrage du relief.
 #| fig-height: 6.5
 com$classe <- cut(com$densite, classes, dig.lab = 5, include.lowest = TRUE)
 
-plot_fond(fond_dep, style = "sobre", legende = FALSE, villes = FALSE) +
+plot_carto(fond_dep, style = "sobre", legende = FALSE, villes = FALSE) +
   geom_sf(data = com, aes(fill = classe), colour = "grey35", linewidth = 0.2,
           alpha = 0.8) +
   scale_fill_brewer(palette = "YlOrRd", name = "Habitants / km²") +
@@ -901,7 +903,7 @@ le fond complet.
 centres <- sf::st_point_on_surface(com)          # un point dans chaque commune
 centres <- centres[order(-centres$population), ] # petits cercles au-dessus
 
-plot_fond(fond_dep, style = "publi", villes = FALSE, pos_legende = "haut-gauche") +
+plot_carto(fond_dep, style = "publi", villes = FALSE, legende = list(pos = "haut-gauche")) +
   geom_sf(data = com, fill = NA, colour = "grey40", linewidth = 0.2) +  # limites communales
   geom_sf(data = centres, aes(size = population), shape = 21,
           fill = "#E66100", colour = "white", alpha = 0.85, stroke = 0.3) +
@@ -967,16 +969,83 @@ fixer une fois pour toutes, ajoutez dans votre fichier `.Renviron`
 Relief : RGE ALTI. Hydrographie, zones d'habitation, routes : BD TOPO.
 Limites administratives : ADMIN EXPRESS. Parcs : contours des PNR. Données
 publiées par l'IGN sous licence ouverte Etalab 2.0 : la source doit figurer
-sur les cartes. `plot_fond()` et `tm_fond()` l'écrivent d'office sous la
+sur les cartes. `plot_carto()` et `tm_carto()` l'écrivent d'office sous la
 carte (`source = TRUE`), d'après les couches présentes ; le texte seul est
 donné par `sources_ign(fond)`, par exemple pour une carte mapsf.
 :::
 
-# À propos
+# Comment ce package a été fait
 
-`fondcarto` est développé par Thierry Feuillet. Le code, les tests et cette
-documentation ont été écrits avec l'aide importante de Claude (Anthropic),
-un assistant d'intelligence artificielle. La conception du package, les choix
-cartographiques et les vérifications sur les données réelles de l'IGN sont
-de l'auteur. Les retours, signalements de problèmes et suggestions sont les
-bienvenus sur [GitHub](https://github.com/tfeuillet/fondcarto/issues).
+`fondcarto` est développé par Thierry Feuillet, avec l'aide importante de
+Claude (Anthropic), un assistant d'intelligence artificielle.
+
+## Ma part
+
+- **L'idée et les choix de fond.** J'ai voulu un package simple, qui produise
+  un fond de carte en une ligne, plus intuitif que les outils existants. J'ai
+  choisi d'interroger directement les services de l'IGN (Géoplateforme) pour
+  que tout le territoire, outre-mer compris, soit couvert sans fichier à
+  télécharger.
+- **La sémiologie des cartes anciennes.** J'ai cherché, choisi et commenté les
+  modèles des styles anciens : cartes de Cassini et d'état-major, cartes
+  murales de Vidal-Lablache et de Kaeppelin, cartes d'école des années 1950,
+  cartes en relief du début du XXe siècle. J'ai fourni les cartes murales qui
+  ont servi à dresser la liste des massifs et des « pays », et choisi les
+  polices, dont l'écriture manuscrite du style Vidal.
+- **Les fonctionnalités.** J'ai imaginé ou demandé, entre autres : les styles
+  anciens et le style aux couleurs vives, le vieillissement du papier et les
+  pliures, les noms des massifs (jusqu'aux massifs intermédiaires comme le
+  Lévézou ou l'Aubrac), des rivières et des mers, les planches de plusieurs
+  cartes et les affiches à encadrer, la tache urbaine de la seule ville
+  centre, l'agglomération et les communes voisines, les raccourcis de couleur
+  (`communes = "darkred"`), le titre dans ou hors du cadre.
+- **La conception.** J'ai décidé des fonctions et de leurs noms (`get_carto()`,
+  `plot_carto()`), du regroupement des arguments par élément de la carte, des
+  valeurs par défaut, et de messages d'erreur explicites.
+- **L'expertise d'utilisateur.** J'ai testé chaque version sur les vraies
+  données de l'IGN, sous Linux et sous Windows, et avec mes étudiants. J'ai
+  relevé les défauts carte par carte (noms mal placés, rivières coupées,
+  polices, halos, lenteurs, plantages) et validé chaque correction.
+- **La documentation.** J'ai voulu une vignette riche en exemples, des cartes
+  thématiques sur des départements entiers.
+
+## La part de Claude
+
+Claude a écrit le code, les tests et la documentation à partir de mes
+demandes et de mes retours. Il a proposé des solutions techniques, que j'ai
+retenues ou écartées. Chaque version a été vérifiée par Claude sur des cartes
+de référence avant de m'être livrée, puis par moi.
+
+## Le coût en eau et en énergie
+
+Utiliser une IA consomme de l'électricité, et de l'eau pour refroidir les
+centres de données et produire cette électricité. Anthropic publie aujourd'hui
+peu de données sur ce point. J'ai donc fait une estimation à partir des
+chiffres publiés par d'autres :
+
+- une requête courte à une IA récente demande environ 0,3 Wh (Epoch AI, 2025 ;
+  Google indique 0,24 Wh et 0,26 mL d'eau par requête Gemini, en ne comptant
+  que l'eau des centres de données) ;
+- une requête qui relit un long contexte, comme le code d'un package, demande
+  bien plus : de 2,5 Wh pour 10 000 tokens (unités de texte) à près de 40 Wh pour 100 000
+  (Epoch AI, 2025) ;
+- l'eau consommée, production d'électricité comprise, est de l'ordre de 1,5 à
+  3,7 litres par kWh selon le lieu (Li et al., 2025) ; Mistral AI, seul acteur
+  à publier une analyse de cycle de vie complète, l'évalue à 45 mL pour une
+  réponse d'une page.
+
+Ce package a demandé quelques milliers d'échanges avec Claude, sur un long
+contexte. J'en déduis de l'ordre de
+**40 kWh et 100 litres d'eau**, avec une fourchette large, de 10 à 700 litres,
+faute de données précises. C'est l'équivalent d'un bain, ou de quelques
+douches.
+
+Sources :
+[Epoch AI (2025)](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use) ·
+[Google (2025)](https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference) ·
+[Li et al., *Making AI Less "Thirsty"*](https://arxiv.org/abs/2304.03271) ·
+[Mistral AI, via The Register (2025)](https://www.theregister.com/2025/07/24/mistral_environmental_report_ai_cost/) ·
+[AI Water Transparency Report (2026)](https://ai-water-transparency.pages.dev/data)
+
+Retours et suggestions bienvenus dans les
+[issues](https://github.com/tfeuillet/fondcarto/issues).

@@ -197,7 +197,7 @@ commune <- function(x, dep = NULL, voisinage = 0, agglo = FALSE) {
   z <- fusionner(do.call(rbind, morceaux), paste(noms, collapse = " + "), "commune")
   z <- etendre_zone(z, 0, agglo)
   # voisinage : la commune reste la zone (contour, titre) ; ses voisines sont
-  # gardées à part, pour l'emprise et le voile de get_carto()/plot_fond()
+  # gardées à part, pour l'emprise et le voile de get_carto()/plot_carto()
   verifier_voisinage(voisinage)
   if (voisinage > 0) attr(z, "fondcarto_voisinage") <- zone_voisinage(z, voisinage)
   z

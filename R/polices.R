@@ -51,7 +51,7 @@
 #' Installer les polices des styles anciens
 #'
 #' Télécharge (une fois, dans le cache) les polices libres (licence OFL,
-#' Google Fonts) des styles de [plot_fond()] et les déclare pour la session :
+#' Google Fonts) des styles de [plot_carto()] et les déclare pour la session :
 #' Fira Sans (`"couleur"`, `"relief"`), Alegreya Sans (`"publi"`), PT Sans
 #' (`"sobre"`), Fira Sans Condensed (`"suisse"`), Old Standard TT (`"ecole"`),
 #' Crimson Text (`"panorama"`), Patrick Hand (`"vidal"`) et IM FELL English
