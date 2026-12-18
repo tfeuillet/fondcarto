@@ -1,6 +1,6 @@
 Package: fondcarto
 Title: Jolis Fonds de Carte de France en Une Ligne (Données IGN)
-Version: 0.31.1
+Version: 0.31.2
 Authors@R: person("Thierry", "Feuillet", email = "a.completer@example.org",
                   role = c("aut", "cre"))
 Description: Récupère et dessine rapidement des fonds de carte pour un
@@ -23,6 +23,6 @@ Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.1
 NeedsCompilation: no
-Packaged: 2026-12-18 13:07:02 UTC; root
+Packaged: 2026-12-18 13:21:58 UTC; root
 Author: Thierry Feuillet [aut, cre]
 Maintainer: Thierry Feuillet <a.completer@example.org>

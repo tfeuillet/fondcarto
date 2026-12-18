@@ -24,3 +24,6 @@ main img:not(.logo):not([alt="logo"]):not([width]):not([height]) {
 /* recherche et onglet actif de la barre du haut */
 .navbar input[type="search"], .navbar .form-control { background: #F4EFE2 !important; color: #2E2A20 !important; border: none; }
 .navbar .nav-item .nav-link.active, .navbar .active > .nav-link { background: rgba(255,255,255,0.14) !important; border-radius: 4px; }
+/* même barre que le guide */
+.navbar { background-color: #3E6B48 !important; min-height: 72px; }
+.navbar input::placeholder { color: #7A715F !important; }
