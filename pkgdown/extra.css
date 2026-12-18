@@ -12,7 +12,12 @@ h2 { color: #2E4A36; border-bottom: 1px solid #E3DCCB; padding-bottom: 0.25rem; 
 .ref-index dd, dl dd { color: #4A4A4A; margin-left: 1.2rem; }
 code, .ref-index code { background: #EFE9DA; color: #3B3020; border-radius: 3px; padding: 0.05rem 0.3rem; }
 a code { color: #2F6A8E; }
-pre, .sourceCode { background: #F3EFE4 !important; border: 1px solid #E3DCCB; border-radius: 6px; }
+/* blocs de code : un seul cadre, sans fond derrière chaque ligne */
+pre { background: #F3EFE4 !important; border: 1px solid #E3DCCB !important; border-radius: 6px; padding: 0.8rem 1rem !important; margin-bottom: 1rem; }
+div.sourceCode, .sourceCode:not(pre) { background: transparent !important; border: none !important; padding: 0 !important; margin: 0 !important; }
+pre code, pre code span, pre .sourceCode { background: transparent !important; border: none !important; padding: 0 !important; box-shadow: none !important; }
+pre a, pre a code { text-decoration: none !important; color: inherit; }
+pre a:hover { text-decoration: underline !important; }
 #toc .nav-link.active, nav#toc .nav-link.active { background: #E6EEDF; color: #2E4A36; border-radius: 4px; }
 footer { border-top: 1px solid #E3DCCB; color: #7A715F; }
 /* cartes de la vignette : taille de lecture, sans agrandissement flou */
@@ -27,3 +32,7 @@ main img:not(.logo):not([alt="logo"]):not([width]):not([height]) {
 /* même barre que le guide */
 .navbar { background-color: #3E6B48 !important; min-height: 72px; }
 .navbar input::placeholder { color: #7A715F !important; }
+/* titres moins massifs */
+h1 { font-size: 2.1rem; }
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.25rem; }

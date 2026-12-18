@@ -179,54 +179,56 @@ Voir `inst/exemples/exemple.R`, ou après installation :
 `fondcarto` est développé par Thierry Feuillet, avec l’aide importante
 de Claude (Anthropic), un assistant d’intelligence artificielle.
 
-### Ma part
+### La part humaine
 
-- **L’idée et les choix de fond.** J’ai voulu un package simple, qui
-  produise un fond de carte en une ligne, plus intuitif que les outils
-  existants. J’ai choisi d’interroger directement les services de l’IGN
-  (Géoplateforme) pour que tout le territoire, outre-mer compris, soit
-  couvert sans fichier à télécharger.
-- **La sémiologie des cartes anciennes.** J’ai cherché, choisi et
-  commenté les modèles des styles anciens : cartes de Cassini et
+- **L’idée et les choix de fond.** Le souhait initial était de proposer
+  un package très simple d’utilisation pour produire des fonds de carte
+  à la fois esthétiques et respectant les règles élémentaires de la
+  sémiologie graphique. Le choix a été fait d’interroger directement les
+  services de l’IGN (Géoplateforme) pour que tout le territoire soit
+  couvert sans fichier à télécharger, outre-mer compris.
+- **La sémiologie des cartes anciennes.** La recherche et la sélection
+  des modèles de styles anciens sont humaines : cartes de Cassini et
   d’état-major, cartes murales de Vidal de la Blache et de Kaeppelin,
   cartes d’école des années 1950, cartes en relief du début du XXe
-  siècle. J’ai fourni les cartes murales qui ont servi à dresser la
-  liste des massifs et des « pays », et choisi les polices, dont
-  l’écriture manuscrite du style Vidal.
-- **Les fonctionnalités.** J’ai imaginé ou demandé, entre autres : les
-  styles anciens et le style aux couleurs vives, le vieillissement du
-  papier et les pliures, les noms des massifs (jusqu’aux massifs
-  intermédiaires comme le Lévézou ou l’Aubrac), des rivières et des
-  mers, les planches de plusieurs cartes et les affiches à encadrer, la
-  tache urbaine de la seule ville centre, l’agglomération et les
-  communes voisines, les raccourcis de couleur (`communes = "darkred"`),
-  le titre dans ou hors du cadre.
-- **La conception.** J’ai décidé des fonctions et de leurs noms
+  siècle. Un travail de lecture de différents ouvrages d’histoire de la
+  cartographie et d’atlas anciens a été réalisé pour dresser la liste
+  des massifs et des « pays », et pour sélectionner les polices les plus
+  ressemblantes, dont l’écriture manuscrite du style Vidal.
+- **Les fonctionnalités.** Les idées des styles anciens et du style aux
+  couleurs vives, le vieillissement du papier et les pliures, les noms
+  des massifs (jusqu’aux massifs intermédiaires comme le Lévézou ou
+  l’Aubrac), des rivières et des mers, la possibilité de faire des
+  planches de plusieurs cartes et les affiches à encadrer, la tache
+  urbaine de la seule ville centre, l’agglomération et les communes
+  voisines selon plusieurs ordres, les raccourcis de couleur
+  (`communes = "darkred"`), le titre dans ou hors du cadre, sont
+  humaines.
+- **La conception.** Les fonctions et leurs noms
   ([`get_carto()`](https://tfeuillet.github.io/fondcarto/reference/get_carto.md),
   [`plot_carto()`](https://tfeuillet.github.io/fondcarto/reference/plot_carto.md)),
-  du regroupement des arguments par élément de la carte, des valeurs par
-  défaut, et de messages d’erreur explicites.
-- **L’expertise d’utilisateur.** J’ai testé chaque version sur les
-  vraies données de l’IGN, sous Linux et sous Windows, et avec mes
-  étudiants. J’ai relevé les défauts carte par carte (noms mal placés,
-  rivières coupées, polices, halos, lenteurs, plantages) et validé
-  chaque correction.
-- **La documentation.** J’ai voulu une vignette riche en exemples, des
-  cartes thématiques sur des départements entiers.
+  le regroupement des arguments par élément de la carte, les valeurs par
+  défaut et les messages d’erreur explicites sont humains.
+- **L’expertise d’utilisateur.** Chaque version a été testée sur les
+  vraies données de l’IGN, sous Linux et sous Windows, et avec des
+  étudiants en SIG. Nous avons relevé les défauts carte par carte (noms
+  mal placés, rivières coupées, polices, halos, lenteurs, plantages) et
+  validé chaque correction.
 
-### La part de Claude
+### La part de l’IA
 
-Claude a écrit le code, les tests et la documentation à partir de mes
-demandes et de mes retours. Il a proposé des solutions techniques, que
-j’ai retenues ou écartées. Chaque version a été vérifiée par Claude sur
-des cartes de référence avant de m’être livrée, puis par moi.
+Claude a écrit le code, les tests et la documentation à partir des
+demandes et retours humains. Il a proposé des solutions techniques qui
+ont été parfois retenues, parfois écartées. Chaque version a été
+vérifiée par Claude sur des cartes de référence avant d’être livrée,
+puis par un humain.
 
 ### Le coût en eau et en énergie
 
 Utiliser une IA consomme de l’électricité, et de l’eau pour refroidir
 les centres de données et produire cette électricité. Anthropic publie
-aujourd’hui peu de données sur ce point. J’ai donc fait une estimation à
-partir des chiffres publiés par d’autres :
+aujourd’hui peu de données sur ce point. Voici donc une estimation faite
+à partir des chiffres publiés par d’autres :
 
 - une requête courte à une IA récente demande environ 0,3 Wh (Epoch AI,
   2025 ; Google indique 0,24 Wh et 0,26 mL d’eau par requête Gemini, en
@@ -240,9 +242,9 @@ partir des chiffres publiés par d’autres :
   45 mL pour une réponse d’une page.
 
 Ce package a demandé quelques milliers d’échanges avec Claude, sur un
-long contexte. J’en déduis de l’ordre de **40 kWh et 100 litres d’eau**,
-avec une fourchette large, de 10 à 700 litres, faute de données
-précises. C’est l’équivalent d’un bain, ou de quelques douches.
+long contexte. On en déduit une estimation de l’ordre de **40 kWh et 100
+litres d’eau**, avec une fourchette large, de 10 à 700 litres, faute de
+données précises. C’est l’équivalent d’un bain, ou de quelques douches.
 
 Sources : [Epoch AI
 (2025)](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use)
