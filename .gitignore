@@ -17,3 +17,5 @@ figures/
 *_cache/
 maj_fondcarto.R
 test.R
+!docs/**/*.html
+!docs/*.html
