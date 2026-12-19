@@ -1,17 +1,17 @@
 /* mêmes couleurs que le site du package : papier, encre verte */
 body { background: #FBF8F1; color: #2E2A20; font-family: "Fira Sans", "Source Sans Pro", "Segoe UI", Roboto, Arial, sans-serif; }
 /* bandeau identique à la barre du site pkgdown : pleine largeur, en haut */
-body { padding-top: 84px; }
-.bandeau-site { position: fixed; top: 0; left: 0; right: 0; z-index: 1050; height: 72px;
+body { padding-top: 87px; }
+.bandeau-site { position: fixed; top: 0; left: 0; right: 0; z-index: 1050; height: 75px;
   background: #3E6B48; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
-.bandeau-int { max-width: 1320px; margin: 0 auto; height: 100%; padding: 0 36px;
+.bandeau-int { max-width: 1320px; margin: 0 auto; height: 100%; padding: 0 12px;
   display: flex; align-items: center; gap: 0.2rem; }
-.bandeau-site a { color: #F4EFE2; text-decoration: none; padding: 0.5rem 0.5rem; font-size: 1.05rem; }
+.bandeau-site a { color: #F4EFE2; text-decoration: none; padding: 0.5rem 6px; font-size: 1.05rem; }
 .bandeau-site a:hover { color: #FFFFFF; text-decoration: underline; text-underline-offset: 6px; }
-.bandeau-site .nom { font-size: 1.25rem; padding-left: 0; }
-.bandeau-site .version { color: #DCD3BD; font-size: 0.85rem; margin: 0 1rem 0 0.1rem; }
+.bandeau-site .nom { font-size: 1.21rem; padding-left: 0; padding-right: 0; }
+.bandeau-site .version { color: #DCD3BD; font-size: 0.95rem; margin: 0 14px 0 6px; }
 .bandeau-site .gh { margin-left: auto; display: flex; }
-#quarto-sidebar, #TOC, .sidebar { top: 92px !important; }
+#quarto-sidebar, #TOC, .sidebar { top: 95px !important; }
 h1, h2, h3, .title { color: #2E4A36; }
 h1 { border-bottom: 1px solid #E3DCCB; padding-bottom: 0.25rem; }
 a { color: #2F6A8E; }

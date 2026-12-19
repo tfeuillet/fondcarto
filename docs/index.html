@@ -32,7 +32,7 @@
 
     <a class="navbar-brand me-2" href="index.html">fondcarto</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Activer la navigation">
@@ -85,45 +85,45 @@
 <col width="50%">
 <col width="50%">
 </colgroup>
-<thead><tr>
+<thead><tr class="header">
 <th>Fonction</th>
 <th>Exemple</th>
 </tr></thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code><a href="reference/zones.html">dep()</a></code></td>
 <td>
 <code>dep("Loire-Atlantique")</code>, <code>dep(44)</code>, <code>dep(c("Isère", "Savoie"))</code>
 </td>
 </tr>
-<tr>
+<tr class="even">
 <td><code><a href="reference/zones.html">commune()</a></code></td>
 <td>
 <code>commune("Grenoble", dep = "Isère")</code>, <code>commune("38185")</code>
 </td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code><a href="reference/zones.html">region()</a></code></td>
 <td><code>region("Bretagne")</code></td>
 </tr>
-<tr>
+<tr class="even">
 <td><code><a href="reference/zones.html">pnr()</a></code></td>
 <td>
 <code>pnr("Chartreuse")</code> (liste : <code><a href="reference/liste_pnr.html">liste_pnr()</a></code>)</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code><a href="reference/zones.html">parc_national()</a></code></td>
 <td>
 <code>parc_national("Écrins")</code> (cœur ; <code>"tout"</code> pour l’aire d’adhésion), liste : <code><a href="reference/liste_pnr.html">liste_parcs_nationaux()</a></code>
 </td>
 </tr>
-<tr>
+<tr class="even">
 <td><code><a href="reference/zones.html">bbox()</a></code></td>
 <td>
 <code>bbox(c(5.6, 45.2, 6.0, 45.5))</code>, <code>bbox(centre = c(5.72, 45.19), rayon_km = 15)</code>
 </td>
 </tr>
-<tr>
+<tr class="odd">
 <td>un objet <code>sf</code>
 </td>
 <td>vos propres polygones, ou vos points (on prend leur emprise)</td>
@@ -163,80 +163,80 @@
 <col width="50%">
 <col width="50%">
 </colgroup>
-<thead><tr>
+<thead><tr class="header">
 <th>Argument</th>
 <th>Valeurs</th>
 </tr></thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>style</code></td>
 <td>
 <code>"couleur"</code> (teintes d’altitude), <code>"publi"</code> (style atlas crème et sépia), <code>"sobre"</code> (gris neutre), <code>"relief"</code> (ombrage seul), <code>"suisse"</code> (relief à la Imhof), <code>"vif"</code>, <code>"nuit"</code>, et cinq styles anciens : <code>"ecole"</code>, <code>"cassini"</code>, <code>"panorama"</code>, <code>"vidal"</code> et <code>"etat_major"</code>
 </td>
 </tr>
-<tr>
+<tr class="even">
 <td>
 <code>couleurs</code>, <code>police</code>
 </td>
 <td>couleurs et police à la place de celles du style</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>relief</code></td>
 <td><code>list(exag = 2, transparence = 0.3, px_max = 1500)</code></td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>masque</code></td>
 <td>
 <code>"voile"</code> (hors zone blanchi), <code>"blanc"</code> (rien hors zone), <code>"aucun"</code>
 </td>
 </tr>
-<tr>
+<tr class="odd">
 <td>
 <code>contour</code>, <code>communes</code>
 </td>
 <td>
 <code>TRUE</code> / <code>FALSE</code>, une couleur, ou <code>list(couleur = "darkred", epaisseur = 2)</code> pour les communes</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>noms</code></td>
 <td>noms écrits, parmi <code>"villes"</code>, <code>"sommets"</code>, <code>"mers"</code>, <code>"massifs"</code>, <code>"rivieres"</code> (par défaut selon le style)</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>villes</code></td>
 <td>
 <code>TRUE</code> / <code>FALSE</code>, une couleur, ou <code>list(couleur = "navy", taille = 4.5)</code>
 </td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>titre</code></td>
 <td>
 <code>TRUE</code> (nom de la zone), un texte, ou <code>list("Calvados", taille = 1.5, pos = "dedans")</code>
 </td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>legende</code></td>
 <td>
 <code>TRUE</code> / <code>FALSE</code>, ou <code>list(pos = "haut-gauche", taille = 0.8)</code>
 </td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>echelle</code></td>
 <td>
 <code>TRUE</code>, <code>FALSE</code>, une longueur en km, ou <code>list(km = 10, taille = 1.2, fond = FALSE)</code>
 </td>
 </tr>
-<tr>
+<tr class="odd">
 <td>
 <code>nord</code>, <code>cadre</code>, <code>graticule</code>, <code>source</code>
 </td>
 <td>habillage (par défaut selon le style)</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>vieillissement</code></td>
 <td>0 à 3, ou <code>list(1, pliures = TRUE)</code>
 </td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>exporter</code></td>
 <td>
 <code>"png"</code>, <code>"gpkg"</code>, un nom de fichier, ou <code>list("carte.jpg", largeur_cm = 30)</code>
@@ -328,8 +328,10 @@
   </main><aside class="col-md-3"><div class="liens">
 <h2 data-toc-skip>Liens</h2>
 <ul class="list-unstyled">
-<li><a href="https://github.com/tfeuillet/fondcarto/" class="external-link">Naviguer le code source</a></li>
-<li><a href="https://github.com/tfeuillet/fondcarto/issues" class="external-link">Signaler un bogue</a></li>
+<li>
+<p><a href="https://github.com/tfeuillet/fondcarto/" class="external-link">Explorer le code source</a></p>
+<p><a href="https://github.com/tfeuillet/fondcarto/issues" class="external-link">Signaler un bug</a></p>
+</li>
 </ul>
 </div>
 
@@ -350,10 +352,11 @@
 </ul>
 </div>
 
-<div class="d-veloppeur-se-s">
-<h2 data-toc-skip>Développeur·se·s</h2>
+<div class="d-veloppeur">
+<h2 data-toc-skip>Développeur</h2>
 <ul class="list-unstyled">
-<li>Thierry Feuillet <br><small class="roles"> Auteur·rice, mainteneur·se </small>   </li>
+<li><p>Thierry Feuillet<br>
+Auteur et mainteneur</p></li>
 </ul>
 </div>
 

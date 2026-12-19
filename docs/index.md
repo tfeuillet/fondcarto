@@ -10,7 +10,6 @@ Toutes les données viennent de la **Géoplateforme de l’IGN**
 le premier appel télécharge, les suivants sont instantanés.
 
 ``` r
-
 library(fondcarto)
 fond <- get_carto("Loire-Atlantique", communes = TRUE)
 plot_carto(fond)
@@ -19,7 +18,6 @@ plot_carto(fond)
 ## Installation
 
 ``` r
-
 install.packages("remotes")  # une seule fois
 remotes::install_github("tfeuillet/fondcarto")
 ```
@@ -52,7 +50,6 @@ valeurs sont fusionnées) :
 :
 
 ``` r
-
 fond <- get_carto(
   zone,
   communes = FALSE,   # limites communales (ADMIN EXPRESS)
@@ -87,7 +84,6 @@ téléchargement reste raisonnable et la carte lisible.
 qui renvoie un `ggplot` auquel on ajoute ses propres couches :
 
 ``` r
-
 plot_carto(fond, style = "publi") +
   geom_sf(data = mes_points, colour = "red")
 ```

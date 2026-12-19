@@ -23,6 +23,20 @@ home:
     Package R pour télécharger et dessiner des fonds de carte de France
     (relief, cours d'eau, villes, routes) depuis l'IGN, en styles modernes
     ou anciens (Cassini, état-major, Vidal de la Blache), en une ligne.
+  sidebar:
+    structure: [liens, license, community, citation, developpeur, dev]
+    components:
+      liens:
+        title: Liens
+        text: |
+          [Explorer le code source](https://github.com/tfeuillet/fondcarto/)
+
+          [Signaler un bug](https://github.com/tfeuillet/fondcarto/issues)
+      developpeur:
+        title: Développeur
+        text: |
+          Thierry Feuillet  
+          Auteur et mainteneur
 
 navbar:
   structure:
